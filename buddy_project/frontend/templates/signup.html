@@ -1,0 +1,163 @@
+{% extends "auth_base.html" %}
+
+{% block title %}BuddyUp | Sign Up{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center align-items-center min-vh-100"
+    style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);">
+
+    <div class="row shadow-lg rounded-4 overflow-hidden" style="max-width: 900px; width: 100%; background: #fff;">
+
+        <!-- LEFT IMAGE SECTION -->
+        <div class="col-md-6 d-none d-md-flex flex-column justify-content-center align-items-center bg-light p-5">
+            <img src="/static/image/1.jpg" class="img-fluid mb-4 rounded-3" style="max-height: 280px;" alt="Friends">
+            <h4 class="text-center fw-bold">Connect with your friends!</h4>
+            <p class="text-center text-muted">Share moments, chat, and create memories together.</p>
+        </div>
+
+        <!-- RIGHT SIGNUP FORM -->
+        <div class="col-md-6 p-5 d-flex flex-column justify-content-center">
+
+            <div class="text-center mb-4">
+                <img src="/static/image/logo.png" alt="BuddyUp Logo" style="width: 120px;">
+            </div>
+
+            <h4 class="fw-bold text-center mb-1">Create Account</h4>
+            <p class="text-center text-muted mb-3" style="font-size:0.85rem;">
+                Sign up with your email to get started.
+            </p>
+
+            <!-- OTP Sent Alert -->
+            {% if request.query_params.get('sent') == '1' %}
+            <div class="alert alert-success py-2 text-center" role="alert">
+                ✅ OTP sent! Check your email inbox.
+            </div>
+            {% endif %}
+
+            <!-- STEP 1: SEND OTP -->
+            <form method="post" action="/auth/send-otp" class="mb-3">
+                <label class="form-label fw-semibold text-muted" style="font-size:0.8rem;">STEP 1 — GET YOUR CODE</label>
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-envelope text-muted"></i>
+                    </span>
+                    <input type="email" name="email" id="otp-email"
+                        class="form-control form-control-lg border-start-0"
+                        placeholder="Enter your email" required>
+                </div>
+                <button type="submit" class="btn btn-gradient w-100">Send OTP</button>
+                <small class="text-muted d-block text-center mt-1">We'll send a 6-digit code valid for 5 minutes.</small>
+            </form>
+
+            <div class="d-flex align-items-center my-3">
+                <hr class="flex-grow-1">
+                <span class="px-3 text-muted" style="font-size:0.8rem;">THEN</span>
+                <hr class="flex-grow-1">
+            </div>
+
+            <!-- STEP 2: VERIFY OTP & SIGNUP -->
+            <form method="post" action="/auth/signup">
+                <label class="form-label fw-semibold text-muted" style="font-size:0.8rem;">STEP 2 — COMPLETE SIGN UP</label>
+
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-envelope text-muted"></i>
+                    </span>
+                    <input type="email" name="email" id="signup-email"
+                        class="form-control form-control-lg border-start-0"
+                        placeholder="Your email" required>
+                </div>
+
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-shield-lock text-muted"></i>
+                    </span>
+                    <input type="text" name="otp"
+                        class="form-control form-control-lg border-start-0"
+                        placeholder="6-digit OTP" maxlength="6" pattern="\d{6}" inputmode="numeric" required>
+                </div>
+
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-person text-muted"></i>
+                    </span>
+                    <input type="text" name="username"
+                        class="form-control form-control-lg border-start-0"
+                        placeholder="Choose a username" required>
+                </div>
+
+                <!-- Password with toggle + strength bar -->
+                <div class="mb-1 position-relative">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-lock text-muted"></i>
+                        </span>
+                        <input type="password" name="password" id="signup-password"
+                            class="form-control form-control-lg border-start-0 border-end-0"
+                            placeholder="Create password (min 8 chars)" required
+                            oninput="updateStrength(this.value)">
+                        <span class="input-group-text bg-white border-start-0" style="cursor:pointer;"
+                            onclick="togglePassword('signup-password', this)">
+                            <i class="bi bi-eye text-muted"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Password Strength Bar -->
+                <div class="mb-2">
+                    <div class="progress" style="height:4px;">
+                        <div id="strength-bar" class="progress-bar" role="progressbar" style="width:0%;transition:width 0.3s;"></div>
+                    </div>
+                    <small id="strength-text" class="text-muted" style="font-size:0.75rem;"></small>
+                </div>
+
+                <button type="submit" class="btn btn-gradient w-100 mt-1">
+                    Verify OTP &amp; Sign Up
+                </button>
+            </form>
+
+            <div class="text-center mt-4">
+                Already have an account?
+                <a href="/auth/signin" class="fw-bold text-primary">Sign in</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // Auto-sync email from Step 1 → Step 2
+    document.getElementById('otp-email').addEventListener('input', function () {
+        document.getElementById('signup-email').value = this.value;
+    });
+
+    function togglePassword(inputId, iconEl) {
+        const input = document.getElementById(inputId);
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        iconEl.querySelector('i').className = isHidden ? 'bi bi-eye-slash text-muted' : 'bi bi-eye text-muted';
+    }
+
+    // Password strength checker
+    function updateStrength(val) {
+        const bar = document.getElementById('strength-bar');
+        const txt = document.getElementById('strength-text');
+        let score = 0;
+        if (val.length >= 8) score++;
+        if (/[A-Z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[!@#$%^&*(),.?\":{}|<>]/.test(val)) score++;
+
+        const levels = [
+            { pct: '0%',   cls: '',          label: '' },
+            { pct: '25%',  cls: 'bg-danger',  label: '⚠️ Weak' },
+            { pct: '50%',  cls: 'bg-warning', label: '🔶 Fair' },
+            { pct: '75%',  cls: 'bg-info',    label: '🔵 Good' },
+            { pct: '100%', cls: 'bg-success', label: '✅ Strong' },
+        ];
+        bar.style.width = levels[score].pct;
+        bar.className = 'progress-bar ' + levels[score].cls;
+        txt.textContent = levels[score].label;
+    }
+</script>
+{% endblock %}

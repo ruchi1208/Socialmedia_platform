@@ -1,0 +1,981 @@
+{% extends "base.html" %}
+{% block title %}{{ profile_user.username }} • Followers & Following • BuddyUp{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ══════════════════════════════════════
+     PAGE ROOT
+  ══════════════════════════════════════ */
+  .conn-root {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 0 60px;
+    font-family: var(--font);
+  }
+
+  /* ══════════════════════════════════════
+     PROFILE MINI HEADER (top strip)
+  ══════════════════════════════════════ */
+  .conn-profile-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .conn-strip-av {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--ig);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: #fff;
+    flex-shrink: 0; overflow: hidden;
+    text-decoration: none;
+  }
+  .conn-strip-av img { width: 100%; height: 100%; object-fit: cover; }
+
+  .conn-strip-info { flex: 1; min-width: 0; }
+  .conn-strip-username {
+    font-size: 15px; font-weight: 700;
+    color: var(--text); text-decoration: none;
+    display: block; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .conn-strip-username:hover { color: var(--text); }
+  .conn-strip-counts {
+    font-size: 13px; color: var(--muted);
+    display: flex; gap: 14px; margin-top: 2px;
+  }
+  .conn-strip-counts span b { color: var(--text); font-weight: 600; }
+
+  .conn-back-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text); padding: 6px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; transition: background .12s;
+  }
+  .conn-back-btn:hover { background: var(--bg); }
+  .conn-back-btn svg {
+    width: 22px; height: 22px;
+    stroke: var(--text); fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ══════════════════════════════════════
+     TABS
+  ══════════════════════════════════════ */
+  .conn-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--white);
+    z-index: 10;
+  }
+
+  .conn-tab {
+    flex: 1;
+    padding: 14px 0;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color .15s, border-color .15s;
+    user-select: none;
+    position: relative;
+  }
+  .conn-tab:hover { color: var(--text); }
+  .conn-tab.active {
+    color: var(--text);
+    border-bottom-color: var(--text);
+  }
+
+  .conn-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px; height: 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 5px;
+    margin-left: 6px;
+    color: var(--muted);
+    vertical-align: middle;
+  }
+  .conn-tab.active .conn-tab-count {
+    background: var(--text);
+    color: var(--white);
+    border-color: var(--text);
+  }
+
+  /* ══════════════════════════════════════
+     SEARCH BAR
+  ══════════════════════════════════════ */
+  .conn-search-wrap {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border2, #f0f0f0);
+    background: var(--white);
+  }
+  .conn-search-inner {
+    position: relative;
+  }
+  .conn-search-icon {
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    display: flex;
+  }
+  .conn-search-icon svg {
+    width: 15px; height: 15px;
+    stroke: var(--muted); fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .conn-search-inp {
+    width: 100%;
+    background: #efefef;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 36px 9px 36px;
+    font-family: var(--font);
+    font-size: 14px;
+    outline: none;
+    color: var(--text);
+    transition: background .15s;
+  }
+  .conn-search-inp:focus { background: #e5e5e5; }
+  .conn-search-inp::placeholder { color: var(--muted); }
+
+  .conn-search-clear {
+    position: absolute;
+    right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: var(--muted);
+    border: none; border-radius: 50%;
+    width: 18px; height: 18px;
+    display: none;
+    align-items: center; justify-content: center;
+    cursor: pointer; color: #fff; font-size: 10px;
+    font-weight: 700;
+  }
+  .conn-search-clear.visible { display: flex; }
+
+  /* ══════════════════════════════════════
+     PANEL BODY
+  ══════════════════════════════════════ */
+  .conn-panel { display: none; }
+  .conn-panel.active { display: block; }
+
+  /* ══════════════════════════════════════
+     USER ROW
+  ══════════════════════════════════════ */
+  .conn-list { list-style: none; }
+
+  .conn-user-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    transition: background .1s;
+    cursor: default;
+  }
+  .conn-user-row:hover { background: var(--bg); }
+
+  /* Avatar */
+  .conn-av-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .conn-av {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--ig);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: #fff;
+    overflow: hidden;
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: opacity .15s;
+  }
+  .conn-av:hover { opacity: .85; }
+  .conn-av img { width: 100%; height: 100%; object-fit: cover; }
+  .conn-av-online {
+    position: absolute;
+    bottom: 2px; right: 2px;
+    width: 12px; height: 12px;
+    background: var(--green, #1dbf73);
+    border-radius: 50%;
+    border: 2px solid var(--white);
+  }
+
+  /* Info */
+  .conn-user-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .conn-user-link {
+    font-size: 14px; font-weight: 700;
+    color: var(--text); text-decoration: none;
+    display: block;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .conn-user-link:hover { text-decoration: underline; color: var(--text); }
+  .conn-user-name {
+    font-size: 13px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+  .conn-user-meta {
+    font-size: 12px; color: var(--muted);
+    margin-top: 3px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .conn-user-meta .dot {
+    width: 3px; height: 3px;
+    border-radius: 50%; background: var(--muted);
+  }
+
+  /* Mutual badge */
+  .conn-mutual {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--muted);
+    margin-top: 3px;
+  }
+  .conn-mutual-avs {
+    display: flex;
+  }
+  .conn-mutual-av {
+    width: 16px; height: 16px;
+    border-radius: 50%; background: var(--ig);
+    border: 1.5px solid var(--white);
+    margin-right: -4px;
+    overflow: hidden;
+    font-size: 7px; font-weight: 700; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .conn-mutual-av img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Action buttons */
+  .conn-actions {
+    display: flex; gap: 8px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .conn-btn {
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none;
+    transition: background .15s, color .15s, transform .1s, opacity .15s;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .conn-btn:active { transform: scale(.96); }
+  .conn-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .conn-btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .conn-btn-primary:hover { background: var(--accent-dk); }
+  .conn-btn-primary.loading { opacity: .6; pointer-events: none; }
+
+  .conn-btn-ghost {
+    background: #efefef;
+    color: var(--text);
+  }
+  .conn-btn-ghost:hover { background: #e0e0e0; }
+
+  .conn-btn-following {
+    background: #efefef;
+    color: var(--text);
+  }
+  .conn-btn-following:hover {
+    background: #fee2e2;
+    color: var(--red);
+  }
+
+  .conn-btn-remove {
+    background: #efefef;
+    color: var(--text);
+  }
+  .conn-btn-remove:hover { background: #fee2e2; color: var(--red); }
+
+  /* More / kebab */
+  .conn-more-btn {
+    background: none; border: none;
+    padding: 6px; cursor: pointer;
+    color: var(--text); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .12s;
+  }
+  .conn-more-btn:hover { background: var(--bg); }
+  .conn-more-btn svg {
+    width: 20px; height: 20px;
+    stroke: var(--text); fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ══════════════════════════════════════
+     SEPARATOR LABEL
+  ══════════════════════════════════════ */
+  .conn-section-label {
+    padding: 10px 16px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border2, #f0f0f0);
+  }
+
+  /* ══════════════════════════════════════
+     EMPTY STATE
+  ══════════════════════════════════════ */
+  .conn-empty {
+    padding: 60px 20px;
+    text-align: center;
+  }
+  .conn-empty-icon {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+    font-size: 36px;
+  }
+  .conn-empty h5 {
+    font-size: 18px; font-weight: 700;
+    color: var(--text); margin-bottom: 8px;
+  }
+  .conn-empty p {
+    font-size: 14px; color: var(--muted);
+    max-width: 280px; margin: 0 auto 20px;
+    line-height: 1.5;
+  }
+  .conn-empty-action {
+    display: inline-block;
+    background: var(--accent); color: #fff;
+    padding: 10px 24px; border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    text-decoration: none; transition: background .15s;
+  }
+  .conn-empty-action:hover { background: var(--accent-dk); color: #fff; }
+
+  /* ══════════════════════════════════════
+     NO SEARCH RESULTS
+  ══════════════════════════════════════ */
+  .conn-no-results {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    display: none;
+  }
+  .conn-no-results.visible { display: block; }
+
+  /* ══════════════════════════════════════
+     SKELETON LOADER
+  ══════════════════════════════════════ */
+  .conn-skeleton {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px;
+  }
+  .skel-av {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    flex-shrink: 0;
+  }
+  .skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .skel-line {
+    height: 12px; border-radius: 6px;
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+  }
+  .skel-line.w60 { width: 60%; }
+  .skel-line.w40 { width: 40%; }
+  .skel-btn {
+    width: 80px; height: 32px; border-radius: 8px;
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ══════════════════════════════════════
+     TOAST
+  ══════════════════════════════════════ */
+  .conn-toast {
+    position: fixed;
+    bottom: 80px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--white);
+    padding: 10px 20px; border-radius: 10px;
+    font-size: 14px; font-weight: 500;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    z-index: 9999; white-space: nowrap;
+  }
+  .conn-toast.show {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+
+  /* ══════════════════════════════════════
+     CONFIRM MODAL (Remove follower)
+  ══════════════════════════════════════ */
+  .conn-modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.5);
+    z-index: 2000;
+    display: none; align-items: center; justify-content: center;
+  }
+  .conn-modal-backdrop.open { display: flex; }
+  .conn-modal {
+    background: var(--white);
+    border-radius: 16px;
+    width: 320px;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,.2);
+    animation: popIn .15s ease;
+  }
+  @keyframes popIn {
+    from { opacity:0; transform: scale(.92); }
+    to   { opacity:1; transform: scale(1); }
+  }
+  .conn-modal-av {
+    display: block; margin: 28px auto 12px;
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--ig);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700; color: #fff;
+    overflow: hidden; margin: 28px auto 12px;
+  }
+  .conn-modal-av img { width: 100%; height: 100%; object-fit: cover; }
+  .conn-modal-body { padding: 0 24px 8px; text-align: center; }
+  .conn-modal-body p {
+    font-size: 14px; color: var(--muted);
+    line-height: 1.5; margin: 0;
+  }
+  .conn-modal-body p b { color: var(--text); }
+  .conn-modal-actions { border-top: 1px solid var(--border); }
+  .conn-modal-action {
+    display: block; width: 100%;
+    padding: 14px; text-align: center;
+    font-size: 14px; font-weight: 600;
+    background: none; border: none;
+    cursor: pointer; font-family: var(--font);
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+  }
+  .conn-modal-action:last-child { border-bottom: none; }
+  .conn-modal-action:hover { background: var(--bg); }
+  .conn-modal-action.danger { color: var(--red); }
+  .conn-modal-action.cancel { color: var(--text); font-weight: 400; }
+
+  /* ══════════════════════════════════════
+     RESPONSIVE
+  ══════════════════════════════════════ */
+  @media (max-width: 767px) {
+    .conn-root { max-width: 100%; }
+    .conn-tabs  { top: var(--hdr-h); }
+    .conn-btn   { padding: 7px 12px; font-size: 13px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="conn-root">
+
+  <!-- ── PROFILE MINI STRIP ── -->
+  <div class="conn-profile-strip">
+    <button class="conn-back-btn" onclick="history.back()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <a class="conn-strip-av" href="/profile/{{ profile_user.username }}">
+      {% if profile and profile.avatar %}
+        <img src="{{ profile.avatar }}" alt="">
+      {% else %}
+        {{ profile_user.username[0]|upper }}
+      {% endif %}
+    </a>
+    <div class="conn-strip-info">
+      <a class="conn-strip-username" href="/profile/{{ profile_user.username }}">{{ profile_user.username }}</a>
+      <div class="conn-strip-counts">
+        <span><b id="strip-followers-count">{{ followers_count }}</b> followers</span>
+        <span><b id="strip-following-count">{{ following_count }}</b> following</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TABS ── -->
+  <div class="conn-tabs">
+    <div class="conn-tab active" data-panel="followers" onclick="switchTab('followers')">
+      Followers
+      <span class="conn-tab-count" id="tab-count-followers">{{ followers_count }}</span>
+    </div>
+    <div class="conn-tab" data-panel="following" onclick="switchTab('following')">
+      Following
+      <span class="conn-tab-count" id="tab-count-following">{{ following_count }}</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       FOLLOWERS PANEL
+  ══════════════════════════ -->
+  <div class="conn-panel active" id="panel-followers">
+
+    <!-- Search -->
+    <div class="conn-search-wrap">
+      <div class="conn-search-inner">
+        <span class="conn-search-icon">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input class="conn-search-inp" id="search-followers" placeholder="Search followers" autocomplete="off" oninput="filterList('followers', this.value)">
+        <button class="conn-search-clear" id="clear-followers" onclick="clearSearch('followers')">✕</button>
+      </div>
+    </div>
+
+    <!-- Skeleton -->
+    <div id="skel-followers">
+      {% for _ in range(6) %}
+      <div class="conn-skeleton">
+        <div class="skel-av"></div>
+        <div class="skel-lines">
+          <div class="skel-line w60"></div>
+          <div class="skel-line w40"></div>
+        </div>
+        <div class="skel-btn"></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- List -->
+    <ul class="conn-list" id="list-followers"></ul>
+    <div class="conn-no-results" id="no-followers">No followers match your search.</div>
+
+    <!-- Empty state (shown by JS if 0) -->
+    <div class="conn-empty" id="empty-followers" style="display:none">
+      <div class="conn-empty-icon">👥</div>
+      <h5>No Followers Yet</h5>
+      <p>When people follow {{ profile_user.username }}, they'll appear here.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       FOLLOWING PANEL
+  ══════════════════════════ -->
+  <div class="conn-panel" id="panel-following">
+
+    <!-- Search -->
+    <div class="conn-search-wrap">
+      <div class="conn-search-inner">
+        <span class="conn-search-icon">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input class="conn-search-inp" id="search-following" placeholder="Search following" autocomplete="off" oninput="filterList('following', this.value)">
+        <button class="conn-search-clear" id="clear-following" onclick="clearSearch('following')">✕</button>
+      </div>
+    </div>
+
+    <!-- Skeleton -->
+    <div id="skel-following">
+      {% for _ in range(6) %}
+      <div class="conn-skeleton">
+        <div class="skel-av"></div>
+        <div class="skel-lines">
+          <div class="skel-line w60"></div>
+          <div class="skel-line w40"></div>
+        </div>
+        <div class="skel-btn"></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- List -->
+    <ul class="conn-list" id="list-following"></ul>
+    <div class="conn-no-results" id="no-following">No accounts match your search.</div>
+
+    <!-- Empty state -->
+    <div class="conn-empty" id="empty-following" style="display:none">
+      <div class="conn-empty-icon">🔍</div>
+      <h5>Not Following Anyone</h5>
+      <p>When {{ profile_user.username }} follows people, they'll appear here.</p>
+      {% if user.id == profile_user.id %}
+      <a class="conn-empty-action" href="/explore">Discover people</a>
+      {% endif %}
+    </div>
+  </div>
+
+</div><!-- /conn-root -->
+
+<!-- ══════════════ CONFIRM MODAL ══════════════ -->
+<div class="conn-modal-backdrop" id="removeModal">
+  <div class="conn-modal">
+    <div class="conn-modal-av" id="removeModal-av">?</div>
+    <div class="conn-modal-body">
+      <p>Remove <b id="removeModal-name">@user</b> from your followers?<br>
+         <span style="font-size:12px;color:var(--muted);display:block;margin-top:4px;">They won't be notified.</span>
+      </p>
+    </div>
+    <div class="conn-modal-actions">
+      <button class="conn-modal-action danger" onclick="confirmRemove()">Remove</button>
+      <button class="conn-modal-action cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="conn-toast" id="conn-toast"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ─── CONFIG ─────────────────────────────────────── */
+const PROFILE_USER_ID  = "{{ profile_user.id }}";
+const PROFILE_USERNAME = "{{ profile_user.username }}";
+const CURRENT_USER_ID  = "{{ user.id }}";
+const IS_OWN_PROFILE   = CURRENT_USER_ID === PROFILE_USER_ID;
+
+/* ─── STATE ─────────────────────────────────────── */
+let followersData  = [];   // raw from API
+let followingData  = [];
+let myFollowingSet = new Set();  // ids I follow (to show correct buttons)
+let pendingRemove  = null; // { id, username, rowEl }
+
+/* ─── INIT ──────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  const hash = window.location.hash;
+  if (hash === '#following') switchTab('following');
+
+  Promise.all([
+    fetchFollowers(),
+    fetchFollowing(),
+    fetchMyFollowing()
+  ]);
+});
+
+/* ─── TAB SWITCH ─────────────────────────────────── */
+function switchTab(panel) {
+  document.querySelectorAll('.conn-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.panel === panel);
+  });
+  document.querySelectorAll('.conn-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'panel-' + panel);
+  });
+  history.replaceState(null, '', '#' + panel);
+}
+
+/* ─── FETCH FOLLOWERS ────────────────────────────── */
+async function fetchFollowers() {
+  try {
+    const res  = await fetch(`/api/followers?user_id=${PROFILE_USER_ID}`);
+    const data = await res.json();
+    followersData = data;
+    hideSkeleton('followers');
+    renderList('followers', data);
+    updateCount('followers', data.length);
+  } catch(e) {
+    hideSkeleton('followers');
+    showToast('Failed to load followers');
+  }
+}
+
+/* ─── FETCH FOLLOWING ────────────────────────────── */
+async function fetchFollowing() {
+  try {
+    const res  = await fetch(`/api/following?user_id=${PROFILE_USER_ID}`);
+    const data = await res.json();
+    followingData = data;
+    hideSkeleton('following');
+    renderList('following', data);
+    updateCount('following', data.length);
+  } catch(e) {
+    hideSkeleton('following');
+    showToast('Failed to load following');
+  }
+}
+
+/* ─── FETCH MY FOLLOWING (for button states) ─────── */
+async function fetchMyFollowing() {
+  if (!CURRENT_USER_ID) return;
+  try {
+    const res  = await fetch(`/api/following`);
+    const data = await res.json();
+    myFollowingSet = new Set(data.map(u => u.id));
+  } catch(e) {}
+}
+
+/* ─── RENDER LIST ────────────────────────────────── */
+function renderList(type, users) {
+  const list  = document.getElementById('list-' + type);
+  const empty = document.getElementById('empty-' + type);
+
+  if (!users.length) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = users.map(u => buildRow(u, type)).join('');
+}
+
+function buildRow(u, type) {
+  const isSelf   = u.id === CURRENT_USER_ID;
+  const iFollow  = myFollowingSet.has(u.id);
+  const avInner  = u.avatar
+    ? `<img src="${esc(u.avatar)}" alt="">`
+    : `<span style="font-size:20px;font-weight:700">${(u.username||'?')[0].toUpperCase()}</span>`;
+
+  /* Action buttons */
+  let actions = '';
+  if (!isSelf) {
+    if (type === 'followers') {
+      // On own profile: show Remove button + Follow/Following
+      if (IS_OWN_PROFILE) {
+        actions = `
+          <button class="conn-btn conn-btn-ghost" onclick="openRemoveModal('${u.id}','${esc(u.username)}',this)">Remove</button>`;
+        if (!iFollow) {
+          actions += `<button class="conn-btn conn-btn-primary" onclick="followUser('${u.id}', this)">Follow</button>`;
+        } else {
+          actions += `<button class="conn-btn conn-btn-following" onclick="unfollowUser('${u.id}', this)">Following</button>`;
+        }
+      } else {
+        // Viewing someone else's followers
+        if (!iFollow) {
+          actions = `<button class="conn-btn conn-btn-primary" onclick="followUser('${u.id}', this)">Follow</button>`;
+        } else {
+          actions = `<button class="conn-btn conn-btn-following" onclick="unfollowUser('${u.id}', this)">Following</button>`;
+        }
+      }
+    } else {
+      // Following tab
+      if (!iFollow) {
+        actions = `<button class="conn-btn conn-btn-primary" onclick="followUser('${u.id}', this)">Follow</button>`;
+      } else {
+        actions = `<button class="conn-btn conn-btn-following" onclick="unfollowUser('${u.id}', this)">Following</button>`;
+        // Own profile: also allow unfollow
+      }
+    }
+  }
+
+  const name  = u.name || u.full_name || '';
+  const email = u.email || '';
+  const sub   = name || email;
+
+  return `
+    <li class="conn-user-row" data-username="${esc(u.username)}" data-id="${u.id}">
+      <a class="conn-av" href="/profile/${esc(u.username)}">
+        ${avInner}
+      </a>
+      <div class="conn-user-info">
+        <a class="conn-user-link" href="/profile/${esc(u.username)}">@${esc(u.username)}</a>
+        ${sub ? `<div class="conn-user-name">${esc(sub)}</div>` : ''}
+      </div>
+      <div class="conn-actions">${actions}</div>
+    </li>`;
+}
+
+/* ─── FOLLOW ─────────────────────────────────────── */
+async function followUser(userId, btn) {
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    const res = await fetch(`/follow/${userId}`, { method: 'POST' });
+    if (res.ok || res.redirected) {
+      myFollowingSet.add(userId);
+      btn.textContent = 'Following';
+      btn.className   = 'conn-btn conn-btn-following';
+      btn.onclick     = function(){ unfollowUser(userId, this); };
+      btn.disabled    = false;
+      updateFollowingCount(+1);
+      showToast('Following @' + getUsernameById(userId));
+    } else {
+      throw new Error();
+    }
+  } catch(e) {
+    btn.textContent = 'Follow';
+    btn.className   = 'conn-btn conn-btn-primary';
+    btn.disabled    = false;
+    showToast('Could not follow. Please try again.');
+  }
+}
+
+/* ─── UNFOLLOW ───────────────────────────────────── */
+async function unfollowUser(userId, btn) {
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    const res = await fetch(`/unfollow/${userId}`, { method: 'POST' });
+    if (res.ok || res.redirected) {
+      myFollowingSet.delete(userId);
+      btn.textContent = 'Follow';
+      btn.className   = 'conn-btn conn-btn-primary';
+      btn.onclick     = function(){ followUser(userId, this); };
+      btn.disabled    = false;
+      updateFollowingCount(-1);
+      showToast('Unfollowed @' + getUsernameById(userId));
+      // Remove from following panel list if own profile
+      if (IS_OWN_PROFILE) {
+        const row = btn.closest('li');
+        if (row && document.getElementById('panel-following').contains(row)) {
+          row.style.opacity = '0';
+          row.style.transform = 'translateX(20px)';
+          row.style.transition = 'opacity .3s, transform .3s';
+          setTimeout(() => {
+            row.remove();
+            const remaining = document.querySelectorAll('#list-following li').length;
+            if (!remaining) document.getElementById('empty-following').style.display = 'block';
+            updateCount('following', remaining);
+          }, 300);
+        }
+      }
+    } else {
+      throw new Error();
+    }
+  } catch(e) {
+    btn.textContent = 'Following';
+    btn.disabled    = false;
+    showToast('Could not unfollow. Please try again.');
+  }
+}
+
+/* ─── REMOVE FOLLOWER ────────────────────────────── */
+function openRemoveModal(userId, username, btn) {
+  const row  = btn.closest('li');
+  const av   = document.getElementById('removeModal-av');
+  const user = followersData.find(u => u.id === userId);
+  if (user && user.avatar) {
+    av.innerHTML = `<img src="${esc(user.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+  } else {
+    av.innerHTML = username[0].toUpperCase();
+    av.style.display = 'flex';
+  }
+  document.getElementById('removeModal-name').textContent = '@' + username;
+  pendingRemove = { id: userId, username, rowEl: row };
+  document.getElementById('removeModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('removeModal').classList.remove('open');
+  pendingRemove = null;
+}
+
+async function confirmRemove() {
+  if (!pendingRemove) return;
+  const { id, username, rowEl } = pendingRemove;
+  closeModal();
+  try {
+    const res = await fetch(`/api/followers/remove/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      rowEl.style.opacity    = '0';
+      rowEl.style.transition = 'opacity .3s';
+      setTimeout(() => {
+        rowEl.remove();
+        followersData = followersData.filter(u => u.id !== id);
+        const remaining = document.querySelectorAll('#list-followers li').length;
+        if (!remaining) document.getElementById('empty-followers').style.display = 'block';
+        updateCount('followers', remaining);
+      }, 300);
+      showToast('@' + username + ' removed from followers');
+    } else { throw new Error(); }
+  } catch(e) {
+    showToast('Could not remove follower. Try again.');
+  }
+}
+
+/* Close modal on backdrop click */
+document.getElementById('removeModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* ─── SEARCH / FILTER ─────────────────────────────── */
+function filterList(type, query) {
+  const q    = query.toLowerCase().trim();
+  const rows = document.querySelectorAll(`#list-${type} li`);
+  const btn  = document.getElementById(`clear-${type}`);
+  btn.classList.toggle('visible', q.length > 0);
+
+  let visible = 0;
+  rows.forEach(row => {
+    const username = row.dataset.username || '';
+    const show = username.toLowerCase().includes(q);
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  document.getElementById(`no-${type}`).classList.toggle('visible', visible === 0 && q.length > 0);
+}
+
+function clearSearch(type) {
+  const inp = document.getElementById(`search-${type}`);
+  inp.value = '';
+  filterList(type, '');
+  inp.focus();
+}
+
+/* ─── HELPERS ─────────────────────────────────────── */
+function hideSkeleton(type) {
+  const el = document.getElementById(`skel-${type}`);
+  if (el) el.remove();
+}
+
+function updateCount(type, count) {
+  const badge = document.getElementById(`tab-count-${type}`);
+  if (badge) badge.textContent = fmtN(count);
+  const strip = document.getElementById(`strip-${type}-count`);
+  if (strip) strip.textContent = fmtN(count);
+}
+
+function updateFollowingCount(delta) {
+  const strip  = document.getElementById('strip-following-count');
+  const badge  = document.getElementById('tab-count-following');
+  const current = parseInt(strip?.textContent || '0');
+  const next    = Math.max(0, current + delta);
+  if (strip)  strip.textContent = fmtN(next);
+  if (badge)  badge.textContent = fmtN(next);
+}
+
+function getUsernameById(id) {
+  const all = [...followersData, ...followingData];
+  const u   = all.find(x => x.id === id);
+  return u ? u.username : '';
+}
+
+function fmtN(n) {
+  if (!n && n !== 0) return '0';
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.0', '') + 'K';
+  return String(n);
+}
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let _toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('conn-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+{% endblock %}

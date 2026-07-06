@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Create Story</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fafafa;
+  --white: #ffffff;
+  --border: #dbdbdb;
+  --text: #262626;
+  --muted: #8e8e8e;
+  --accent: #0095f6;
+  --accent-dark: #0074cc;
+  --red: #ed4956;
+  --green: #1dbf73;
+  --surface: #ffffff;
+  --surface2: #f0f0f0;
+  --overlay-bg: rgba(0,0,0,0.85);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  height:100dvh;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  font-size:14px;
+}
+
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;height:52px;
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  z-index:300;flex-shrink:0;
+}
+.hdr-title{font-size:16px;font-weight:700;color:var(--text);}
+.hdr-btn-icon{
+  background:none;border:none;cursor:pointer;
+  color:var(--text);padding:8px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.hdr-btn-icon:hover{background:var(--surface2);}
+.share-btn{
+  background:var(--accent);border:none;color:#fff;
+  padding:7px 20px;border-radius:8px;
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+  cursor:pointer;transition:background .15s;
+}
+.share-btn:hover{background:var(--accent-dark);}
+.share-btn:disabled{background:#c0dffd;cursor:not-allowed;}
+
+.body{display:flex;flex:1;overflow:hidden;min-height:0;}
+
+.canvas-area{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:#000;overflow:hidden;position:relative;
+}
+
+.preview{
+  position:relative;
+  height:calc(100dvh - 52px - 68px);
+  aspect-ratio:9/16;
+  max-width:100%;
+  background:#1a1a1a;
+  overflow:hidden;
+  touch-action:none;
+}
+
+.preview img,.preview video{
+  position:absolute;inset:0;
+  width:100%;height:100%;object-fit:cover;
+  pointer-events:none;
+}
+
+.ph{
+  width:100%;height:100%;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;
+  cursor:pointer;background:#1a1a1a;
+}
+.ph svg{opacity:.4;}
+.ph p{color:rgba(255,255,255,.5);font-size:13px;}
+
+#drawCanvas{
+  position:absolute;inset:0;z-index:30;
+  cursor:crosshair;display:none;touch-action:none;
+}
+
+#overlays{position:absolute;inset:0;z-index:40;pointer-events:none;}
+
+.ov-el{
+  position:absolute;cursor:move;user-select:none;
+  touch-action:none;pointer-events:all;
+}
+.ov-el.sel{outline:2px solid rgba(255,255,255,.7);outline-offset:3px;}
+.ov-del{
+  position:absolute;top:-9px;right:-9px;
+  width:20px;height:20px;background:var(--red);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#fff;cursor:pointer;z-index:50;
+}
+
+.music-bar{
+  position:absolute;bottom:80px;left:12px;right:12px;
+  display:none;align-items:center;gap:8px;z-index:45;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(12px);
+  border-radius:50px;padding:7px 14px;
+}
+.music-bar.show{display:flex;}
+.music-note{font-size:16px;animation:spin 2s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.music-bar-info{flex:1;min-width:0;}
+.music-bar-title{font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.music-bar-artist{font-size:10px;color:rgba(255,255,255,.65);}
+.music-bar-rm{background:none;border:none;color:rgba(255,255,255,.6);cursor:pointer;font-size:16px;padding:0;flex-shrink:0;}
+
+.toolbar{
+  display:flex;align-items:center;justify-content:space-around;
+  padding:8px 4px;height:68px;
+  background:#000;border-top:1px solid #222;
+  flex-shrink:0;overflow-x:auto;scrollbar-width:none;
+}
+.toolbar::-webkit-scrollbar{display:none;}
+.tb-item{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;flex-shrink:0;padding:0 4px;
+  -webkit-tap-highlight-color:transparent;
+}
+.tb-icon{
+  width:42px;height:42px;border-radius:50%;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;transition:all .15s;color:#fff;font-weight:700;
+}
+.tb-icon:hover,.tb-icon.act{background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.4);}
+.tb-label{font-size:9px;color:rgba(255,255,255,.55);font-weight:500;text-transform:uppercase;letter-spacing:.3px;}
+
+.panel{
+  width:340px;background:var(--white);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;
+}
+.ptabs{
+  display:flex;border-bottom:1px solid var(--border);flex-shrink:0;
+  overflow-x:auto;scrollbar-width:none;background:var(--white);
+  position:sticky;top:0;z-index:10;
+}
+.ptabs::-webkit-scrollbar{display:none;}
+.ptab{
+  flex-shrink:0;padding:12px 14px;
+  background:none;border:none;color:var(--muted);
+  font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;
+  cursor:pointer;text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;
+}
+.ptab.act{color:var(--text);border-bottom-color:var(--text);}
+.pbody{flex:1;overflow-y:auto;padding:16px 14px;}
+.pbody::-webkit-scrollbar{width:3px;}
+.pbody::-webkit-scrollbar-thumb{background:var(--border);}
+
+.sec{margin-bottom:20px;}
+.sec-title{
+  font-size:11px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;
+}
+
+.inp{
+  width:100%;background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:14px;padding:10px 12px;outline:none;
+  transition:border-color .15s;
+}
+.inp:focus{border-color:#a8a8a8;background:var(--white);}
+textarea.inp{min-height:70px;resize:vertical;}
+select.inp{cursor:pointer;}
+
+.row{display:flex;gap:8px;align-items:center;}
+.btn{
+  padding:9px 16px;border-radius:8px;border:none;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s;width:100%;
+}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--accent-dark);}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-secondary:hover{background:#e8e8e8;}
+.btn-danger{background:#ffeef0;color:var(--red);border:1px solid #ffc9cd;}
+.btn-danger:hover{background:#ffe0e3;}
+.btn-sm{padding:7px 12px;font-size:12px;width:auto;flex-shrink:0;}
+
+.font-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.font-opt{
+  padding:9px 8px;background:var(--surface2);
+  border:1.5px solid var(--border);border-radius:8px;
+  cursor:pointer;text-align:center;font-size:14px;
+  transition:all .15s;color:var(--text);
+}
+.font-opt.sel{background:var(--text);border-color:var(--text);color:#fff;}
+.font-opt:hover{border-color:#a8a8a8;}
+
+.colors{display:flex;gap:6px;flex-wrap:wrap;}
+.cdot{
+  width:26px;height:26px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:transform .15s;flex-shrink:0;
+}
+.cdot.sel{transform:scale(1.2);outline:2px solid var(--text);outline-offset:2px;}
+
+.sz-row{display:flex;align-items:center;gap:10px;}
+.sz-row input[type=range]{flex:1;accent-color:var(--text);}
+
+.sticker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
+.st{
+  font-size:22px;text-align:center;padding:6px 3px;
+  border-radius:6px;cursor:pointer;transition:all .12s;
+}
+.st:hover{background:var(--surface2);transform:scale(1.2);}
+
+/* ── MENTION DROPDOWN ── */
+.mention-wrap{position:relative;}
+.mention-dd{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;
+  background:var(--white);border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;z-index:200;
+  display:none;max-height:220px;overflow-y:auto;
+  box-shadow:0 4px 20px rgba(0,0,0,.12);
+}
+.mention-dd.show{display:block;}
+.mu-item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;
+  cursor:pointer;transition:background .12s;
+}
+.mu-item:hover{background:var(--surface2);}
+.mu-av{
+  width:34px;height:34px;border-radius:50%;
+  background:var(--surface2);display:flex;align-items:center;
+  justify-content:center;font-size:13px;font-weight:700;
+  overflow:hidden;flex-shrink:0;color:var(--text);
+}
+.mu-av img{width:100%;height:100%;object-fit:cover;}
+.mu-info b{font-size:13px;font-weight:600;color:var(--text);}
+.mu-info span{font-size:11px;color:var(--muted);display:block;}
+
+/* ── MENTION BADGE ── */
+.mentioned-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+.mb-badge{
+  display:flex;align-items:center;gap:8px;
+  background:#f0f7ff;border:1px solid #c0dcf8;
+  border-radius:8px;padding:7px 10px;
+}
+.mb-badge-av{
+  width:28px;height:28px;border-radius:50%;
+  background:var(--surface2);overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+}
+.mb-badge-av img{width:100%;height:100%;object-fit:cover;}
+.mb-badge span{flex:1;font-size:13px;font-weight:600;color:var(--accent);}
+.mb-rm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px;}
+
+/* ── MENTION STATUS ── */
+.mention-status{
+  margin-top:10px;padding:10px 12px;
+  border-radius:8px;font-size:12px;font-weight:600;
+  display:none;
+}
+.mention-status.show{display:block;}
+.mention-status.info{background:#f0f7ff;color:var(--accent);border:1px solid #c0dcf8;}
+.mention-status.success{background:#f0fff4;color:#1dbf73;border:1px solid #b2dfcc;}
+.mention-status.error{background:#fff0f0;color:var(--red);border:1px solid #ffc9cd;}
+
+.music-search-wrap{position:relative;margin-bottom:12px;}
+.music-search-icon{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  color:var(--muted);pointer-events:none;
+}
+.music-inp{padding-left:34px !important;}
+.music-list{display:flex;flex-direction:column;gap:2px;}
+.mk-item{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;
+  border-radius:8px;cursor:pointer;transition:background .12s;
+  border:1.5px solid transparent;
+}
+.mk-item:hover{background:var(--surface2);}
+.mk-item.sel{background:#f0f7ff;border-color:#c0dcf8;}
+.mk-thumb{
+  width:44px;height:44px;border-radius:8px;
+  background:linear-gradient(135deg,#f0f0f0,#e0e0e0);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;overflow:hidden;
+}
+.mk-thumb img{width:100%;height:100%;object-fit:cover;}
+.mk-info{flex:1;min-width:0;}
+.mk-info b{display:block;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mk-info span{font-size:11px;color:var(--muted);}
+.mk-play{background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;flex-shrink:0;padding:4px;}
+.mk-play:hover{color:var(--text);}
+
+.music-sel-card{
+  display:none;align-items:center;gap:10px;
+  background:#f0f7ff;border:1.5px solid #c0dcf8;
+  border-radius:10px;padding:10px 12px;margin-bottom:12px;
+}
+.music-sel-card.show{display:flex;}
+.music-sel-card b{font-size:13px;font-weight:600;display:block;}
+.music-sel-card span{font-size:11px;color:var(--muted);}
+
+.builder{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+
+.priv-opts{display:flex;flex-direction:column;gap:7px;}
+.priv-opt{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 13px;background:var(--surface2);
+  border:1.5px solid var(--border);border-radius:10px;
+  cursor:pointer;transition:all .15s;
+}
+.priv-opt.sel{background:#f0f7ff;border-color:#c0dcf8;}
+.priv-opt input[type=radio]{accent-color:var(--accent);}
+.priv-label strong{display:block;font-size:13px;font-weight:600;}
+.priv-label span{font-size:11px;color:var(--muted);}
+
+.brush-sizes{display:flex;gap:8px;align-items:center;}
+.bsz{
+  border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;
+}
+.bsz.sel{background:var(--text);border-color:var(--text);}
+.bsz.sel .bd{background:#fff !important;}
+
+.sheet-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:500;display:none;backdrop-filter:blur(2px);
+}
+.sheet-bg.show{display:block;}
+.sheet{
+  position:fixed;bottom:0;left:0;right:0;
+  background:var(--white);border-radius:18px 18px 0 0;
+  border-top:1px solid var(--border);
+  z-index:600;max-height:85dvh;
+  display:flex;flex-direction:column;
+  transform:translateY(100%);
+  transition:transform .3s cubic-bezier(.32,0,.22,1);
+}
+.sheet.open{transform:translateY(0);}
+.sheet-handle{
+  width:32px;height:3px;background:var(--border);
+  border-radius:2px;margin:12px auto 0;flex-shrink:0;
+}
+.sheet-tabs{
+  display:flex;border-bottom:1px solid var(--border);
+  overflow-x:auto;scrollbar-width:none;flex-shrink:0;
+}
+.sheet-tabs::-webkit-scrollbar{display:none;}
+.stab{
+  flex-shrink:0;padding:12px 16px;
+  background:none;border:none;color:var(--muted);
+  font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;
+  cursor:pointer;text-transform:uppercase;letter-spacing:.4px;
+  border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;
+}
+.stab.act{color:var(--text);border-bottom-color:var(--text);}
+.sheet-body{overflow-y:auto;padding:16px 14px 40px;flex:1;}
+.sheet-body::-webkit-scrollbar{width:3px;}
+.sheet-body::-webkit-scrollbar-thumb{background:var(--border);}
+
+.uploading{
+  position:fixed;inset:0;background:rgba(255,255,255,.96);
+  z-index:9999;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:16px;
+}
+.uploading.show{display:flex;}
+.uploading p{font-size:15px;font-weight:600;color:var(--text);}
+.prog-wrap{width:200px;height:3px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;width:0%;background:var(--text);border-radius:3px;transition:width .3s;}
+
+.toast{
+  position:fixed;bottom:100px;left:50%;
+  transform:translateX(-50%) translateY(10px);
+  background:rgba(38,38,38,.96);color:#fff;
+  padding:9px 18px;border-radius:50px;font-size:13px;font-weight:500;
+  z-index:9000;opacity:0;transition:all .25s;white-space:nowrap;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+#fileInput{display:none;}
+
+@media(max-width:768px){.panel{display:none;}}
+@media(min-width:769px){.sheet,.sheet-bg{display:none !important;}}
+@media(max-width:768px){
+  .preview{height:calc(100dvh - 52px - 68px);border-radius:0;aspect-ratio:unset;width:100%;}
+}
+</style>
+</head>
+<body>
+<input type="file" id="fileInput" accept="image/*,video/*">
+
+<div class="uploading" id="uploading">
+  <div style="font-size:36px">⚡</div>
+  <p id="uploadingMsg">Sharing your story...</p>
+  <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-tabs" id="sheetTabs"></div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div class="hdr">
+  <button class="hdr-btn-icon" onclick="history.back()">
+    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  </button>
+  <span class="hdr-title">New Story</span>
+  <button class="share-btn" id="shareBtn" onclick="submitStory()" disabled>Share</button>
+</div>
+
+<div class="body">
+  <div class="canvas-area">
+    <div class="preview" id="preview">
+      <div class="ph" id="ph" onclick="document.getElementById('fileInput').click()">
+        <svg width="48" height="48" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <p>Tap to add photo or video</p>
+      </div>
+      <img id="pImg" style="display:none" alt="">
+      <video id="pVid" style="display:none" autoplay muted loop playsinline></video>
+      <canvas id="drawCanvas"></canvas>
+      <div id="overlays"></div>
+      <div class="music-bar" id="musicBar">
+        <span class="music-note">🎵</span>
+        <div class="music-bar-info">
+          <div class="music-bar-title" id="mbTitle"></div>
+          <div class="music-bar-artist" id="mbArtist"></div>
+        </div>
+        <button class="music-bar-rm" onclick="removeMusic()">✕</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tb-item" onclick="pickMedia()">
+        <div class="tb-icon">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <div class="tb-label">Media</div>
+      </div>
+      <div class="tb-item" onclick="openPanel('text')">
+        <div class="tb-icon" style="font-size:16px;font-weight:800;">Aa</div>
+        <div class="tb-label">Text</div>
+      </div>
+      <div class="tb-item" onclick="openPanel('mention')">
+        <div class="tb-icon" style="font-size:16px;font-weight:800;">@</div>
+        <div class="tb-label">Mention</div>
+      </div>
+      <div class="tb-item" onclick="openPanel('stickers')">
+        <div class="tb-icon">😊</div>
+        <div class="tb-label">Sticker</div>
+      </div>
+      <div class="tb-item" onclick="toggleDraw()">
+        <div class="tb-icon act" id="drawBtn">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </div>
+        <div class="tb-label">Draw</div>
+      </div>
+      <div class="tb-item" onclick="openPanel('interactive')">
+        <div class="tb-icon">📊</div>
+        <div class="tb-label">Poll</div>
+      </div>
+      <div class="tb-item" onclick="openPanel('music')">
+        <div class="tb-icon">🎵</div>
+        <div class="tb-label">Music</div>
+      </div>
+      <div class="tb-item" onclick="openPanel('link')">
+        <div class="tb-icon">🔗</div>
+        <div class="tb-label">Link</div>
+      </div>
+      <div class="tb-item" onclick="openPanel('settings')">
+        <div class="tb-icon">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        </div>
+        <div class="tb-label">Settings</div>
+      </div>
+      <div class="tb-item" onclick="undoLast()">
+        <div class="tb-icon">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+        </div>
+        <div class="tb-label">Undo</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="desktopPanel">
+    <div class="ptabs" id="ptabs">
+      <button class="ptab act" onclick="switchTab('text')">Text</button>
+      <button class="ptab" onclick="switchTab('mention')">@Mention</button>
+      <button class="ptab" onclick="switchTab('stickers')">Stickers</button>
+      <button class="ptab" onclick="switchTab('interactive')">Add-ons</button>
+      <button class="ptab" onclick="switchTab('music')">Music</button>
+      <button class="ptab" onclick="switchTab('link')">Link</button>
+      <button class="ptab" onclick="switchTab('settings')">Settings</button>
+    </div>
+    <div class="pbody" id="pbody"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     FIX 1: Jinja2 variables — UNCOMMENTED and properly passed
+     stories.py route must pass: user, follower_ids, followers_data
+     ════════════════════════════════════════════════════════════ -->
+<script>
+  const CURRENT_USER_ID  = "{{ user.id }}";
+  const CURRENT_USERNAME = "{{ user.username }}";
+  const CURRENT_AVATAR   = "{{ user.profile.avatar if user.profile else '' }}";
+  const FOLLOWER_IDS     = {{ follower_ids | tojson }};
+  const FOLLOWERS_DATA   = {{ followers_data | tojson }};
+</script>
+
+<script>
+'use strict';
+// ── STATE
+let mediaFile=null,mediaType=null;
+let overlays=[],ovId=0,selEl=null;
+let font='DM Sans',textColor='#ffffff',textBg='none';
+let brushColor='#ffffff',brushSize=4,drawMode=false,drawing=false,lx=0,ly=0;
+let privacy='everyone',caption='',musicData={title:null,artist:null,url:null};
+let mentioned=[]; // {username, userId, ovId, avatar}
+let curTab='text';
+let _socket=null;
+
+const isMob=()=>window.innerWidth<=768;
+
+const TABS=['text','mention','stickers','interactive','music','link','settings'];
+const TAB_LABELS={text:'Text',mention:'@Mention',stickers:'Stickers',interactive:'Add-ons',music:'Music',link:'Link',settings:'Settings'};
+
+const STICKERS=['😂','❤️','🔥','✨','💯','🙏','😍','💀','🤩','🥳','😎','🤔','💪','🎉','🌟','💫','🎶','🌈','🦋','🌺','🍕','🎸','⚡','🏆','🦄','👑','🌙','☀️','❄️','🌊','🐾','🦊','🐝','🌻','🍀','🎭','🎨','📸','🎯','🚀','💎','🔮','🎪','🌴','🎠','🧿','🪄','🎁','💝','🪐','🫶','🥹','😭','🤣','😅','🥰','🤗','🫠','🤯','🥳','😤','😏','🫡','🤙','✌️','🤞','🫰','👀','🙈','🎀','🌸','🌷','🌹','🍓','🍉','🎃','⭐','🌙','☁️','🌊','🏄','🎵','🎸','🎹','🥁','🎷','🎺','🏀','⚽','🎾','🏈','🎮','🕹️','🎲','🃏'];
+
+// ── SOCKET.IO INIT
+(function initSocket(){
+  if(typeof io==='undefined') return;
+  _socket=io();
+  _socket.on('connect',()=>console.log('Socket connected'));
+})();
+
+// ── PANEL HTML
+function panelHTML(tab){
+  switch(tab){
+    case 'text':        return textHTML();
+    case 'mention':     return mentionHTML();
+    case 'stickers':    return stickersHTML();
+    case 'interactive': return interactiveHTML();
+    case 'music':       return musicHTML();
+    case 'link':        return linkHTML();
+    case 'settings':    return settingsHTML();
+    case 'draw':        return drawHTML();
+    default: return '';
+  }
+}
+
+function textHTML(){return `
+<div class="sec">
+  <div class="sec-title">Add Text</div>
+  <textarea class="inp" id="tText" placeholder="Write something..." rows="3"></textarea>
+</div>
+<div class="sec">
+  <div class="sec-title">Font</div>
+  <div class="font-grid">
+    <div class="font-opt sel" style="font-family:'DM Sans'" onclick="selFont(this,'DM Sans')">Regular</div>
+    <div class="font-opt" style="font-family:Georgia,serif" onclick="selFont(this,'Georgia,serif')">Serif</div>
+    <div class="font-opt" style="font-family:'Courier New',monospace" onclick="selFont(this,'Courier New,monospace')">Mono</div>
+    <div class="font-opt" style="font-family:Impact,sans-serif;letter-spacing:1px" onclick="selFont(this,'Impact,sans-serif')">IMPACT</div>
+    <div class="font-opt" style="font-family:cursive" onclick="selFont(this,'cursive')">Cursive</div>
+    <div class="font-opt" style="font-weight:900" onclick="selFont(this,'DM Sans')">Bold</div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Text Color</div>
+  <div class="colors" id="tColors">
+    ${['#ffffff','#000000','#ff3b5c','#0095f6','#1dbf73','#ffd60a','#ff9f0a','#bf5af2','#ff2d55','#30d158'].map((c,i)=>
+      `<div class="cdot${i===0?' sel':''}" style="background:${c}" data-c="${c}" onclick="selTxtColor(this)"></div>`
+    ).join('')}
+    <input type="color" title="Custom" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--border);cursor:pointer;padding:0;" oninput="textColor=this.value">
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Size</div>
+  <div class="sz-row">
+    <span style="font-size:11px;color:var(--muted)">A</span>
+    <input type="range" id="tSize" min="12" max="72" value="28" style="flex:1">
+    <span style="font-size:18px;color:var(--muted)">A</span>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Background</div>
+  <div class="colors" id="bgColors">
+    ${['none','rgba(0,0,0,0.6)','rgba(255,59,92,0.7)','rgba(0,149,246,0.7)','rgba(29,191,115,0.7)','rgba(255,214,10,0.7)'].map((c,i)=>{
+      const bgStyle=c==='none'?`background:linear-gradient(135deg,#ccc 25%,#fff 25%,#fff 50%,#ccc 50%,#ccc 75%,#fff 75%);background-size:8px 8px;`:`background-color:${c};`;
+      const borderStyle=i===0?'border:2px solid var(--border);':'';
+      return `<div class="cdot${i===0?' sel':''}" style="${bgStyle}${borderStyle}" data-c="${c}" onclick="selTextBg(this)"></div>`;
+    }).join('')}
+  </div>
+</div>
+<button class="btn btn-primary" onclick="addText()">+ Add Text</button>
+<div class="sec" style="margin-top:16px">
+  <div class="sec-title">Hashtag</div>
+  <div class="row">
+    <input class="inp" id="hashInp" placeholder="#hashtag" style="flex:1">
+    <button class="btn btn-secondary btn-sm" onclick="addHashtag()">Add</button>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Location</div>
+  <div class="row">
+    <input class="inp" id="locInp" placeholder="📍 Location" style="flex:1">
+    <button class="btn btn-secondary btn-sm" onclick="addLocation()">Add</button>
+  </div>
+</div>
+`;}
+
+// ════════════════════════════════════════════════════════════
+// FIX 2: mentionHTML — shows followers from FOLLOWERS_DATA
+//         with live search via API + fallback to local data
+// ════════════════════════════════════════════════════════════
+function mentionHTML(){return `
+<div class="sec">
+  <div class="sec-title">Tag a Follower</div>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">
+    Search your followers. They'll get a notification to accept your mention.
+  </p>
+  <div class="mention-wrap">
+    <input class="inp" id="mInp" placeholder="@ follower search karo..."
+      autocomplete="off"
+      oninput="searchMention(this.value)"
+      onfocus="searchMention(this.value)"
+      onblur="setTimeout(()=>{const d=document.getElementById('mDd');if(d)d.classList.remove('show');},200)">
+    <div class="mention-dd" id="mDd"></div>
+  </div>
+
+  <div class="mention-status info show" id="mStatus" style="display:none">
+    Mentioned users will receive a request notification 📩
+  </div>
+
+  <div class="mentioned-list" id="mList"></div>
+</div>
+`;}
+
+function stickersHTML(){
+  return `<div class="sec"><div class="sec-title">Emojis & Stickers</div>
+  <div class="sticker-grid">${STICKERS.map(s=>`<div class="st" onclick="addSticker('${s}')">${s}</div>`).join('')}</div>
+  </div>`;}
+
+function interactiveHTML(){return `
+<div class="sec">
+  <div class="sec-title">Poll</div>
+  <div class="builder">
+    <input class="inp" id="pQ" placeholder="Ask a question...">
+    <div class="row">
+      <input class="inp" id="pA" placeholder="Option A" style="flex:1">
+      <input class="inp" id="pB" placeholder="Option B" style="flex:1">
+    </div>
+    <button class="btn btn-primary" onclick="addPoll()">Add Poll</button>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Question Box</div>
+  <div class="builder">
+    <input class="inp" id="qBoxInp" placeholder="Ask me anything...">
+    <button class="btn btn-primary" onclick="addQBox()">Add Question Box</button>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Quiz</div>
+  <div class="builder">
+    <input class="inp" id="qzQ" placeholder="Quiz question...">
+    <input class="inp" id="qzA" placeholder="Option A">
+    <input class="inp" id="qzB" placeholder="Option B">
+    <input class="inp" id="qzC" placeholder="Option C">
+    <select class="inp" id="qzAns">
+      <option value="0">Correct: Option A</option>
+      <option value="1">Correct: Option B</option>
+      <option value="2">Correct: Option C</option>
+    </select>
+    <button class="btn btn-primary" onclick="addQuiz()">Add Quiz</button>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Countdown</div>
+  <div class="builder">
+    <input class="inp" id="cdLabel" placeholder="Event name...">
+    <input class="inp" id="cdDate" type="datetime-local">
+    <button class="btn btn-primary" onclick="addCountdown()">Add Countdown</button>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Emoji Slider</div>
+  <div class="builder">
+    <input class="inp" id="sliderQ" placeholder="Rate this!">
+    <div class="row">
+      <span style="font-size:11px;color:var(--muted)">Emoji:</span>
+      ${['❤️','🔥','😂','👏','🤯','😍'].map(e=>`<div onclick="setSliderEmoji('${e}')" style="font-size:20px;cursor:pointer;padding:4px;border-radius:6px;">${e}</div>`).join('')}
+    </div>
+    <button class="btn btn-primary" onclick="addSlider()">Add Slider</button>
+  </div>
+</div>
+`;}
+
+function musicHTML(){
+  return `
+<div class="sec">
+  <div class="music-sel-card" id="mSelCard">
+    <span style="font-size:24px;animation:spin 2s linear infinite;display:block;flex-shrink:0">🎵</span>
+    <div style="flex:1;min-width:0">
+      <b id="mSelTitle" style="display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></b>
+      <span id="mSelArtist" style="font-size:11px;color:var(--muted)"></span>
+    </div>
+    <button onclick="removeMusic()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;flex-shrink:0">✕</button>
+  </div>
+  <div class="music-search-wrap">
+    <span class="music-search-icon">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </span>
+    <input class="inp music-inp" id="mSearch" placeholder="Search songs, artists..." autocomplete="off" oninput="searchMusic(this.value)">
+  </div>
+  <div id="mState" style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px">
+    <div style="font-size:28px;margin-bottom:8px">🎵</div>
+    Type a song or artist name to search
+  </div>
+  <div class="music-list" id="mResults" style="display:none"></div>
+</div>`;}
+
+function linkHTML(){return `
+<div class="sec">
+  <div class="sec-title">Link Sticker</div>
+  <div class="builder">
+    <input class="inp" id="lUrl" placeholder="https://...">
+    <input class="inp" id="lLabel" placeholder="Label (e.g. Visit Website)">
+    <button class="btn btn-primary" onclick="addLink()">Add Link</button>
+  </div>
+</div>`;}
+
+function settingsHTML(){return `
+<div class="sec">
+  <div class="sec-title">Caption</div>
+  <textarea class="inp" id="capInp" placeholder="Write a caption..." rows="3">${caption}</textarea>
+</div>
+<div class="sec">
+  <div class="sec-title">Audience</div>
+  <div class="priv-opts">
+    <label class="priv-opt${privacy==='everyone'?' sel':''}" onclick="selPrivacy(this,'everyone')">
+      <input type="radio" name="prv" value="everyone" ${privacy==='everyone'?'checked':''}>
+      <div class="priv-label"><strong>Everyone</strong><span>Anyone can view your story</span></div>
+    </label>
+    <label class="priv-opt${privacy==='close_friends'?' sel':''}" onclick="selPrivacy(this,'close_friends')">
+      <input type="radio" name="prv" value="close_friends" ${privacy==='close_friends'?'checked':''}>
+      <div class="priv-label"><strong>Close Friends 💚</strong><span>Only your close friends list</span></div>
+    </label>
+    <label class="priv-opt${privacy==='only_me'?' sel':''}" onclick="selPrivacy(this,'only_me')">
+      <input type="radio" name="prv" value="only_me" ${privacy==='only_me'?'checked':''}>
+      <div class="priv-label"><strong>Only Me 🔒</strong><span>Only visible to you</span></div>
+    </label>
+  </div>
+</div>`;}
+
+function drawHTML(){return `
+<div class="sec">
+  <div class="sec-title">Brush Color</div>
+  <div class="colors" id="bColors">
+    ${['#ffffff','#000000','#ff3b5c','#0095f6','#1dbf73','#ffd60a','#ff9f0a','#bf5af2'].map((c,i)=>
+      `<div class="cdot${i===0?' sel':''}" style="background:${c}" data-c="${c}" onclick="selBrush(this)"></div>`
+    ).join('')}
+    <input type="color" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--border);cursor:pointer;padding:0;" oninput="brushColor=this.value">
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Size</div>
+  <div class="brush-sizes">
+    <div class="bsz sel" style="width:28px;height:28px" onclick="selBrushSz(this,3)"><div class="bd" style="width:3px;height:3px;border-radius:50%;background:#333"></div></div>
+    <div class="bsz" style="width:34px;height:34px" onclick="selBrushSz(this,6)"><div class="bd" style="width:6px;height:6px;border-radius:50%;background:#333"></div></div>
+    <div class="bsz" style="width:40px;height:40px" onclick="selBrushSz(this,12)"><div class="bd" style="width:12px;height:12px;border-radius:50%;background:#333"></div></div>
+    <div class="bsz" style="width:46px;height:46px" onclick="selBrushSz(this,22)"><div class="bd" style="width:22px;height:22px;border-radius:50%;background:#333"></div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Opacity</div>
+  <input type="range" id="bOp" min="10" max="100" value="100" style="width:100%;accent-color:var(--text)">
+</div>
+<button class="btn btn-danger" style="margin-bottom:8px" onclick="clearDraw()">Clear Drawing</button>
+<button class="btn btn-secondary" onclick="toggleDraw()">✅ Done Drawing</button>`;}
+
+// ── PANEL SWITCHING
+function openPanel(tab){
+  curTab=tab;
+  if(isMob()) openSheet(tab);
+  else renderDesktop(tab);
+}
+
+function renderDesktop(tab){
+  document.getElementById('pbody').innerHTML=panelHTML(tab);
+  document.querySelectorAll('.ptab').forEach(t=>{
+    t.classList.toggle('act',t.textContent.trim()===TAB_LABELS[tab]||t.textContent.trim()===tab);
+  });
+}
+
+function switchTab(tab){curTab=tab;renderDesktop(tab);}
+
+function openSheet(tab){
+  const tabs=document.getElementById('sheetTabs');
+  const body=document.getElementById('sheetBody');
+  tabs.innerHTML=TABS.map(t=>
+    `<button class="stab${t===tab?' act':''}" onclick="switchSheet('${t}')">${TAB_LABELS[t]}</button>`
+  ).join('');
+  body.innerHTML=panelHTML(tab);
+  document.getElementById('sheetBg').classList.add('show');
+  document.getElementById('sheet').classList.add('open');
+}
+
+function switchSheet(tab){
+  curTab=tab;
+  document.querySelectorAll('.stab').forEach(b=>b.classList.toggle('act',b.textContent.trim()===TAB_LABELS[tab]));
+  document.getElementById('sheetBody').innerHTML=panelHTML(tab);
+}
+
+function closeSheet(){
+  document.getElementById('sheetBg').classList.remove('show');
+  document.getElementById('sheet').classList.remove('open');
+}
+
+// ── INIT
+(function(){
+  document.getElementById('fileInput').onchange=handleFile;
+  initCanvas();
+  renderDesktop('text');
+  document.getElementById('preview').addEventListener('click',()=>{
+    if(selEl){selEl.classList.remove('sel');selEl=null;}
+  });
+})();
+
+function initCanvas(){
+  const c=document.getElementById('drawCanvas');
+  const p=document.getElementById('preview');
+  c.width=p.offsetWidth||360;c.height=p.offsetHeight||640;
+  c.addEventListener('mousedown',sd);c.addEventListener('mousemove',dd);c.addEventListener('mouseup',ed);c.addEventListener('mouseleave',ed);
+  c.addEventListener('touchstart',e=>{e.preventDefault();sd(e.touches[0]);},{passive:false});
+  c.addEventListener('touchmove',e=>{e.preventDefault();dd(e.touches[0]);},{passive:false});
+  c.addEventListener('touchend',ed);
+}
+
+function pickMedia(){document.getElementById('fileInput').click();}
+
+function handleFile(e){
+  const f=e.target.files[0];if(!f)return;
+  mediaFile=f;
+  const ext=f.name.split('.').pop().toLowerCase();
+  const isVid=['mp4','mov','avi','webm'].includes(ext);
+  mediaType=isVid?'video':'image';
+  document.getElementById('ph').style.display='none';
+  const url=URL.createObjectURL(f);
+  if(isVid){
+    const v=document.getElementById('pVid');v.src=url;v.style.display='block';
+    document.getElementById('pImg').style.display='none';
+  } else {
+    const i=document.getElementById('pImg');i.src=url;i.style.display='block';
+    document.getElementById('pVid').style.display='none';
+  }
+  document.getElementById('shareBtn').disabled=false;
+  toast('Media added ✓');
+}
+
+// ── TEXT
+function addText(){
+  const t=document.getElementById('tText');if(!t||!t.value.trim()){toast('Enter text first');return;}
+  const sz=document.getElementById('tSize');
+  const bg=textBg==='none'?'transparent':textBg;
+  const ov={id:++ovId,type:'text',content:t.value.trim(),font,color:textColor,size:parseInt(sz?.value||28),bg,x:20,y:35};
+  overlays.push(ov);renderOv(ov);t.value='';toast('Text added ✓');
+}
+
+function addHashtag(){
+  let v=document.getElementById('hashInp')?.value.trim();if(!v)return;
+  if(!v.startsWith('#'))v='#'+v;
+  addBadge({type:'hashtag',content:v,color:'#0095f6'});
+  const el=document.getElementById('hashInp');if(el)el.value='';
+}
+
+function addLocation(){
+  const v=document.getElementById('locInp')?.value.trim();if(!v)return;
+  addBadge({type:'location',content:'📍 '+v,color:'#1dbf73'});
+  const el=document.getElementById('locInp');if(el)el.value='';
+}
+
+function addLink(){
+  const url=document.getElementById('lUrl')?.value.trim();if(!url){toast('Enter a URL');return;}
+  const label=document.getElementById('lLabel')?.value.trim()||'Visit Link';
+  addBadge({type:'link',content:'🔗 '+label,url,color:'#ff3b5c'});
+  ['lUrl','lLabel'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+
+function addBadge(data){
+  const ov={id:++ovId,x:15,y:20,...data};
+  overlays.push(ov);renderOv(ov);toast('Added ✓');
+}
+
+// ── STICKER
+function addSticker(s){
+  const ov={id:++ovId,type:'sticker',content:s,x:30,y:30,size:56};
+  overlays.push(ov);renderOv(ov);toast(s+' added');
+}
+
+// ── INTERACTIVE
+function addPoll(){
+  const q=document.getElementById('pQ')?.value.trim();if(!q){toast('Enter a question');return;}
+  const a=document.getElementById('pA')?.value.trim()||'Yes';
+  const b=document.getElementById('pB')?.value.trim()||'No';
+  const ov={id:++ovId,type:'poll',question:q,options:[a,b],x:5,y:50};
+  overlays.push(ov);renderOv(ov);toast('Poll added ✓');
+}
+
+function addQBox(){
+  const p=document.getElementById('qBoxInp')?.value.trim()||'Ask me anything';
+  const ov={id:++ovId,type:'qbox',prompt:p,x:5,y:55};
+  overlays.push(ov);renderOv(ov);toast('Question box added ✓');
+}
+
+function addQuiz(){
+  const q=document.getElementById('qzQ')?.value.trim();if(!q){toast('Fill in the quiz');return;}
+  const opts=['qzA','qzB','qzC'].map(id=>document.getElementById(id)?.value.trim()).filter(Boolean);
+  if(opts.length<2){toast('Add at least 2 options');return;}
+  const ans=parseInt(document.getElementById('qzAns')?.value||0);
+  const ov={id:++ovId,type:'quiz',question:q,options:opts,answer:ans,x:5,y:45};
+  overlays.push(ov);renderOv(ov);toast('Quiz added ✓');
+}
+
+function addCountdown(){
+  const label=document.getElementById('cdLabel')?.value.trim()||'Event';
+  const target=document.getElementById('cdDate')?.value;if(!target){toast('Set a date');return;}
+  const ov={id:++ovId,type:'countdown',label,target,x:10,y:40};
+  overlays.push(ov);renderOv(ov);toast('Countdown added ✓');
+}
+
+let sliderEmoji='❤️';
+function setSliderEmoji(e){sliderEmoji=e;}
+function addSlider(){
+  const q=document.getElementById('sliderQ')?.value.trim()||'Rate this!';
+  const ov={id:++ovId,type:'slider',question:q,emoji:sliderEmoji,x:5,y:60};
+  overlays.push(ov);renderOv(ov);toast('Slider added ✓');
+}
+
+// ════════════════════════════════════════════════════════════
+// FIX 3: MENTION SEARCH
+//  - Pehla FOLLOWERS_DATA (local) check kare
+//  - Phir API call kare for live results
+//  - Both combine kare and deduplicate kare
+// ════════════════════════════════════════════════════════════
+let mTimer=null;
+
+function renderMentionDropdown(users){
+  const dd=document.getElementById('mDd');
+  if(!dd)return;
+  if(!users||!users.length){
+    dd.innerHTML=`<div style="padding:10px 12px;font-size:12px;color:var(--muted)">No followers found</div>`;
+    dd.classList.add('show');
+    return;
+  }
+  dd.innerHTML=users.map(u=>`
+    <div class="mu-item" onclick="pickMention('${esc(u.username)}','${u.id}','${esc(u.avatar||'')}')">
+      <div class="mu-av">
+        ${u.avatar
+          ? `<img src="${esc(u.avatar)}" alt="" onerror="this.parentNode.textContent='${(u.username[0]||'U').toUpperCase()}';">`
+          : (u.username[0]||'U').toUpperCase()
+        }
+      </div>
+      <div class="mu-info">
+        <b>@${esc(u.username)}</b>
+        ${u.full_name?`<span>${esc(u.full_name)}</span>`:''}
+      </div>
+    </div>`).join('');
+  dd.classList.add('show');
+}
+
+async function searchMention(q){
+  const dd=document.getElementById('mDd');
+  if(!dd)return;
+  q=(q||'').trim().replace(/^@/,'');
+  clearTimeout(mTimer);
+
+  // ── Local filter first (instant)
+  const localQ=q.toLowerCase();
+  const localFiltered=(FOLLOWERS_DATA||[]).filter(f=>
+    !mentioned.find(m=>m.username===f.username) && (
+      f.username.toLowerCase().includes(localQ)||
+      (f.full_name||'').toLowerCase().includes(localQ)
+    )
+  );
+  if(localFiltered.length){
+    renderMentionDropdown(localFiltered);
+  } else if(!q){
+    // No query, show all followers
+    const all=(FOLLOWERS_DATA||[]).filter(f=>!mentioned.find(m=>m.username===f.username));
+    renderMentionDropdown(all.slice(0,10));
+  }
+
+  // ── API call for live/accurate results
+  mTimer=setTimeout(async()=>{
+    try{
+      const r=await fetch(`/stories/followers/search?q=${encodeURIComponent(q)}&limit=15`);
+      if(!r.ok)return;
+      const data=await r.json();
+      // Filter out already-mentioned
+      const filtered=data.filter(u=>!mentioned.find(m=>m.username===u.username));
+      if(filtered.length) renderMentionDropdown(filtered);
+    }catch(e){
+      // API failed — local results already shown, ignore silently
+      console.warn('Mention search API error:',e);
+    }
+  },300);
+}
+
+// ════════════════════════════════════════════════════════════
+// FIX 4: pickMention — adds overlay + updates badge list
+// ════════════════════════════════════════════════════════════
+function pickMention(username, userId, avatar){
+  if(mentioned.find(m=>m.username===username)){
+    toast(`@${username} already added`);
+    return;
+  }
+  const id=++ovId;
+  mentioned.push({username, userId, ovId:id, avatar});
+
+  // Add overlay on story preview
+  const ov={id, type:'mention', content:`@${username}`, username, userId, color:'#0095f6', x:20, y:20};
+  overlays.push(ov);
+  renderOv(ov);
+
+  // Clear input & close dropdown
+  const inp=document.getElementById('mInp');
+  if(inp)inp.value='';
+  const dd=document.getElementById('mDd');
+  if(dd)dd.classList.remove('show');
+
+  // Show status hint
+  const st=document.getElementById('mStatus');
+  if(st){st.style.display='block';st.className='mention-status info show';}
+
+  renderMentionList();
+  toast(`@${username} mentioned ✓`);
+}
+
+function renderMentionList(){
+  const el=document.getElementById('mList');
+  if(!el)return;
+  if(!mentioned.length){el.innerHTML='';return;}
+  el.innerHTML=mentioned.map(m=>`
+    <div class="mb-badge">
+      <div class="mb-badge-av">
+        ${m.avatar
+          ? `<img src="${esc(m.avatar)}" alt="">`
+          : (m.username[0]||'U').toUpperCase()
+        }
+      </div>
+      <span>@${esc(m.username)}</span>
+      <button class="mb-rm" onclick="removeMention('${esc(m.username)}')" title="Remove">✕</button>
+    </div>`).join('');
+}
+
+function removeMention(username){
+  const m=mentioned.find(x=>x.username===username);
+  if(m){
+    overlays=overlays.filter(o=>o.id!==m.ovId);
+    document.querySelector(`.ov-el[data-id="${m.ovId}"]`)?.remove();
+    mentioned=mentioned.filter(x=>x.username!==username);
+    renderMentionList();
+    toast(`@${username} removed`);
+  }
+}
+
+// ── MUSIC
+let musicTimer=null,_previewAudio=null,_playingIdx=-1;
+
+async function searchMusic(q){
+  const results=document.getElementById('mResults');
+  const state=document.getElementById('mState');
+  if(!results||!state)return;
+  q=q.trim();
+  clearTimeout(musicTimer);
+  if(!q){
+    results.style.display='none';state.style.display='block';
+    state.innerHTML='<div style="font-size:28px;margin-bottom:8px">🎵</div>Type a song or artist name to search';
+    return;
+  }
+  state.style.display='block';
+  state.innerHTML='<div style="display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted)"><div style="width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--text);border-radius:50%;animation:spin .7s linear infinite"></div>Searching...</div>';
+  results.style.display='none';
+  musicTimer=setTimeout(async()=>{
+    try{
+      const url='https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&media=music&entity=song&limit=20&country=in';
+      const r=await fetch(url);const data=await r.json();
+      if(!data.results||!data.results.length){state.innerHTML='<div style="font-size:28px;margin-bottom:8px">🔍</div>No results for "<b>'+esc(q)+'</b>"';return;}
+      state.style.display='none';results.style.display='flex';
+      results.innerHTML=data.results.map((t,i)=>`
+        <div class="mk-item" id="mri${i}" onclick="selectAPITrack(${i})">
+          <div class="mk-thumb"><img src="${t.artworkUrl60||''}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:6px" onerror="this.parentNode.innerHTML='🎵'"></div>
+          <div class="mk-info"><b>${esc(t.trackName||'Unknown')}</b><span>${esc(t.artistName||'')} · ${esc(t.collectionName||'')}</span></div>
+          <button class="mk-play" onclick="previewTrack(event,'${(t.previewUrl||'').replace(/'/g,"\\'")}',${i})" title="30s Preview">▶</button>
+        </div>`).join('');
+      window._musicResults=data.results;
+    }catch{
+      state.style.display='block';
+      state.innerHTML='<div style="font-size:28px;margin-bottom:8px">⚠️</div>Search failed. Check connection.';
+      results.style.display='none';
+    }
+  },450);
+}
+
+function previewTrack(e,url,idx){
+  e.stopPropagation();if(!url)return;
+  if(_previewAudio){_previewAudio.pause();_previewAudio=null;}
+  document.querySelectorAll('.mk-play').forEach(b=>{b.textContent='▶';b.style.color='';});
+  if(_playingIdx===idx){_playingIdx=-1;return;}
+  _previewAudio=new Audio(url);_previewAudio.volume=0.7;
+  _previewAudio.play().catch(()=>toast('Preview not available'));
+  _previewAudio.onended=()=>{document.querySelectorAll('.mk-play').forEach(b=>b.textContent='▶');_playingIdx=-1;};
+  _playingIdx=idx;
+  const btn=document.getElementById('mri'+idx)?.querySelector('.mk-play');
+  if(btn){btn.textContent='⏸';btn.style.color='var(--accent)';}
+}
+
+function selectAPITrack(idx){
+  const t = window._musicResults?.[idx];
+  if(!t) return;
+  if(_previewAudio){ _previewAudio.pause(); _previewAudio = null; _playingIdx = -1; }
+
+  // previewUrl null/undefined hoy to handle karo
+  const previewUrl = t.previewUrl || null;
+  if(!previewUrl){
+    toast('⚠️ This song has no preview available');
+    // Still allow selection — metadata save karo without URL
+  }
+
+  musicData = {
+    title: t.trackName || 'Unknown',
+    artist: t.artistName || '',
+    artwork: t.artworkUrl100 || null,
+    url: previewUrl,   // null hoy to backend ma empty string save thase
+  };
+
+  document.querySelectorAll('.mk-item').forEach(el => el.classList.remove('sel'));
+  document.getElementById('mri' + idx)?.classList.add('sel');
+  showMusicUI();
+  toast('🎵 ' + musicData.title + ' selected' + (previewUrl ? '' : ' (no audio preview)'));
+}
+
+function showMusicUI(){
+  const c=document.getElementById('mSelCard');
+  if(c){c.classList.add('show');document.getElementById('mSelTitle').textContent=musicData.title;document.getElementById('mSelArtist').textContent=musicData.artist;}
+  document.getElementById('mbTitle').textContent=musicData.title;
+  document.getElementById('mbArtist').textContent=musicData.artist;
+  document.getElementById('musicBar').classList.add('show');
+}
+
+function removeMusic(){
+  if(_previewAudio){_previewAudio.pause();_previewAudio=null;}
+  musicData={title:null,artist:null,url:null,artwork:null};
+  document.getElementById('musicBar').classList.remove('show');
+  const c=document.getElementById('mSelCard');if(c)c.classList.remove('show');
+  document.querySelectorAll('.mk-item').forEach(el=>el.classList.remove('sel'));
+  toast('Music removed');
+}
+
+// ── RENDER OVERLAY ELEMENTS
+function renderOv(ov){
+  const container=document.getElementById('overlays');
+  const el=document.createElement('div');
+  el.className='ov-el';el.dataset.id=ov.id;
+  el.style.left=ov.x+'%';el.style.top=ov.y+'%';
+
+  switch(ov.type){
+    case 'text':
+      Object.assign(el.style,{fontFamily:ov.font,color:ov.color,fontSize:(ov.size||24)+'px',fontWeight:'700',textShadow:'0 1px 6px rgba(0,0,0,.5)',padding:'4px 10px',background:ov.bg||'transparent',borderRadius:'6px',maxWidth:'88%',wordBreak:'break-word'});
+      el.textContent=ov.content;break;
+    case 'sticker':
+      el.style.fontSize=(ov.size||52)+'px';el.style.lineHeight='1';el.textContent=ov.content;break;
+    case 'mention':case 'hashtag':case 'location':
+      Object.assign(el.style,{background:'rgba(0,0,0,.6)',backdropFilter:'blur(10px)',color:ov.color||'#fff',padding:'6px 14px',borderRadius:'50px',fontSize:'14px',fontWeight:'700',whiteSpace:'nowrap'});
+      el.textContent=ov.content;break;
+    case 'link':
+      Object.assign(el.style,{background:'rgba(0,0,0,.6)',backdropFilter:'blur(10px)',color:ov.color||'#fff',padding:'8px 16px',borderRadius:'50px',fontSize:'13px',fontWeight:'700',whiteSpace:'nowrap',border:'1px solid rgba(255,255,255,.2)'});
+      el.textContent=ov.content;break;
+    case 'poll':
+      el.innerHTML=`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:16px;min-width:210px;color:#fff">
+        <div style="font-size:14px;font-weight:700;margin-bottom:10px;text-align:center">${esc(ov.question)}</div>
+        ${ov.options.map(o=>`<div style="background:rgba(255,255,255,.15);border-radius:50px;padding:9px 16px;margin-bottom:7px;font-size:13px;font-weight:600;text-align:center">${esc(o)}</div>`).join('')}
+      </div>`;break;
+    case 'qbox':
+      el.innerHTML=`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:14px 16px;min-width:210px;color:#fff">
+        <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:6px">💬 Ask me a question</div>
+        <div style="font-size:14px;font-weight:700">${esc(ov.prompt)}</div>
+        <div style="margin-top:10px;background:rgba(255,255,255,.12);border-radius:8px;padding:8px 12px;font-size:12px;color:rgba(255,255,255,.5)">Type a question...</div>
+      </div>`;break;
+    case 'quiz':
+      el.innerHTML=`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:16px;min-width:220px;color:#fff">
+        <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:6px">❓ Quiz</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:10px">${esc(ov.question)}</div>
+        ${ov.options.map((o,i)=>`<div style="background:rgba(255,255,255,.12);border-radius:8px;padding:7px 12px;margin-bottom:5px;font-size:12px;font-weight:600">${String.fromCharCode(65+i)}. ${esc(o)}</div>`).join('')}
+      </div>`;break;
+    case 'countdown':
+      el.innerHTML=`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:14px 18px;text-align:center;min-width:180px;color:#fff">
+        <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:4px">⏳ ${esc(ov.label)}</div>
+        <div style="font-size:26px;font-weight:800;font-family:monospace">${fmtCountdown(new Date(ov.target))}</div>
+      </div>`;break;
+    case 'slider':
+      el.innerHTML=`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:14px 18px;min-width:220px;color:#fff">
+        <div style="font-size:13px;font-weight:700;margin-bottom:10px;text-align:center">${esc(ov.question)}</div>
+        <div style="text-align:center;font-size:28px;margin-bottom:8px">${ov.emoji}</div>
+        <input type="range" min="0" max="100" value="50" style="width:100%;accent-color:#fff">
+      </div>`;break;
+  }
+
+  const del=document.createElement('div');
+  del.className='ov-del';del.textContent='×';
+  del.onclick=e=>{
+    e.stopPropagation();
+    overlays=overlays.filter(o=>o.id!==ov.id);
+    el.remove();
+    // If it was a mention, remove from mentioned list too
+    if(ov.type==='mention'){
+      mentioned=mentioned.filter(m=>m.ovId!==ov.id);
+      renderMentionList();
+    }
+  };
+  el.appendChild(del);
+  makeDrag(el);
+  el.onclick=e=>{e.stopPropagation();if(selEl)selEl.classList.remove('sel');selEl=el;el.classList.add('sel');};
+  container.appendChild(el);
+}
+
+function fmtCountdown(t){
+  const d=t-new Date();if(d<=0)return'00:00:00';
+  const h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000),s=Math.floor((d%60000)/1000);
+  return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+// ── DRAG
+function makeDrag(el){
+  let sX,sY,sL,sT,drag=false;
+  const p=document.getElementById('preview');
+  const gp=e=>e.touches?{x:e.touches[0].clientX,y:e.touches[0].clientY}:{x:e.clientX,y:e.clientY};
+  const dn=e=>{drag=true;const pt=gp(e);sX=pt.x;sY=pt.y;sL=el.offsetLeft;sT=el.offsetTop;el.style.cursor='grabbing';e.stopPropagation();};
+  const mv=e=>{
+    if(!drag)return;const pt=gp(e),r=p.getBoundingClientRect();
+    const px=Math.max(0,Math.min(88,((sL+(pt.x-sX))/r.width)*100));
+    const py=Math.max(0,Math.min(88,((sT+(pt.y-sY))/r.height)*100));
+    el.style.left=px+'%';el.style.top=py+'%';
+    const ov=overlays.find(o=>o.id===parseInt(el.dataset.id));if(ov){ov.x=px;ov.y=py;}
+    e.preventDefault();
+  };
+  const up=()=>{drag=false;el.style.cursor='move';};
+  el.addEventListener('mousedown',dn);document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+  el.addEventListener('touchstart',dn,{passive:false});document.addEventListener('touchmove',mv,{passive:false});document.addEventListener('touchend',up);
+}
+
+// ── DRAW
+function toggleDraw(){
+  drawMode=!drawMode;
+  const c=document.getElementById('drawCanvas');
+  c.style.display=drawMode?'block':'none';
+  document.getElementById('drawBtn').style.background=drawMode?'rgba(255,255,255,.35)':'rgba(255,255,255,.1)';
+  document.getElementById('overlays').style.pointerEvents=drawMode?'none':'all';
+  if(drawMode){openPanel('draw');toast('Drawing mode — tap & drag');}
+  else{closeSheet();renderDesktop('text');}
+}
+function sd(e){if(!drawMode)return;drawing=true;const c=document.getElementById('drawCanvas'),r=c.getBoundingClientRect();lx=(e.clientX-r.left)*(c.width/r.width);ly=(e.clientY-r.top)*(c.height/r.height);}
+function dd(e){
+  if(!drawing||!drawMode)return;
+  const c=document.getElementById('drawCanvas'),ctx=c.getContext('2d'),r=c.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(c.width/r.width),y=(e.clientY-r.top)*(c.height/r.height);
+  const op=document.getElementById('bOp');
+  ctx.globalAlpha=op?(op.value/100):1;
+  ctx.strokeStyle=brushColor;ctx.lineWidth=brushSize;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x,y);ctx.stroke();
+  lx=x;ly=y;
+}
+function ed(){drawing=false;}
+function clearDraw(){const c=document.getElementById('drawCanvas');c.getContext('2d').clearRect(0,0,c.width,c.height);toast('Drawing cleared');}
+
+// ── STYLE SELECTORS
+function selFont(el,f){document.querySelectorAll('.font-opt').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');font=f;}
+function selTxtColor(el){document.querySelectorAll('#tColors .cdot').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');textColor=el.dataset.c;}
+function selTextBg(el){document.querySelectorAll('#bgColors .cdot').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');textBg=el.dataset.c;}
+function selBrush(el){document.querySelectorAll('#bColors .cdot').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');brushColor=el.dataset.c;}
+function selBrushSz(el,sz){brushSize=sz;document.querySelectorAll('.bsz').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');}
+function selPrivacy(el,val){document.querySelectorAll('.priv-opt').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');privacy=val;}
+
+// ── UNDO
+function undoLast(){
+  if(!overlays.length){toast('Nothing to undo');return;}
+  const last=overlays.pop();
+  document.querySelector(`.ov-el[data-id="${last.id}"]`)?.remove();
+  if(last.type==='mention'){
+    mentioned=mentioned.filter(m=>m.ovId!==last.id);
+    renderMentionList();
+  }
+  toast('Undo ✓');
+}
+
+// ════════════════════════════════════════════════════════════
+// FIX 5: submitStory — mention requests properly send kare
+//         with clear status updates and error handling
+// ════════════════════════════════════════════════════════════
+async function submitStory(){
+  if(!mediaFile){toast('Add a photo or video first');return;}
+  const capEl=document.getElementById('capInp');
+  if(capEl)caption=capEl.value.trim();
+
+  // Map frontend privacy values → DB enum values
+  const PRIVACY_MAP = {
+    'everyone':      'PUBLIC',
+    'public':        'PUBLIC',
+    'close_friends': 'CLOSE_FRIENDS',
+    'only_me':       'PRIVATE',
+    'private':       'PRIVATE',
+  };
+  const privacyEnum = PRIVACY_MAP[privacy] || 'PUBLIC';
+
+  const fd=new FormData();
+  fd.append('file',mediaFile);
+  fd.append('caption',caption);
+  fd.append('privacy',privacyEnum);
+  fd.append('overlays',JSON.stringify(overlays));
+  if(musicData.title){
+    fd.append('music_url',musicData.url||'');
+    fd.append('music_title',musicData.title);
+    fd.append('music_artist',musicData.artist);
+  }
+  const c=document.getElementById('drawCanvas'),ctx=c.getContext('2d');
+  const hasDraw=ctx.getImageData(0,0,c.width,c.height).data.some(v=>v!==0);
+  if(hasDraw){
+    const allOv=[...overlays,{type:'drawing',data:c.toDataURL('image/png'),x:0,y:0}];
+    fd.set('overlays',JSON.stringify(allOv));
+  }
+
+  const up=document.getElementById('uploading');
+  const fill=document.getElementById('progFill');
+  const msg=document.getElementById('uploadingMsg');
+  up.classList.add('show');
+  if(msg)msg.textContent='Sharing your story...';
+
+  let pct=0;
+  const iv=setInterval(()=>{pct=Math.min(pct+Math.random()*12,82);fill.style.width=pct+'%';},200);
+
+  try{
+    const res=await fetch('/stories/upload',{method:'POST',body:fd});
+    clearInterval(iv);fill.style.width='90%';
+
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      up.classList.remove('show');
+      toast('Error: '+(err.error||'Upload failed'));
+      return;
+    }
+
+    const data=await res.json();
+    const storyId=data.story_id;
+
+    // ── Send mention requests (one by one with status update)
+    if(mentioned.length>0){
+      if(msg)msg.textContent=`Sending ${mentioned.length} mention request${mentioned.length>1?'s':''}...`;
+      fill.style.width='95%';
+
+      let sentCount=0;
+      for(const m of mentioned){
+        try{
+          const mRes=await fetch(`/stories/${storyId}/mention/request`,{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({username:m.username}),
+          });
+          const mData=await mRes.json();
+          if(mData.success||mData.status==='already_sent'){
+            sentCount++;
+            console.log(`✅ Mention request sent to @${m.username}`);
+          } else {
+            console.warn(`⚠️ Mention to @${m.username}:`, mData);
+          }
+        }catch(e){
+          console.error(`❌ Mention request failed for @${m.username}:`, e);
+        }
+
+        // Socket.IO real-time notification
+        if(_socket && m.userId){
+          _socket.emit('mention_request',{
+            to_user_id: m.userId,
+            from_username: CURRENT_USERNAME,
+            from_avatar: CURRENT_AVATAR,
+            story_id: storyId,
+            story_media_url: data.media_url,
+          });
+        }
+      }
+      console.log(`Mention requests: ${sentCount}/${mentioned.length} sent`);
+    }
+
+    // ── Socket: notify followers of new story
+    if(_socket){
+      _socket.emit('story_uploaded',{
+        story_id: storyId,
+        author_id: CURRENT_USER_ID,
+        author_username: CURRENT_USERNAME,
+        author_avatar: CURRENT_AVATAR,
+        media_url: data.media_url,
+        media_type: mediaType,
+        follower_ids: FOLLOWER_IDS,
+      });
+    }
+
+    fill.style.width='100%';
+    setTimeout(()=>{
+      window.location.href='/stories/view/'+storyId;
+    },400);
+
+  }catch(e){
+    clearInterval(iv);
+    up.classList.remove('show');
+    console.error('Upload error:',e);
+    toast('Upload failed. Try again.');
+  }
+}
+
+// ── UTILS
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+function esc(s){
+  return String(s||'')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2008 @@
+{% extends "base.html" %}
+{% block title %}Create Reel{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════
+   ROOT TOKENS
+═══════════════════════════════════════════════════════ */
+:root {
+  --ig: linear-gradient(135deg,#f09433 0%,#e6683c 25%,#dc2743 50%,#cc2366 75%,#bc1888 100%);
+  --ig-flat: #e1306c;
+  --blue: #0095f6;
+  --blue-h: #0082d9;
+  --blue-ghost: rgba(0,149,246,.08);
+  --blue-ring: rgba(0,149,246,.25);
+  --red: #ed4956;
+  --green: #00c851;
+
+  --bg: #f8f8f8;
+  --surface: #ffffff;
+  --surface2: #f2f2f2;
+  --border: #e2e2e2;
+  --border2: #ebebeb;
+  --text: #111111;
+  --sub: #666666;
+  --muted: #999999;
+  --placeholder: #bbbbbb;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-full: 999px;
+
+  --shadow-xs: 0 1px 3px rgba(0,0,0,.06);
+  --shadow-sm: 0 2px 8px rgba(0,0,0,.07);
+  --shadow-md: 0 4px 20px rgba(0,0,0,.09);
+  --shadow-lift: 0 8px 32px rgba(0,0,0,.12);
+
+  --t: .18s cubic-bezier(.4,0,.2,1);
+  --t-spring: .28s cubic-bezier(.34,1.56,.64,1);
+  --t-slow: .35s cubic-bezier(.4,0,.2,1);
+
+  --font: 'DM Sans', system-ui, sans-serif;
+  --wrap: 500px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--r-full); }
+
+/* ═══════════════════════════════════════════════════════
+   PAGE LAYOUT
+═══════════════════════════════════════════════════════ */
+.rc-wrap {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding-bottom: 100px;
+  animation: pageIn .3s var(--t);
+}
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   STEP PROGRESS
+═══════════════════════════════════════════════════════ */
+.rc-steps {
+  display: flex;
+  align-items: center;
+  padding: 22px 24px 14px;
+  gap: 0;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 50;
+}
+.rc-step {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 5px; flex: 1;
+}
+.rc-step-dot {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: var(--muted);
+  transition: all var(--t-spring);
+  box-shadow: var(--shadow-xs);
+  position: relative;
+}
+.rc-step-dot.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(0,0,0,.18);
+  transform: scale(1.08);
+}
+.rc-step-dot.done {
+  background: var(--text);
+  border-color: var(--text);
+  color: #fff;
+}
+.rc-step-dot.done span { display: none; }
+.rc-step-dot.done::after {
+  content: '';
+  display: block;
+  width: 10px; height: 6px;
+  border-left: 2.5px solid #fff;
+  border-bottom: 2.5px solid #fff;
+  transform: rotate(-45deg) translate(1px,-1px);
+}
+.rc-step-label {
+  font-size: 10px; font-weight: 600;
+  color: var(--muted); letter-spacing: .4px;
+  text-transform: uppercase;
+  transition: color var(--t);
+}
+.rc-step-label.active { color: var(--text); }
+.rc-step-line {
+  flex: 1; height: 2px;
+  background: var(--border);
+  margin: 0 6px 20px;
+  border-radius: var(--r-full);
+  transition: background var(--t-slow);
+}
+.rc-step-line.done { background: var(--text); }
+
+/* ═══════════════════════════════════════════════════════
+   SECTION CARD
+═══════════════════════════════════════════════════════ */
+.rc-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-lg);
+  margin: 0 16px 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--t);
+}
+.rc-card:hover { box-shadow: var(--shadow-sm); }
+
+.rc-card-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 18px 13px;
+  border-bottom: 1px solid var(--border2);
+}
+.rc-card-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+  background: var(--surface2);
+}
+.rc-card-icon.ig { background: var(--ig); }
+.rc-card-header-text h3 {
+  font-size: 14px; font-weight: 700;
+  letter-spacing: -.1px; line-height: 1.2;
+}
+.rc-card-header-text p {
+  font-size: 11.5px; color: var(--muted);
+  margin-top: 1px;
+}
+.rc-card-body { padding: 16px 18px; }
+
+/* ═══════════════════════════════════════════════════════
+   UPLOAD ZONE
+═══════════════════════════════════════════════════════ */
+.rc-upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--r-md);
+  padding: 48px 24px 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--t), background var(--t);
+  position: relative;
+  background: var(--bg);
+}
+.rc-upload-zone:hover, .rc-upload-zone.dragover {
+  border-color: var(--blue);
+  background: var(--blue-ghost);
+}
+.rc-upload-zone input[type=file] {
+  position: absolute; inset: 0; opacity: 0;
+  cursor: pointer; width: 100%; height: 100%;
+}
+.rc-upload-circle {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--ig);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px;
+  font-size: 28px;
+  box-shadow: 0 6px 20px rgba(220,39,67,.25);
+  transition: transform var(--t-spring);
+}
+.rc-upload-zone:hover .rc-upload-circle { transform: scale(1.06); }
+.rc-upload-zone h4 {
+  font-size: 16px; font-weight: 700;
+  margin-bottom: 5px; letter-spacing: -.2px;
+}
+.rc-upload-zone p {
+  font-size: 12.5px; color: var(--muted);
+  margin-bottom: 20px; line-height: 1.5;
+}
+.rc-browse-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--text); color: #fff;
+  border: none; border-radius: var(--r-sm);
+  padding: 10px 22px; font-size: 13.5px; font-weight: 600;
+  cursor: pointer; font-family: var(--font);
+  transition: opacity var(--t), transform var(--t);
+  box-shadow: 0 2px 8px rgba(0,0,0,.16);
+}
+.rc-browse-btn:hover { opacity: .88; transform: translateY(-1px); }
+.rc-browse-btn:active { transform: translateY(0); }
+
+/* ═══════════════════════════════════════════════════════
+   VIDEO PREVIEW
+═══════════════════════════════════════════════════════ */
+#rcVideoPreview {
+  display: none;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #000;
+  position: relative;
+  aspect-ratio: 9/16;
+  max-height: 420px;
+  box-shadow: var(--shadow-md);
+}
+#rcVideoPreview video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.rc-preview-actions {
+  position: absolute; bottom: 14px; left: 0; right: 0;
+  display: flex; justify-content: center; gap: 8px;
+  padding: 0 16px;
+}
+.rc-prev-btn {
+  background: rgba(10,10,10,.72); color: #fff; border: none;
+  border-radius: var(--r-full); padding: 8px 16px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; backdrop-filter: blur(12px);
+  font-family: var(--font);
+  display: flex; align-items: center; gap: 6px;
+  transition: background var(--t), transform var(--t);
+  -webkit-backdrop-filter: blur(12px);
+}
+.rc-prev-btn:hover { background: rgba(10,10,10,.9); transform: translateY(-1px); }
+.rc-prev-btn i { font-size: 12px; }
+
+/* ── Trim ── */
+.rc-trim-wrap {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border2);
+  display: none;
+}
+.rc-trim-wrap.show { display: block; animation: fadeSlide .2s var(--t); }
+@keyframes fadeSlide { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+.rc-trim-labels {
+  display: flex; justify-content: space-between;
+  font-size: 11.5px; color: var(--sub);
+  font-weight: 500; margin-bottom: 10px;
+}
+.rc-trim-labels span:last-child { color: var(--blue); font-weight: 700; }
+.rc-trim-slider {
+  width: 100%; height: 4px; accent-color: var(--text);
+  display: block; margin-bottom: 8px;
+}
+
+/* ── Speed ── */
+#rcSpeedWrap { display: none; margin-top: 14px; }
+.rc-speed-label {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px;
+}
+.rc-speed-row { display: flex; gap: 7px; flex-wrap: wrap; }
+.rc-speed-btn {
+  padding: 7px 16px; border-radius: var(--r-full);
+  border: 1.5px solid var(--border);
+  background: var(--surface); font-size: 12.5px; font-weight: 700;
+  cursor: pointer; font-family: var(--font); color: var(--sub);
+  transition: all var(--t-spring);
+}
+.rc-speed-btn:hover { border-color: var(--text); color: var(--text); }
+.rc-speed-btn.active {
+  background: var(--text); border-color: var(--text);
+  color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+
+/* Step 1 next btn */
+#rcStep1Next {
+  width: 100%; margin-top: 16px; display: none;
+  justify-content: center;
+}
+
+/* ═══════════════════════════════════════════════════════
+   COLLAPSIBLE
+═══════════════════════════════════════════════════════ */
+.rc-collapse-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; padding: 15px 18px; user-select: none;
+  border-bottom: 1px solid var(--border2);
+  transition: background var(--t);
+}
+.rc-collapse-toggle:hover { background: var(--bg); }
+.rc-collapse-toggle h3 {
+  font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; gap: 9px;
+  letter-spacing: -.1px;
+}
+.rc-collapse-toggle h3 .sec-emoji {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.rc-chevron-wrap {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--t), transform var(--t);
+  flex-shrink: 0;
+}
+.rc-collapse-toggle:hover .rc-chevron-wrap { background: var(--border); }
+.rc-chevron {
+  font-size: 10px; color: var(--muted);
+  transition: transform var(--t-slow);
+}
+.rc-collapse-toggle.open .rc-chevron { transform: rotate(180deg); }
+.rc-collapse-body {
+  padding: 16px 18px; display: none;
+}
+.rc-collapse-body.show { display: block; animation: fadeSlide .2s var(--t); }
+
+/* ═══════════════════════════════════════════════════════
+   AUDIO
+═══════════════════════════════════════════════════════ */
+.rc-audio-search {
+  display: flex; align-items: center; gap: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md); padding: 10px 14px;
+  background: var(--bg); margin-bottom: 12px;
+  transition: border-color var(--t), box-shadow var(--t);
+}
+.rc-audio-search:focus-within {
+  border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-ring);
+  background: var(--surface);
+}
+.rc-audio-search i { color: var(--placeholder); font-size: 14px; }
+.rc-audio-search input {
+  border: none; outline: none; background: none;
+  font-size: 13.5px; flex: 1; font-family: var(--font);
+  color: var(--text);
+}
+.rc-audio-search input::placeholder { color: var(--placeholder); }
+
+/* Selected badge */
+.rc-selected-audio {
+  display: none;
+  align-items: center; gap: 10px;
+  padding: 10px 14px; background: var(--blue-ghost);
+  border-radius: var(--r-sm); border: 1.5px solid var(--blue-ring);
+  margin-bottom: 12px; font-size: 13px;
+  animation: fadeSlide .2s var(--t);
+}
+.rc-selected-audio.show { display: flex; }
+.rc-selected-audio i { color: var(--blue); font-size: 15px; }
+.rc-selected-audio strong {
+  flex: 1; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rc-selected-audio button {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 16px; padding: 2px; line-height: 1;
+  transition: color var(--t);
+}
+.rc-selected-audio button:hover { color: var(--red); }
+@keyframes rcVinylSpin { to { transform: rotate(360deg); } }
+
+.rc-audio-list { max-height: 210px; overflow-y: auto; }
+.rc-audio-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 6px; border-radius: var(--r-sm);
+  cursor: pointer; transition: background var(--t);
+}
+.rc-audio-item:hover { background: var(--bg); }
+.rc-audio-item.selected { background: var(--blue-ghost); }
+.rc-audio-thumb {
+  width: 42px; height: 42px; border-radius: 9px;
+  flex-shrink: 0; background: var(--ig);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; overflow: hidden;
+}
+.rc-audio-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.rc-audio-info { flex: 1; min-width: 0; }
+.rc-audio-info strong {
+  display: block; font-size: 13.5px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rc-audio-info span { font-size: 12px; color: var(--muted); }
+.rc-audio-play {
+  width: 32px; height: 32px; border-radius: 50%; border: none;
+  background: var(--border2); cursor: pointer; font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: background var(--t), transform var(--t-spring);
+}
+.rc-audio-play:hover { background: var(--text); color: #fff; transform: scale(1.08); }
+
+/* Toggle rows */
+.rc-toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-top: 1px solid var(--border2); margin-top: 8px;
+}
+.rc-toggle-row label:first-child { font-size: 13.5px; font-weight: 500; }
+
+/* Mix wrap */
+#rcMixWrap {
+  display: none; margin-top: 10px;
+  padding: 12px 14px; background: var(--bg); border-radius: var(--r-sm);
+  border: 1px solid var(--border2);
+}
+.rc-mix-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .5px; color: var(--muted); margin-bottom: 10px;
+}
+.rc-mix-track {
+  display: flex; align-items: center; gap: 10px;
+}
+.rc-mix-track span { font-size: 12px; color: var(--sub); font-weight: 500; }
+.rc-mix-track input[type=range] {
+  flex: 1; height: 4px; accent-color: var(--text);
+}
+
+/* ── Custom Toggle ── */
+.rc-toggle { position: relative; width: 42px; height: 24px; display: inline-block; flex-shrink: 0; }
+.rc-toggle input { opacity: 0; width: 0; height: 0; }
+.rc-toggle-slider {
+  position: absolute; inset: 0;
+  background: var(--border); border-radius: var(--r-full);
+  cursor: pointer; transition: background var(--t);
+}
+.rc-toggle-slider::before {
+  content: ''; position: absolute;
+  width: 18px; height: 18px; left: 3px; top: 3px;
+  background: #fff; border-radius: 50%;
+  transition: transform var(--t-spring);
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+.rc-toggle input:checked + .rc-toggle-slider { background: var(--text); }
+.rc-toggle input:checked + .rc-toggle-slider::before { transform: translateX(18px); }
+
+/* ═══════════════════════════════════════════════════════
+   AR EFFECTS
+═══════════════════════════════════════════════════════ */
+.rc-effects-row {
+  display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px;
+}
+.rc-effects-row::-webkit-scrollbar { height: 3px; }
+.rc-effect-item {
+  flex-shrink: 0; width: 72px;
+  cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transition: transform var(--t);
+}
+.rc-effect-item:hover { transform: translateY(-2px); }
+.rc-effect-thumb {
+  width: 68px; height: 68px; border-radius: var(--r-md);
+  background: var(--ig);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; border: 2.5px solid transparent;
+  transition: border-color var(--t-spring), box-shadow var(--t);
+  overflow: hidden;
+}
+.rc-effect-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.rc-effect-item.selected .rc-effect-thumb {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px rgba(0,0,0,.1);
+}
+.rc-effect-name {
+  font-size: 10.5px; text-align: center;
+  color: var(--muted); font-weight: 500;
+}
+.rc-effect-item.selected .rc-effect-name { color: var(--text); font-weight: 700; }
+
+/* ═══════════════════════════════════════════════════════
+   TEXT OVERLAYS & STICKERS
+═══════════════════════════════════════════════════════ */
+.rc-text-overlay-add {
+  display: flex; align-items: center; gap: 8px;
+  border: 1.5px solid var(--border); border-radius: var(--r-md);
+  padding: 10px 14px; background: var(--bg); margin-bottom: 12px;
+  transition: border-color var(--t), box-shadow var(--t);
+}
+.rc-text-overlay-add:focus-within {
+  border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-ring); background: var(--surface);
+}
+.rc-text-overlay-add input {
+  border: none; outline: none; background: none;
+  flex: 1; font-size: 13.5px; font-family: var(--font); color: var(--text);
+}
+.rc-text-overlay-add input::placeholder { color: var(--placeholder); }
+.rc-text-overlay-add button {
+  background: var(--text); color: #fff; border: none;
+  border-radius: var(--r-sm); padding: 6px 14px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  transition: opacity var(--t);
+}
+.rc-text-overlay-add button:hover { opacity: .82; }
+
+.rc-overlay-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.rc-overlay-chip {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--r-full); padding: 5px 12px 5px 14px;
+  font-size: 12.5px; display: flex; align-items: center; gap: 7px;
+  font-weight: 500; color: var(--sub);
+  animation: popIn .2s var(--t-spring);
+}
+@keyframes popIn { from{opacity:0;transform:scale(.85)} to{opacity:1;transform:scale(1)} }
+.rc-overlay-chip button {
+  background: none; border: none; cursor: pointer;
+  color: var(--placeholder); font-size: 14px; padding: 0; line-height: 1;
+  transition: color var(--t);
+}
+.rc-overlay-chip button:hover { color: var(--red); }
+
+/* Stickers */
+.rc-sticker-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc-sticker {
+  width: 50px; height: 50px; border-radius: var(--r-sm);
+  border: 1.5px solid var(--border2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; transition: all var(--t-spring);
+  background: var(--surface);
+}
+.rc-sticker:hover { border-color: var(--text); transform: scale(1.1); }
+.rc-sticker.selected { border-color: var(--text); background: var(--surface2); }
+
+/* ═══════════════════════════════════════════════════════
+   CAPTION & INPUTS
+═══════════════════════════════════════════════════════ */
+.rc-caption-wrap {
+  border: 1.5px solid var(--border); border-radius: var(--r-md);
+  overflow: hidden; background: var(--surface);
+  transition: border-color var(--t), box-shadow var(--t);
+}
+.rc-caption-wrap:focus-within {
+  border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-ring);
+}
+.rc-caption-wrap textarea {
+  width: 100%; border: none; outline: none; resize: none;
+  font-size: 14px; font-family: var(--font);
+  padding: 13px 15px; background: none; color: var(--text);
+  min-height: 80px; line-height: 1.55;
+}
+.rc-caption-wrap textarea::placeholder { color: var(--placeholder); }
+.rc-caption-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 13px; border-top: 1px solid var(--border2);
+  background: var(--bg);
+}
+.rc-caption-footer span { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+/* Tag input */
+.rc-tag-input-wrap {
+  border: 1.5px solid var(--border); border-radius: var(--r-md);
+  padding: 10px 12px; background: var(--bg);
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  min-height: 46px; cursor: text;
+  transition: border-color var(--t), box-shadow var(--t);
+}
+.rc-tag-input-wrap:focus-within {
+  border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-ring); background: var(--surface);
+}
+.rc-tag-input-wrap input {
+  border: none; outline: none; background: none;
+  font-size: 13.5px; font-family: var(--font); flex: 1; min-width: 80px;
+  color: var(--text);
+}
+.rc-tag-input-wrap input::placeholder { color: var(--placeholder); }
+.rc-hash-chip {
+  background: var(--blue-ghost); color: var(--blue);
+  border: 1px solid var(--blue-ring);
+  border-radius: var(--r-full); padding: 4px 11px;
+  font-size: 12.5px; font-weight: 700;
+  display: flex; align-items: center; gap: 6px;
+  animation: popIn .2s var(--t-spring);
+}
+.rc-hash-chip button {
+  background: none; border: none; cursor: pointer;
+  color: var(--blue); font-size: 14px; padding: 0; line-height: 1;
+  transition: color var(--t);
+}
+.rc-hash-chip button:hover { color: var(--red); }
+
+/* Collab results */
+#rcCollabResults { margin-top: 4px; }
+
+/* ── Product items ── */
+.rc-product-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1.5px solid var(--border2);
+  border-radius: var(--r-md); margin-bottom: 8px;
+  cursor: pointer; transition: all var(--t);
+}
+.rc-product-item:hover { background: var(--bg); border-color: var(--border); }
+.rc-product-item.selected { border-color: var(--text); background: var(--bg); }
+.rc-product-thumb {
+  width: 50px; height: 50px; border-radius: var(--r-sm);
+  flex-shrink: 0; background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; overflow: hidden; border: 1px solid var(--border2);
+}
+.rc-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.rc-product-info { flex: 1; min-width: 0; }
+.rc-product-info strong {
+  display: block; font-size: 13.5px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rc-product-info span { font-size: 13px; color: var(--blue); font-weight: 700; }
+.rc-product-item input[type=checkbox] { accent-color: var(--text); width: 18px; height: 18px; }
+
+/* ═══════════════════════════════════════════════════════
+   PRIVACY SETTINGS
+═══════════════════════════════════════════════════════ */
+.rc-setting-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border2);
+}
+.rc-setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+.rc-setting-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.rc-setting-info { flex: 1; }
+.rc-setting-info strong {
+  display: block; font-size: 13.5px; font-weight: 600;
+  line-height: 1.2;
+}
+.rc-setting-info span { font-size: 12px; color: var(--muted); }
+.rc-setting-select {
+  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  padding: 7px 10px; font-size: 12.5px; font-family: var(--font);
+  background: var(--surface); color: var(--text); cursor: pointer;
+  outline: none; font-weight: 600;
+  transition: border-color var(--t);
+}
+.rc-setting-select:focus { border-color: var(--blue); }
+
+/* ── Cover Frames ── */
+#rcCoverFrames {
+  display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px;
+}
+.cover-frame-auto {
+  flex-shrink: 0; width: 72px; height: 116px;
+  border-radius: var(--r-sm); background: var(--ig);
+  border: 3px solid var(--text); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 11px; color: #fff; font-weight: 700; cursor: pointer;
+}
+
+/* Branded fields */
+#rcBrandedFields {
+  display: none; margin-top: 12px;
+  animation: fadeSlide .2s var(--t);
+}
+
+/* ═══════════════════════════════════════════════════════
+   BOTTOM ACTION BAR
+═══════════════════════════════════════════════════════ */
+.rc-submit-bar-inner {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: var(--wrap); z-index: 100;
+  background: rgba(255,255,255,.9);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border2);
+  padding: 12px 18px 16px;
+  display: flex; gap: 10px;
+}
+
+/* Navigation row used inline */
+.rc-nav-row {
+  display: flex; gap: 10px; margin: 10px 16px 4px;
+}
+
+.rc-btn-back {
+  padding: 12px 20px; border-radius: var(--r-md);
+  border: 1.5px solid var(--border); background: var(--surface);
+  font-size: 14px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  color: var(--text); transition: background var(--t), border-color var(--t);
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.rc-btn-back:hover { background: var(--bg); border-color: var(--text); }
+
+.rc-btn-draft {
+  padding: 12px 18px; border-radius: var(--r-md);
+  border: 1.5px solid var(--border); background: var(--surface);
+  font-size: 14px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  color: var(--sub); transition: all var(--t);
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.rc-btn-draft:hover { border-color: var(--text); color: var(--text); background: var(--bg); }
+
+.rc-btn-next {
+  flex: 1; padding: 12px 20px; border-radius: var(--r-md);
+  border: none; background: var(--text); color: #fff;
+  font-size: 14px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  transition: opacity var(--t), transform var(--t);
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.18);
+}
+.rc-btn-next:hover { opacity: .88; transform: translateY(-1px); }
+.rc-btn-next:active { transform: translateY(0); }
+.rc-btn-next:disabled { background: var(--border); color: var(--muted); box-shadow: none; cursor: not-allowed; transform: none; opacity: 1; }
+
+.rc-btn-share {
+  flex: 2; padding: 12px 20px; border-radius: var(--r-md);
+  border: none; background: var(--text); color: #fff;
+  font-size: 14px; font-weight: 700; cursor: pointer; font-family: var(--font);
+  transition: opacity var(--t), transform var(--t);
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.18);
+}
+.rc-btn-share:hover { opacity: .88; transform: translateY(-1px); }
+.rc-btn-share:disabled { background: var(--border); color: var(--muted); box-shadow: none; cursor: not-allowed; transform: none; opacity: 1; }
+
+/* Spinner */
+.rc-spinner {
+  width: 16px; height: 16px;
+  border: 2.5px solid rgba(255,255,255,.35);
+  border-top-color: #fff; border-radius: 50%;
+  animation: spin .7s linear infinite; display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+.rc-toast {
+  position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+  background: rgba(17,17,17,.88); color: #fff;
+  padding: 10px 20px; border-radius: var(--r-full);
+  font-size: 13.5px; font-weight: 500;
+  z-index: 9999; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .22s;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 20px rgba(0,0,0,.2);
+}
+.rc-toast.show { opacity: 1; }
+
+/* ═══════════════════════════════════════════════════════
+   SUCCESS SCREEN
+═══════════════════════════════════════════════════════ */
+#rcSuccess {
+  display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 72px 32px; min-height: 65vh;
+}
+.rc-success-ring {
+  width: 96px; height: 96px; border-radius: 50%;
+  background: var(--ig); margin: 0 auto 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 42px;
+  box-shadow: 0 8px 32px rgba(220,39,67,.3);
+  animation: popIn .5s var(--t-spring);
+}
+#rcSuccess h2 {
+  font-size: 26px; font-weight: 700;
+  letter-spacing: -.4px; margin-bottom: 8px;
+}
+#rcSuccess p { font-size: 15px; color: var(--sub); margin-bottom: 30px; }
+.rc-success-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.rc-success-btns a {
+  padding: 12px 24px; border-radius: var(--r-md);
+  font-size: 14px; font-weight: 700; text-decoration: none;
+  transition: opacity var(--t), transform var(--t);
+}
+.rc-success-btns a:hover { opacity: .85; transform: translateY(-1px); }
+.rc-success-btns .btn-dark { background: var(--text); color: #fff; box-shadow: 0 3px 12px rgba(0,0,0,.18); }
+.rc-success-btns .btn-ghost { border: 1.5px solid var(--border); color: var(--text); background: var(--surface); }
+
+/* Hint text */
+.rc-hint {
+  font-size: 11.5px; color: var(--muted);
+  margin-top: 7px;
+}
+.rc-section-gap { height: 2px; }
+
+/* Loading state */
+.rc-loading-track {
+  text-align: center; padding: 24px 0;
+  color: var(--muted); font-size: 13px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.rc-mini-spinner {
+  width: 20px; height: 20px; border: 2px solid var(--border);
+  border-top-color: var(--text); border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="rc-wrap">
+
+  <!-- ── STEP PROGRESS ── -->
+  <div class="rc-steps">
+    <div class="rc-step">
+      <div class="rc-step-dot active" id="step1dot"><span>1</span></div>
+      <div class="rc-step-label active" id="step1lbl">Upload</div>
+    </div>
+    <div class="rc-step-line" id="line1"></div>
+    <div class="rc-step">
+      <div class="rc-step-dot" id="step2dot"><span>2</span></div>
+      <div class="rc-step-label" id="step2lbl">Edit</div>
+    </div>
+    <div class="rc-step-line" id="line2"></div>
+    <div class="rc-step">
+      <div class="rc-step-dot" id="step3dot"><span>3</span></div>
+      <div class="rc-step-label" id="step3lbl">Details</div>
+    </div>
+    <div class="rc-step-line" id="line3"></div>
+    <div class="rc-step">
+      <div class="rc-step-dot" id="step4dot"><span>4</span></div>
+      <div class="rc-step-label" id="step4lbl">Share</div>
+    </div>
+  </div>
+
+  <!-- ── SUCCESS ── -->
+  <div id="rcSuccess">
+    <div class="rc-success-ring">🎉</div>
+    <h2>Your Reel is Live!</h2>
+    <p>People can now discover and enjoy your reel.</p>
+    <div class="rc-success-btns">
+      <a href="/reels" class="btn-dark">View Feed</a>
+      <a href="/reels/create" class="btn-ghost">Create Another</a>
+    </div>
+  </div>
+
+  <!-- ── MAIN FORM ── -->
+  <div id="rcMainForm">
+
+    <!-- ═══════ STEP 1: Upload ═══════ -->
+    <div id="rcStep1">
+
+      <div class="rc-card">
+        <div class="rc-card-header">
+          <div class="rc-card-icon ig">🎬</div>
+          <div class="rc-card-header-text">
+            <h3>Upload Video</h3>
+            <p>MP4 or MOV · Up to 90 seconds · Max 1 GB</p>
+          </div>
+        </div>
+        <div class="rc-card-body">
+
+          <!-- Upload Zone -->
+          <div class="rc-upload-zone" id="rcUploadZone">
+            <input type="file" id="rcFileInput" accept="video/mp4,video/mov,video/quicktime" onchange="handleVideoSelect(event)">
+            <div class="rc-upload-circle">📹</div>
+            <h4>Drop your video here</h4>
+            <p>Portrait 9:16 recommended<br>Supports MP4, MOV</p>
+            <button class="rc-browse-btn" type="button">
+              <i class="bi bi-folder2-open"></i> Browse Files
+            </button>
+          </div>
+
+          <!-- Video Preview -->
+          <div id="rcVideoPreview">
+            <video id="rcVideo" playsinline loop muted></video>
+            <div class="rc-preview-actions">
+              <button class="rc-prev-btn" onclick="togglePlayPause()">
+                <i class="bi bi-play-fill" id="rcPlayIcon"></i> Play
+              </button>
+              <button class="rc-prev-btn" onclick="changeVideo()">
+                <i class="bi bi-arrow-repeat"></i> Change
+              </button>
+              <button class="rc-prev-btn" onclick="toggleMutePreview()">
+                <i class="bi bi-volume-mute-fill" id="rcMuteIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Trim -->
+          <div class="rc-trim-wrap" id="rcTrimWrap">
+            <div class="rc-trim-labels">
+              <span>⏱ Start: <strong id="rcStartLbl">0s</strong></span>
+              <span>End: <strong id="rcEndLbl">0s</strong></span>
+              <span id="rcDurLbl">0s clip</span>
+            </div>
+            <input type="range" class="rc-trim-slider" id="rcTrimStart" min="0" max="90" value="0" step="0.1" oninput="updateTrim()">
+            <input type="range" class="rc-trim-slider" id="rcTrimEnd" min="0" max="90" value="90" step="0.1" oninput="updateTrim()">
+          </div>
+
+          <!-- Speed -->
+          <div id="rcSpeedWrap">
+            <div class="rc-speed-label">Playback Speed</div>
+            <div class="rc-speed-row">
+              <button class="rc-speed-btn" data-speed="0.3">0.3×</button>
+              <button class="rc-speed-btn" data-speed="0.5">0.5×</button>
+              <button class="rc-speed-btn active" data-speed="1">1×</button>
+              <button class="rc-speed-btn" data-speed="2">2×</button>
+              <button class="rc-speed-btn" data-speed="3">3×</button>
+              <button class="rc-speed-btn" data-speed="4">4×</button>
+            </div>
+          </div>
+
+          <button class="rc-btn-next" id="rcStep1Next" onclick="goToStep(2)">
+            Continue to Edit <i class="bi bi-arrow-right"></i>
+          </button>
+
+        </div>
+      </div>
+
+    </div><!-- /step1 -->
+
+    <!-- ═══════ STEP 2: Edit ═══════ -->
+    <div id="rcStep2" style="display:none;">
+
+      <!-- Audio -->
+      <div class="rc-card">
+        <div class="rc-collapse-toggle open" onclick="toggleCollapse(this)">
+          <h3><span class="sec-emoji">🎵</span> Audio</h3>
+          <div class="rc-chevron-wrap"><i class="bi bi-chevron-down rc-chevron"></i></div>
+        </div>
+        <div class="rc-collapse-body show">
+
+          <!-- Selected track badge -->
+          <div class="rc-selected-audio" id="rcSelectedAudio" style="gap:10px;align-items:center;">
+            <div id="rcAudioArtwork" style="width:38px;height:38px;border-radius:8px;background:linear-gradient(135deg,#f09433,#bc1888);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;animation:rcVinylSpin 3s linear infinite;">🎵</div>
+            <div style="flex:1;min-width:0;">
+              <strong id="rcSelectedAudioName" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;">—</strong>
+              <span id="rcSelectedAudioArtist" style="font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            </div>
+            <button onclick="clearAudio()"><i class="bi bi-x-circle-fill"></i></button>
+          </div>
+
+          <!-- Search bar -->
+          <div class="rc-audio-search">
+            <i class="bi bi-search"></i>
+            <input type="text" placeholder="Search songs, artists…" id="rcAudioSearch"
+              oninput="searchAudio(this.value)" autocomplete="off">
+          </div>
+
+          <!-- State: idle -->
+          <div id="rcAudioState" style="text-align:center;padding:28px 0;color:var(--muted);">
+            <div style="font-size:32px;margin-bottom:8px;">🎵</div>
+            <div style="font-size:13px;">Song ya artist name type karo</div>
+          </div>
+
+          <!-- Results list -->
+          <div class="rc-audio-list" id="rcAudioList" style="display:none;"></div>
+
+          <!-- Toggle & mix -->
+          <div class="rc-toggle-row">
+            <label for="rcOriginalAudio">Keep original audio</label>
+            <label class="rc-toggle">
+              <input type="checkbox" id="rcOriginalAudio" checked>
+              <span class="rc-toggle-slider"></span>
+            </label>
+          </div>
+          <div id="rcMixWrap">
+            <div class="rc-mix-label">Audio Mix</div>
+            <div class="rc-mix-track">
+              <span>Original</span>
+              <input type="range" min="0" max="100" value="50" id="rcMixSlider">
+              <span>Music</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AR Effects -->
+      <div class="rc-card">
+        <div class="rc-collapse-toggle" onclick="toggleCollapse(this)">
+          <h3><span class="sec-emoji">✨</span> AR Effects & Filters</h3>
+          <div class="rc-chevron-wrap"><i class="bi bi-chevron-down rc-chevron"></i></div>
+        </div>
+        <div class="rc-collapse-body">
+          <div class="rc-effects-row" id="rcEffectsList">
+            <div class="rc-loading-track" style="width:100%;">
+              <div class="rc-mini-spinner"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Text Overlays -->
+      <div class="rc-card">
+        <div class="rc-collapse-toggle" onclick="toggleCollapse(this)">
+          <h3><span class="sec-emoji">🔤</span> Text Overlays</h3>
+          <div class="rc-chevron-wrap"><i class="bi bi-chevron-down rc-chevron"></i></div>
+        </div>
+        <div class="rc-collapse-body">
+          <div class="rc-text-overlay-add">
+            <input type="text" id="rcOverlayInput" placeholder="Type overlay text…" maxlength="100">
+            <button onclick="addOverlay()">Add</button>
+          </div>
+          <div class="rc-overlay-list" id="rcOverlayList"></div>
+        </div>
+      </div>
+
+      <!-- Stickers -->
+      <div class="rc-card">
+        <div class="rc-collapse-toggle" onclick="toggleCollapse(this)">
+          <h3><span class="sec-emoji">🎭</span> Stickers</h3>
+          <div class="rc-chevron-wrap"><i class="bi bi-chevron-down rc-chevron"></i></div>
+        </div>
+        <div class="rc-collapse-body">
+          <div class="rc-sticker-grid" id="rcStickerGrid"></div>
+          <div id="rcSelectedStickers" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+      </div>
+
+      <!-- Step 2 nav -->
+      <div class="rc-nav-row">
+        <button class="rc-btn-back" onclick="goToStep(1)"><i class="bi bi-arrow-left"></i> Back</button>
+        <button class="rc-btn-next" onclick="goToStep(3)">Continue to Details <i class="bi bi-arrow-right"></i></button>
+      </div>
+
+    </div><!-- /step2 -->
+
+    <!-- ═══════ STEP 3: Details ═══════ -->
+    <div id="rcStep3" style="display:none;">
+
+      <!-- Caption -->
+      <div class="rc-card">
+        <div class="rc-card-header">
+          <div class="rc-card-icon">✍️</div>
+          <div class="rc-card-header-text">
+            <h3>Caption</h3>
+            <p>Tell your story</p>
+          </div>
+        </div>
+        <div class="rc-card-body" style="padding:0;">
+          <div class="rc-caption-wrap">
+            <textarea id="rcCaption" maxlength="2200" placeholder="Write a caption…" oninput="updateCharCount()"></textarea>
+            <div class="rc-caption-footer">
+              <span>Add hashtags, mentions…</span>
+              <span id="rcCharCount">0 / 2200</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hashtags -->
+      <div class="rc-card">
+        <div class="rc-card-header">
+          <div class="rc-card-icon">#️⃣</div>
+          <div class="rc-card-header-text">
+            <h3>Hashtags</h3>
+            <p>Up to 30 tags</p>
+          </div>
+        </div>
+        <div class="rc-card-body">
+          <div class="rc-tag-input-wrap" id="rcHashtagWrap">
+            <input type="text" id="rcHashtagInput" placeholder="#hashtag" onkeydown="handleHashtagKey(event)">
+          </div>
+          <p class="rc-hint">Press Enter or Space to add</p>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="rc-card">
+        <div class="rc-card-header">
+          <div class="rc-card-icon">📍</div>
+          <div class="rc-card-header-text">
+            <h3>Location</h3>
+            <p>Tag a place</p>
+          </div>
+        </div>
+        <div class="rc-card-body">
+          <div class="rc-audio-search">
+            <i class="bi bi-geo-alt"></i>
+            <input type="text" id="rcLocation" placeholder="Add location…">
+          </div>
+        </div>
+      </div>
+
+      <!-- Collab -->
+      <div class="rc-card">
+        <div class="rc-card-header">
+          <div class="rc-card-icon">🤝</div>
+          <div class="rc-card-header-text">
+            <h3>Collab</h3>
+            <p>Invite a collaborator</p>
+          </div>
+        </div>
+        <div class="rc-card-body">
+          <div class="rc-audio-search">
+            <i class="bi bi-person-plus"></i>
+            <input type="text" id="rcCollabInput" placeholder="Search username…" oninput="searchCollab(this.value)">
+          </div>
+          <div id="rcCollabResults"></div>
+          <div id="rcCollabSelected" class="rc-selected-audio" style="display:none;">
+            <i class="bi bi-person-check-fill"></i>
+            <strong id="rcCollabName">—</strong>
+            <button onclick="clearCollab()"><i class="bi bi-x-circle-fill"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Product Tags -->
+      <div class="rc-card">
+        <div class="rc-collapse-toggle" onclick="toggleCollapse(this)">
+          <h3><span class="sec-emoji">🛍️</span> Tag Products</h3>
+          <div class="rc-chevron-wrap"><i class="bi bi-chevron-down rc-chevron"></i></div>
+        </div>
+        <div class="rc-collapse-body" id="rcProductsBody">
+          <div class="rc-loading-track">
+            <div class="rc-mini-spinner"></div>
+            Loading products…
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 nav -->
+      <div class="rc-nav-row">
+        <button class="rc-btn-back" onclick="goToStep(2)"><i class="bi bi-arrow-left"></i> Back</button>
+        <button class="rc-btn-next" onclick="goToStep(4)">Continue to Share <i class="bi bi-arrow-right"></i></button>
+      </div>
+
+    </div><!-- /step3 -->
+
+    <!-- ═══════ STEP 4: Share ═══════ -->
+    <div id="rcStep4" style="display:none;">
+
+      <!-- Cover Frame -->
+      <div class="rc-card">
+        <div class="rc-card-header">
+          <div class="rc-card-icon">🖼️</div>
+          <div class="rc-card-header-text">
+            <h3>Cover Frame</h3>
+            <p>Choose a thumbnail</p>
+          </div>
+        </div>
+        <div class="rc-card-body">
+          <div id="rcCoverFrames">
+            <div class="cover-frame-auto">Auto</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Privacy -->
+      <div class="rc-card">
+        <div class="rc-card-header">
+          <div class="rc-card-icon">🔒</div>
+          <div class="rc-card-header-text">
+            <h3>Privacy & Controls</h3>
+            <p>Manage your audience</p>
+          </div>
+        </div>
+        <div class="rc-card-body">
+          <div class="rc-setting-row">
+            <div class="rc-setting-icon">👁️</div>
+            <div class="rc-setting-info"><strong>Audience</strong><span>Who can see this reel</span></div>
+            <select class="rc-setting-select" id="rcVisibility">
+              <option value="public">Public</option>
+              <option value="followers">Followers</option>
+              <option value="close_friends">Close Friends</option>
+            </select>
+          </div>
+          <div class="rc-setting-row">
+            <div class="rc-setting-icon">💬</div>
+            <div class="rc-setting-info"><strong>Allow Comments</strong></div>
+            <label class="rc-toggle"><input type="checkbox" id="rcAllowComments" checked><span class="rc-toggle-slider"></span></label>
+          </div>
+          <div class="rc-setting-row">
+            <div class="rc-setting-icon">❤️</div>
+            <div class="rc-setting-info"><strong>Show Like Count</strong></div>
+            <label class="rc-toggle"><input type="checkbox" id="rcShowLikes" checked><span class="rc-toggle-slider"></span></label>
+          </div>
+          <div class="rc-setting-row">
+            <div class="rc-setting-icon">🔀</div>
+            <div class="rc-setting-info"><strong>Allow Remixing</strong><span>Let others remix your reel</span></div>
+            <label class="rc-toggle"><input type="checkbox" id="rcAllowRemix" checked><span class="rc-toggle-slider"></span></label>
+          </div>
+          <div class="rc-setting-row">
+            <div class="rc-setting-icon">⬇️</div>
+            <div class="rc-setting-info"><strong>Allow Downloads</strong></div>
+            <label class="rc-toggle"><input type="checkbox" id="rcAllowDownload" checked><span class="rc-toggle-slider"></span></label>
+          </div>
+          <div class="rc-setting-row">
+            <div class="rc-setting-icon">📌</div>
+            <div class="rc-setting-info"><strong>Share to Feed</strong><span>Also post to your profile</span></div>
+            <label class="rc-toggle"><input type="checkbox" id="rcShareToFeed" checked><span class="rc-toggle-slider"></span></label>
+          </div>
+          <div class="rc-setting-row">
+            <div class="rc-setting-icon">📖</div>
+            <div class="rc-setting-info"><strong>Auto Captions</strong><span>Generate subtitles automatically</span></div>
+            <label class="rc-toggle"><input type="checkbox" id="rcAutoCaptions"><span class="rc-toggle-slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Branded Content -->
+      <div class="rc-card">
+        <div class="rc-collapse-toggle" onclick="toggleCollapse(this)">
+          <h3><span class="sec-emoji">💼</span> Branded Content</h3>
+          <div class="rc-chevron-wrap"><i class="bi bi-chevron-down rc-chevron"></i></div>
+        </div>
+        <div class="rc-collapse-body">
+          <div class="rc-setting-row" style="border:none;padding:0;">
+            <div class="rc-setting-icon">🏷️</div>
+            <div class="rc-setting-info">
+              <strong>Paid Partnership</strong>
+              <span>Disclose if this is paid collaboration</span>
+            </div>
+            <label class="rc-toggle">
+              <input type="checkbox" id="rcIsBranded" onchange="toggleBranded(this)">
+              <span class="rc-toggle-slider"></span>
+            </label>
+          </div>
+          <div id="rcBrandedFields">
+            <div class="rc-audio-search" style="margin-top:4px;">
+              <i class="bi bi-building"></i>
+              <input type="text" id="rcBrandPartner" placeholder="Brand partner username…">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 nav -->
+      <div class="rc-nav-row">
+        <button class="rc-btn-back" onclick="goToStep(3)"><i class="bi bi-arrow-left"></i> Back</button>
+        <button class="rc-btn-draft" onclick="saveDraft()"><i class="bi bi-bookmark"></i> Draft</button>
+        <button class="rc-btn-share" id="rcPostBtn" onclick="submitReel()">
+          <span id="rcPostBtnText"><i class="bi bi-send-fill"></i> Share Reel</span>
+          <div class="rc-spinner" id="rcPostSpinner"></div>
+        </button>
+      </div>
+
+    </div><!-- /step4 -->
+
+  </div><!-- /rcMainForm -->
+</div><!-- /rc-wrap -->
+
+<div class="rc-toast" id="rcToast"></div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/* ─── APIs ─── */
+const CREATE_REEL_API = "/api/reels";
+const EFFECTS_API     = "/api/reels/ar-effects";
+const PRODUCTS_API    = "/api/reels/products";
+const COLLAB_API      = "/api/users/search";
+
+/* ─── State ─── */
+let rcState = {
+  step: 1,
+  videoFile: null,
+  videoDuration: 0,
+  trimStart: 0,
+  trimEnd: 0,
+  speed: 1,
+  audioTrackId: null,
+  audioTrackName: null,
+  keepOriginalAudio: true,
+  audioMix: 50,
+  arEffectId: null,
+  overlays: [],
+  stickers: [],
+  caption: "",
+  hashtags: [],
+  location: "",
+  collabUserId: null,
+  productIds: [],
+  visibility: "public",
+  allowComments: true,
+  showLikes: true,
+  allowRemix: true,
+  allowDownload: true,
+  shareToFeed: true,
+  autoCaptions: false,
+  isBranded: false,
+  brandPartner: "",
+};
+
+let allAudioTracks = [];
+let allEffects     = [];
+let allProducts    = [];
+
+/* ─── STEP NAV ─── */
+function goToStep(n) {
+  if (n === 2 && !rcState.videoFile) { showToast("Please upload a video first"); return; }
+  rcState.step = n;
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById("step" + i + "dot");
+    const lbl = document.getElementById("step" + i + "lbl");
+    const el  = document.getElementById("rcStep" + i);
+    if (el) el.style.display = (i === n) ? "block" : "none";
+    if (dot) {
+      dot.className = "rc-step-dot" + (i < n ? " done" : i === n ? " active" : "");
+      if (i < n) dot.innerHTML = "";
+      else dot.innerHTML = "<span>" + i + "</span>";
+    }
+    if (lbl) lbl.className = "rc-step-label" + (i === n ? " active" : "");
+    const line = document.getElementById("line" + i);
+    if (line) line.className = "rc-step-line" + (i < n ? " done" : "");
+  }
+  if (n === 2) loadEditAssets();
+  if (n === 3) loadProducts();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ─── VIDEO ─── */
+function handleVideoSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 1024 * 1024 * 1024) { showToast("File too large (max 1 GB)"); return; }
+  rcState.videoFile = file;
+  const url = URL.createObjectURL(file);
+  const vid = document.getElementById("rcVideo");
+  vid.src = url;
+  vid.onloadedmetadata = () => {
+    rcState.videoDuration = Math.min(vid.duration, 90);
+    rcState.trimEnd = rcState.videoDuration;
+    const te = document.getElementById("rcTrimEnd");
+    const ts = document.getElementById("rcTrimStart");
+    te.max = ts.max = rcState.videoDuration;
+    te.value = rcState.videoDuration;
+    updateTrim();
+  };
+  document.getElementById("rcUploadZone").style.display   = "none";
+  document.getElementById("rcVideoPreview").style.display  = "block";
+  document.getElementById("rcTrimWrap").classList.add("show");
+  document.getElementById("rcSpeedWrap").style.display     = "block";
+  document.getElementById("rcStep1Next").style.display     = "flex";
+  vid.muted = true;
+  vid.play();
+  document.getElementById("rcPlayIcon").className = "bi bi-pause-fill";
+  generateCoverFrames(vid);
+}
+
+function changeVideo() {
+  document.getElementById("rcFileInput").value = "";
+  document.getElementById("rcFileInput").click();
+}
+
+function togglePlayPause() {
+  const vid  = document.getElementById("rcVideo");
+  const icon = document.getElementById("rcPlayIcon");
+  if (vid.paused) { vid.play(); icon.className = "bi bi-pause-fill"; }
+  else            { vid.pause(); icon.className = "bi bi-play-fill"; }
+}
+
+function toggleMutePreview() {
+  const vid  = document.getElementById("rcVideo");
+  const icon = document.getElementById("rcMuteIcon");
+  vid.muted  = !vid.muted;
+  icon.className = vid.muted ? "bi bi-volume-mute-fill" : "bi bi-volume-up-fill";
+}
+
+/* Drag & Drop */
+const zone = document.getElementById("rcUploadZone");
+zone.addEventListener("dragover",  e => { e.preventDefault(); zone.classList.add("dragover"); });
+zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+zone.addEventListener("drop", e => {
+  e.preventDefault(); zone.classList.remove("dragover");
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith("video/"))
+    handleVideoSelect({ target: { files: e.dataTransfer.files } });
+});
+
+/* ─── TRIM ─── */
+function updateTrim() {
+  let s = parseFloat(document.getElementById("rcTrimStart").value);
+  let e = parseFloat(document.getElementById("rcTrimEnd").value);
+  const dur = rcState.videoDuration;
+  let start = Math.min(s, e);
+  let end   = Math.max(s, e);
+  if (end - start < 1) end = Math.min(start + 1, dur);
+  rcState.trimStart = start; rcState.trimEnd = end;
+  document.getElementById("rcStartLbl").textContent = start.toFixed(1) + "s";
+  document.getElementById("rcEndLbl").textContent   = end.toFixed(1) + "s";
+  document.getElementById("rcDurLbl").textContent   = (end - start).toFixed(1) + "s clip";
+  const vid = document.getElementById("rcVideo");
+  if (vid) vid.currentTime = start;
+}
+
+/* ─── SPEED ─── */
+document.querySelectorAll(".rc-speed-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".rc-speed-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    rcState.speed = parseFloat(btn.dataset.speed);
+    document.getElementById("rcVideo").playbackRate = rcState.speed;
+  });
+});
+
+/* ─── COVER FRAMES ─── */
+function generateCoverFrames(vid) {
+  const container = document.getElementById("rcCoverFrames");
+  container.innerHTML = '<div class="cover-frame-auto">Auto</div>';
+  const canvas = document.createElement("canvas");
+  canvas.width = 72; canvas.height = 116;
+  const ctx = canvas.getContext("2d");
+  [0, 0.2, 0.4, 0.6, 0.8].forEach((t, i) => {
+    setTimeout(() => {
+      vid.currentTime = vid.duration * t;
+      setTimeout(() => {
+        try {
+          ctx.drawImage(vid, 0, 0, 72, 116);
+          const url = canvas.toDataURL();
+          const frame = document.createElement("div");
+          frame.style.cssText = "flex-shrink:0;width:72px;height:116px;border-radius:8px;overflow:hidden;border:3px solid transparent;cursor:pointer;transition:border-color .15s;";
+          frame.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;">`;
+          frame.onclick = () => {
+            container.querySelectorAll("div").forEach(f => f.style.borderColor = "transparent");
+            frame.style.borderColor = "var(--text)";
+            vid.currentTime = vid.duration * t;
+          };
+          if (i === 0) frame.style.borderColor = "var(--text)";
+          container.appendChild(frame);
+        } catch(e) {}
+      }, 150);
+    }, i * 300);
+  });
+}
+
+/* ─── LOAD ASSETS ─── */
+async function loadEditAssets() {
+  await Promise.all([loadAudioTracks(), loadEffects()]);
+}
+
+/* ─── AUDIO — iTunes API Live Search ─── */
+let _itunesResults = [];
+let _audioTimer    = null;
+let _previewAudio  = null;
+let _playingIdx    = -1;
+
+async function loadAudioTracks() {
+  // No preload needed — search-on-type via iTunes
+}
+
+function searchAudio(q) {
+  const state = document.getElementById("rcAudioState");
+  const list  = document.getElementById("rcAudioList");
+  q = (q || '').trim();
+  clearTimeout(_audioTimer);
+
+  if (!q) {
+    list.style.display = 'none';
+    state.style.display = 'block';
+    state.innerHTML = '<div style="font-size:32px;margin-bottom:8px">🎵</div><div style="font-size:13px;">Song ya artist name type karo</div>';
+    return;
+  }
+
+  // Loading state
+  state.style.display = 'block';
+  state.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);">
+      <div class="rc-mini-spinner"></div>
+      <span style="font-size:13px;">Searching…</span>
+    </div>`;
+  list.style.display = 'none';
+
+  _audioTimer = setTimeout(async () => {
+    try {
+      const url = 'https://itunes.apple.com/search?term='
+        + encodeURIComponent(q)
+        + '&media=music&entity=song&limit=25&country=in';
+      const res  = await fetch(url);
+      const data = await res.json();
+
+      if (!data.results || !data.results.length) {
+        state.style.display = 'block';
+        state.innerHTML = `<div style="font-size:28px;margin-bottom:8px">🔍</div><div style="font-size:13px;">"${escH(q)}" — no results</div>`;
+        list.style.display = 'none';
+        return;
+      }
+
+      _itunesResults = data.results;
+      state.style.display = 'none';
+      list.style.display  = 'flex';
+      list.style.flexDirection = 'column';
+
+      list.innerHTML = data.results.map((t, i) => `
+        <div class="rc-audio-item ${rcState.audioTrackId === String(t.trackId) ? 'selected' : ''}"
+          id="rcAI${i}" onclick="selectItunesTrack(${i})">
+          <div class="rc-audio-thumb">
+            <img src="${t.artworkUrl60 || ''}" alt=""
+              style="width:100%;height:100%;object-fit:cover;border-radius:7px;"
+              onerror="this.parentNode.innerHTML='🎵'">
+          </div>
+          <div class="rc-audio-info">
+            <strong>${escH(t.trackName || 'Unknown')}</strong>
+            <span>${escH(t.artistName || '')}${t.collectionName ? ' · ' + escH(t.collectionName) : ''}</span>
+          </div>
+          <button class="rc-audio-play" id="rcAP${i}"
+            onclick="previewItunesTrack(event,'${(t.previewUrl||'').replace(/'/g,"\\'")}',${i})"
+            title="30s Preview">
+            <i class="bi bi-play-fill"></i>
+          </button>
+        </div>
+      `).join('');
+
+    } catch(err) {
+      state.style.display = 'block';
+      state.innerHTML = '<div style="font-size:28px;margin-bottom:8px">⚠️</div><div style="font-size:13px;">Search failed. Check connection.</div>';
+      list.style.display = 'none';
+    }
+  }, 420);
+}
+
+function previewItunesTrack(e, url, idx) {
+  e.stopPropagation();
+  if (!url) { showToast('Preview not available'); return; }
+
+  // Stop current preview
+  if (_previewAudio) { _previewAudio.pause(); _previewAudio = null; }
+  document.querySelectorAll('[id^="rcAP"]').forEach(b => {
+    b.innerHTML = '<i class="bi bi-play-fill"></i>';
+    b.style.background = '';
+  });
+
+  if (_playingIdx === idx) { _playingIdx = -1; return; }
+
+  _previewAudio = new Audio(url);
+  _previewAudio.volume = 0.8;
+  _previewAudio.play().catch(() => showToast('Preview unavailable'));
+  _previewAudio.onended = () => {
+    document.getElementById('rcAP'+idx).innerHTML = '<i class="bi bi-play-fill"></i>';
+    _playingIdx = -1;
+  };
+  _playingIdx = idx;
+  const btn = document.getElementById('rcAP'+idx);
+  if (btn) {
+    btn.innerHTML = '<i class="bi bi-pause-fill"></i>';
+    btn.style.background = 'var(--text)';
+    btn.style.color = '#fff';
+  }
+}
+
+function selectItunesTrack(idx) {
+  const t = _itunesResults[idx];
+  if (!t) return;
+
+  // Stop preview
+  if (_previewAudio) { _previewAudio.pause(); _previewAudio = null; _playingIdx = -1; }
+
+  rcState.audioTrackId   = String(t.trackId);
+  rcState.audioTrackName = t.trackName;
+  rcState.audioArtist    = t.artistName;
+  rcState.audioArtwork   = t.artworkUrl100 || null;
+  rcState.audioPreviewUrl = t.previewUrl || null;
+
+  // Highlight selected row
+  document.querySelectorAll('[id^="rcAI"]').forEach(el => el.classList.remove('selected'));
+  document.getElementById('rcAI'+idx)?.classList.add('selected');
+
+  // Show badge
+  const badge = document.getElementById("rcSelectedAudio");
+  badge.classList.add("show");
+  document.getElementById("rcSelectedAudioName").textContent = t.trackName;
+  const artistEl = document.getElementById("rcSelectedAudioArtist");
+  if (artistEl) artistEl.textContent = t.artistName || '';
+  const artEl = document.getElementById("rcAudioArtwork");
+  if (artEl && t.artworkUrl100) {
+    artEl.innerHTML = `<img src="${t.artworkUrl100}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" alt="">`;
+    artEl.style.animation = 'none';
+  }
+
+  checkMixVisibility();
+  startVideoWithMusic();
+  showToast('🎵 ' + t.trackName + ' selected');
+}
+
+/* ── Video + song ek sathe play (live preview) ── */
+function startVideoWithMusic() {
+  const vid = document.getElementById("rcVideo");
+  if (!vid || !rcState.audioPreviewUrl) return;
+  if (window._bgMusic) { window._bgMusic.pause(); window._bgMusic = null; }
+  const music  = new Audio(rcState.audioPreviewUrl);
+  music.loop   = true;
+  const mixVal   = parseFloat(document.getElementById("rcMixSlider") ? document.getElementById("rcMixSlider").value : 50) / 100;
+  const keepOrig = document.getElementById("rcOriginalAudio") ? document.getElementById("rcOriginalAudio").checked : true;
+  music.volume   = keepOrig ? mixVal : 1.0;
+  vid.muted      = !keepOrig;
+  if (keepOrig) { try { vid.volume = Math.max(0, 1 - mixVal); } catch(e){} }
+  window._bgMusic = music;
+  if (!vid.paused) music.play().catch(() => {});
+  vid.addEventListener("play",   function(){ window._bgMusic && window._bgMusic.play().catch(function(){}); });
+  vid.addEventListener("pause",  function(){ window._bgMusic && window._bgMusic.pause(); });
+  vid.addEventListener("seeked", function(){ if(window._bgMusic){ window._bgMusic.currentTime=0; } });
+}
+
+// Keep legacy selectAudio for any other callers
+function selectAudio(id, name) {
+  rcState.audioTrackId = id;
+  rcState.audioTrackName = name;
+  const badge = document.getElementById("rcSelectedAudio");
+  badge.classList.add("show");
+  document.getElementById("rcSelectedAudioName").textContent = name;
+  checkMixVisibility();
+}
+
+function clearAudio() {
+  if (_previewAudio) { _previewAudio.pause(); _previewAudio = null; _playingIdx = -1; }
+  if (window._bgMusic) { window._bgMusic.pause(); window._bgMusic = null; }
+  const vid = document.getElementById("rcVideo");
+  if (vid) { vid.muted = true; }
+  rcState.audioTrackId    = null;
+  rcState.audioTrackName  = null;
+  rcState.audioPreviewUrl = null;
+  rcState.audioArtwork    = null;
+  document.querySelectorAll('[id^="rcAI"]').forEach(el => el.classList.remove('selected'));
+  document.getElementById("rcSelectedAudio").classList.remove("show");
+  const artEl = document.getElementById("rcAudioArtwork");
+  if (artEl) { artEl.innerHTML = '🎵'; artEl.style.animation = 'rcVinylSpin 3s linear infinite'; }
+  checkMixVisibility();
+  showToast('Music removed');
+}
+
+document.getElementById("rcOriginalAudio").addEventListener("change", function() {
+  rcState.keepOriginalAudio = this.checked;
+  checkMixVisibility();
+  if (window._bgMusic) {
+    const vid = document.getElementById("rcVideo");
+    const mv = parseFloat(document.getElementById("rcMixSlider").value) / 100;
+    if (this.checked) {
+      vid.muted = false;
+      window._bgMusic.volume = mv;
+      try { vid.volume = Math.max(0, 1 - mv); } catch(e) {}
+    } else {
+      vid.muted = true;
+      window._bgMusic.volume = 1.0;
+    }
+  }
+});
+
+document.getElementById("rcMixSlider").addEventListener("input", function() {
+  const mv = parseFloat(this.value) / 100;
+  const ko = document.getElementById("rcOriginalAudio").checked;
+  if (window._bgMusic) window._bgMusic.volume = ko ? mv : 1.0;
+  const vid = document.getElementById("rcVideo");
+  if (vid && ko) { try { vid.volume = Math.max(0, 1 - mv); } catch(e){} }
+});
+
+function checkMixVisibility() {
+  const show = rcState.audioTrackId && rcState.keepOriginalAudio;
+  document.getElementById("rcMixWrap").style.display = show ? "block" : "none";
+}
+
+/* ─── EFFECTS ─── */
+const FALLBACK_EFFECTS = [
+  {id:null,name:"None",emoji:"🚫"},
+  {id:"beauty",name:"Beauty",emoji:"✨"},
+  {id:"blur",name:"Blur BG",emoji:"🌫"},
+  {id:"vintage",name:"Vintage",emoji:"🎞"},
+  {id:"greenscreen",name:"Green Screen",emoji:"🟩"},
+  {id:"bokeh",name:"Bokeh",emoji:"💫"},
+];
+
+async function loadEffects() {
+  try {
+    const res = await fetch(EFFECTS_API);
+    allEffects = await res.json();
+    renderEffects(allEffects);
+  } catch {
+    renderEffects([]);
+  }
+}
+
+function renderEffects(effects) {
+  const list = document.getElementById("rcEffectsList");
+  const items = effects.length ? [{id:null,name:"None",emoji:"🚫"}, ...effects] : FALLBACK_EFFECTS;
+  list.innerHTML = items.map(ef => `
+    <div class="rc-effect-item ${rcState.arEffectId === ef.id ? 'selected' : ''}" onclick="selectEffect('${ef.id}')">
+      <div class="rc-effect-thumb">${ef.preview_image ? `<img src="${ef.preview_image}" alt="">` : (ef.emoji || '✨')}</div>
+      <div class="rc-effect-name">${escH(ef.name)}</div>
+    </div>
+  `).join('');
+}
+
+function selectEffect(id) {
+  rcState.arEffectId = id === "null" ? null : id;
+  renderEffects(allEffects);
+}
+
+/* ─── STICKERS ─── */
+const STICKERS = [
+  {id:"poll",emoji:"📊",label:"Poll"},{id:"question",emoji:"❓",label:"Q&A"},
+  {id:"countdown",emoji:"⏳",label:"Countdown"},{id:"emoji_slider",emoji:"😍",label:"Emoji Slider"},
+  {id:"quiz",emoji:"🧠",label:"Quiz"},{id:"location",emoji:"📍",label:"Location"},
+  {id:"mention",emoji:"@",label:"Mention"},{id:"hashtag",emoji:"#",label:"Hashtag"},
+  {id:"music",emoji:"🎵",label:"Music"},{id:"gif",emoji:"🎭",label:"GIF"},
+  {id:"link",emoji:"🔗",label:"Link"},{id:"product",emoji:"🛍️",label:"Product"},
+];
+document.getElementById("rcStickerGrid").innerHTML = STICKERS.map(s =>
+  `<div class="rc-sticker" title="${s.label}" onclick="toggleSticker('${s.id}','${s.emoji}','${s.label}')" id="stick-${s.id}">${s.emoji}</div>`
+).join('');
+
+function toggleSticker(id, emoji, label) {
+  const idx = rcState.stickers.findIndex(s => s.id === id);
+  const el  = document.getElementById("stick-" + id);
+  if (idx >= 0) { rcState.stickers.splice(idx, 1); el.classList.remove("selected"); }
+  else          { rcState.stickers.push({id, emoji, label}); el.classList.add("selected"); }
+  renderSelectedStickers();
+}
+function renderSelectedStickers() {
+  document.getElementById("rcSelectedStickers").innerHTML = rcState.stickers.map(s =>
+    `<div class="rc-overlay-chip">${s.emoji} ${s.label}<button onclick="toggleSticker('${s.id}')">×</button></div>`
+  ).join('');
+}
+
+/* ─── OVERLAYS ─── */
+function addOverlay() {
+  const inp = document.getElementById("rcOverlayInput");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  rcState.overlays.push(txt);
+  renderOverlays();
+  inp.value = "";
+}
+document.getElementById("rcOverlayInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); addOverlay(); }
+});
+function removeOverlay(i) { rcState.overlays.splice(i, 1); renderOverlays(); }
+function renderOverlays() {
+  document.getElementById("rcOverlayList").innerHTML = rcState.overlays.map((o, i) =>
+    `<div class="rc-overlay-chip">"${escH(o)}" <button onclick="removeOverlay(${i})">×</button></div>`
+  ).join('');
+}
+
+/* ─── HASHTAGS ─── */
+function handleHashtagKey(e) {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    let tag = e.target.value.trim().replace(/^#/, "");
+    if (!tag) return;
+    if (rcState.hashtags.length >= 30) { showToast("Max 30 hashtags"); return; }
+    if (!rcState.hashtags.includes(tag)) { rcState.hashtags.push(tag); renderHashtags(); }
+    e.target.value = "";
+  }
+}
+function removeHashtag(i) { rcState.hashtags.splice(i, 1); renderHashtags(); }
+function renderHashtags() {
+  const wrap = document.getElementById("rcHashtagWrap");
+  const inp  = document.getElementById("rcHashtagInput");
+  wrap.innerHTML = "";
+  rcState.hashtags.forEach((tag, i) => {
+    const chip = document.createElement("div");
+    chip.className = "rc-hash-chip";
+    chip.innerHTML = `#${escH(tag)} <button onclick="removeHashtag(${i})">×</button>`;
+    wrap.appendChild(chip);
+  });
+  wrap.appendChild(inp);
+  inp.focus();
+}
+
+/* ─── CAPTION COUNT ─── */
+function updateCharCount() {
+  const len = document.getElementById("rcCaption").value.length;
+  document.getElementById("rcCharCount").textContent = len + " / 2200";
+}
+
+/* ─── COLLAB ─── */
+let collabTimer = null;
+function searchCollab(q) {
+  clearTimeout(collabTimer);
+  if (!q.trim()) { document.getElementById("rcCollabResults").innerHTML = ""; return; }
+  collabTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(COLLAB_API + "?q=" + encodeURIComponent(q));
+      const users = await res.json();
+      document.getElementById("rcCollabResults").innerHTML = users.slice(0,5).map(u => `
+        <div class="rc-audio-item" onclick="selectCollab('${u.id}','${escJ(u.username)}')">
+          <div class="rc-audio-thumb" style="font-size:15px;font-weight:700;color:#fff;">${u.username[0].toUpperCase()}</div>
+          <div class="rc-audio-info"><strong>${escH(u.username)}</strong><span>${u.full_name || ''}</span></div>
+        </div>
+      `).join('');
+    } catch {}
+  }, 300);
+}
+function selectCollab(id, username) {
+  rcState.collabUserId = id;
+  document.getElementById("rcCollabResults").innerHTML = "";
+  document.getElementById("rcCollabInput").value = "";
+  const el = document.getElementById("rcCollabSelected");
+  el.style.display = "flex"; el.classList.add("show");
+  document.getElementById("rcCollabName").textContent = "@" + username;
+}
+function clearCollab() {
+  rcState.collabUserId = null;
+  const el = document.getElementById("rcCollabSelected");
+  el.style.display = "none"; el.classList.remove("show");
+}
+
+/* ─── PRODUCTS ─── */
+async function loadProducts() {
+  const body = document.getElementById("rcProductsBody");
+  try {
+    const res = await fetch(PRODUCTS_API);
+    allProducts = await res.json();
+    if (!allProducts.length) {
+      body.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px;">No products. <a href="/shop/products/add" style="color:var(--blue);font-weight:700;">Add products</a></div>';
+      return;
+    }
+    body.innerHTML = allProducts.map(p => `
+      <div class="rc-product-item ${rcState.productIds.includes(p.id) ? 'selected' : ''}" id="prod-${p.id}" onclick="toggleProduct('${p.id}')">
+        <div class="rc-product-thumb">${p.image ? `<img src="${p.image}" alt="">` : '🛍️'}</div>
+        <div class="rc-product-info"><strong>${escH(p.name)}</strong><span>$${p.price||'0'}</span></div>
+        <input type="checkbox" ${rcState.productIds.includes(p.id) ? 'checked' : ''} readonly>
+      </div>
+    `).join('');
+  } catch {
+    body.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:14px;">Failed to load products.</div>';
+  }
+}
+
+function toggleProduct(id) {
+  const idx = rcState.productIds.indexOf(id);
+  const el  = document.getElementById("prod-" + id);
+  const cb  = el?.querySelector("input[type=checkbox]");
+  if (idx >= 0) { rcState.productIds.splice(idx, 1); el?.classList.remove("selected"); if (cb) cb.checked = false; }
+  else          { rcState.productIds.push(id); el?.classList.add("selected"); if (cb) cb.checked = true; }
+}
+
+/* ─── BRANDED ─── */
+function toggleBranded(el) {
+  rcState.isBranded = el.checked;
+  document.getElementById("rcBrandedFields").style.display = el.checked ? "block" : "none";
+}
+
+/* ─── COLLAPSIBLE ─── */
+function toggleCollapse(header) {
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains("show");
+  body.classList.toggle("show", !isOpen);
+  header.classList.toggle("open", !isOpen);
+}
+
+/* ─── DRAFT ─── */
+async function saveDraft() {
+  showToast("Saving draft…");
+  try {
+    const fd = buildFormData("draft");
+    await fetch(CREATE_REEL_API + "/draft", { method: "POST", body: fd });
+    showToast("Draft saved ✓");
+  } catch { showToast("Failed to save draft"); }
+}
+
+/* ─── AUDIO MIX via Web Audio API ─── */
+async function mixAudioAndGetBlob() {
+  if (!rcState.audioPreviewUrl) return;
+  showToast("🎵 Audio mix thay che...");
+  const mixVal   = parseFloat(document.getElementById("rcMixSlider").value) / 100;
+  const keepOrig = document.getElementById("rcOriginalAudio").checked;
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const videoArrayBuf = await rcState.videoFile.arrayBuffer();
+  let videoAudioBuf = null;
+  try { videoAudioBuf = await audioCtx.decodeAudioData(videoArrayBuf.slice(0)); } catch(e) {}
+  let musicBuf = null;
+  try {
+    /* CORS fix: backend proxy thi iTunes audio fetch karvo */
+    const proxyUrl = '/api/reels/proxy-audio?url=' + encodeURIComponent(rcState.audioPreviewUrl);
+    const musicRes  = await fetch(proxyUrl);
+    if (!musicRes.ok) throw new Error('proxy failed');
+    const musicData = await musicRes.arrayBuffer();
+    musicBuf = await audioCtx.decodeAudioData(musicData);
+  } catch(e) { showToast("Music load nai thyu, original audio use thashe"); return; }
+  const duration   = Math.min(rcState.trimEnd - rcState.trimStart, musicBuf.duration);
+  const offlineCtx = new OfflineAudioContext(2, Math.ceil(duration * audioCtx.sampleRate), audioCtx.sampleRate);
+  if (videoAudioBuf && keepOrig) {
+    const vs = offlineCtx.createBufferSource();
+    vs.buffer = videoAudioBuf;
+    const vg = offlineCtx.createGain();
+    vg.gain.value = 1 - mixVal;
+    vs.connect(vg); vg.connect(offlineCtx.destination);
+    vs.start(0, rcState.trimStart);
+  }
+  const ms = offlineCtx.createBufferSource();
+  ms.buffer = musicBuf;
+  const mg = offlineCtx.createGain();
+  mg.gain.value = keepOrig ? mixVal : 1.0;
+  ms.connect(mg); mg.connect(offlineCtx.destination);
+  ms.start(0);
+  const mixedBuf = await offlineCtx.startRendering();
+  audioCtx.close();
+  const numCh = mixedBuf.numberOfChannels;
+  const len   = mixedBuf.length;
+  const sr    = mixedBuf.sampleRate;
+  const ab    = new ArrayBuffer(44 + len * numCh * 2);
+  const view  = new DataView(ab);
+  const wr    = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o+i, s.charCodeAt(i)); };
+  wr(0,'RIFF'); view.setUint32(4,36+len*numCh*2,true);
+  wr(8,'WAVE'); wr(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true);
+  view.setUint16(22,numCh,true); view.setUint32(24,sr,true);
+  view.setUint32(28,sr*numCh*2,true); view.setUint16(32,numCh*2,true);
+  view.setUint16(34,16,true); wr(36,'data'); view.setUint32(40,len*numCh*2,true);
+  let off = 44;
+  for (let i = 0; i < len; i++) {
+    for (let ch = 0; ch < numCh; ch++) {
+      const s = Math.max(-1, Math.min(1, mixedBuf.getChannelData(ch)[i]));
+      view.setInt16(off, s < 0 ? s*0x8000 : s*0x7FFF, true); off += 2;
+    }
+  }
+  rcState.mixedAudioBlob = new Blob([ab], { type: 'audio/wav' });
+}
+
+/* ─── SUBMIT ─── */
+async function submitReel() {
+  if (!rcState.videoFile) { showToast("Please upload a video"); goToStep(1); return; }
+  const btn     = document.getElementById("rcPostBtn");
+  const spinner = document.getElementById("rcPostSpinner");
+  const btnText = document.getElementById("rcPostBtnText");
+  btn.disabled = true;
+  btnText.style.display = "none";
+  spinner.style.display = "block";
+  try {
+    await mixAudioAndGetBlob();
+    const res = await fetch(CREATE_REEL_API, { method: "POST", body: buildFormData("published") });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Failed to post reel");
+    }
+    const data = await res.json().catch(() => ({}));
+    document.getElementById("rcMainForm").style.display = "none";
+    document.getElementById("rcSuccess").style.display  = "flex";
+    document.querySelector(".rc-steps").style.display   = "none";
+    if (data.share_to_feed) {
+      setTimeout(() => { window.location.href = "/reels"; }, 2500);
+    }
+  } catch(e) {
+    showToast(e.message || "Something went wrong");
+    btn.disabled = false;
+    btnText.style.display = "flex";
+    spinner.style.display = "none";
+  }
+}
+
+function buildFormData(status) {
+  const fd = new FormData();
+  fd.append("video_file",          rcState.videoFile);
+  fd.append("status",              status);
+  fd.append("visibility",          document.getElementById("rcVisibility").value);
+  fd.append("caption",             document.getElementById("rcCaption").value.trim());
+  fd.append("location",            document.getElementById("rcLocation").value.trim());
+  fd.append("speed",               rcState.speed);
+  fd.append("trim_start",          rcState.trimStart);
+  fd.append("trim_end",            rcState.trimEnd);
+  fd.append("keep_original_audio", rcState.keepOriginalAudio);
+  fd.append("audio_mix",           document.getElementById("rcMixSlider").value);
+  fd.append("allow_comments",      document.getElementById("rcAllowComments").checked);
+  fd.append("show_likes",          document.getElementById("rcShowLikes").checked);
+  fd.append("allow_remix",         document.getElementById("rcAllowRemix").checked);
+  fd.append("allow_download",      document.getElementById("rcAllowDownload").checked);
+  fd.append("share_to_feed",       document.getElementById("rcShareToFeed").checked);
+  fd.append("auto_captions",       document.getElementById("rcAutoCaptions").checked);
+  fd.append("is_branded_content",  rcState.isBranded);
+
+  /* ── Audio — always send (blank string if not selected) ── */
+  fd.append("audio_track_id",    rcState.audioTrackId    || "");
+  fd.append("audio_track_name",  rcState.audioTrackName  || "");
+  fd.append("audio_artist",      rcState.audioArtist     || "");
+  fd.append("audio_artwork",     rcState.audioArtwork    || "");
+  fd.append("audio_preview_url", rcState.audioPreviewUrl || "");
+  /* Mixed WAV — video + song blend karine backend par moklavi */
+  if (rcState.mixedAudioBlob) {
+    fd.append("mixed_audio_file", rcState.mixedAudioBlob, "mixed_audio.wav");
+  }
+
+  if (rcState.arEffectId)   fd.append("ar_effect_id",   rcState.arEffectId);
+  if (rcState.collabUserId) fd.append("collab_user_id", rcState.collabUserId);
+  if (rcState.isBranded)    fd.append("brand_partner",  document.getElementById("rcBrandPartner").value.trim());
+
+  fd.append("hashtags",    JSON.stringify(rcState.hashtags));
+  fd.append("overlays",    JSON.stringify(rcState.overlays));
+  fd.append("stickers",    JSON.stringify(rcState.stickers));
+  fd.append("product_ids", JSON.stringify(rcState.productIds));
+  return fd;
+}
+
+/* ─── TOAST ─── */
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("rcToast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ─── HELPERS ─── */
+function escH(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJ(s) { return String(s||'').replace(/'/g,"\\'").replace(/"/g,'\\"'); }
+function formatDur(s) { return Math.floor(s/60) + ":" + String(Math.round(s%60)).padStart(2,'0'); }
+</script>
+{% endblock %}

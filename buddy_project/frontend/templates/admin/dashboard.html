@@ -1,0 +1,620 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Dashboard — BuddyUp Admin{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+<a href="/admin/users" class="btn btn-ghost btn-sm">👥 View Users</a>
+<a href="/admin/moderation" class="btn btn-danger btn-sm">
+  🛡️ Reports
+  {% if stats.pending_reports > 0 %}
+  <span style="background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:10px;margin-left:2px;">{{ stats.pending_reports }}</span>
+  {% endif %}
+</a>
+{% endblock %}
+
+{% block extra_styles %}
+<style>
+:root {
+  --bg:        #f5f5f0;
+  --surface:   #ffffff;
+  --surface2:  #fafaf7;
+  --border:    #e8e8e2;
+  --border2:   #d8d8d0;
+  --text:      #1a1a1a;
+  --text2:     #555550;
+  --muted:     #9a9a92;
+  --blue:      #1a56db;
+  --blue-soft: #eff4ff;
+  --green:     #057a55;
+  --green-soft:#f3faf7;
+  --red:       #c81e1e;
+  --red-soft:  #fdf2f2;
+  --amber:     #92400e;
+  --amber-soft:#fffbeb;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+  --radius:    10px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+ 
+/* Sidebar */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.logo {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: var(--text);
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-mark svg { width: 14px; height: 14px; fill: white; }
+.logo-text { font-family: 'DM Serif Display', serif; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--text); }
+.logo-text em { color: var(--muted); font-style: italic; font-weight: 300; }
+ 
+.nav-section { padding: 14px 10px 6px; }
+.nav-label {
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  padding: 0 10px; margin-bottom: 3px; display: block;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 7px;
+  font-size: 0.83rem; font-weight: 400; color: var(--text2);
+  cursor: pointer; border: none; background: none; width: 100%;
+  text-align: left; text-decoration: none;
+  transition: background 0.13s, color 0.13s;
+}
+.nav-item:hover { background: var(--bg); color: var(--text); }
+.nav-item.active { background: var(--text); color: #fff; font-weight: 500; }
+.nav-icon { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.6; display: flex; align-items: center; justify-content: center; }
+.nav-item.active .nav-icon { opacity: 0.9; }
+.nav-badge {
+  margin-left: auto; font-size: 0.62rem; font-weight: 600;
+  background: var(--red); color: #fff;
+  padding: 1px 6px; border-radius: 10px; line-height: 1.7;
+}
+.nav-item.active .nav-badge { background: rgba(255,255,255,0.2); }
+.sidebar-footer { margin-top: auto; padding: 14px 20px; border-top: 1px solid var(--border); }
+.admin-row { display: flex; align-items: center; gap: 10px; }
+.admin-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--bg); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem; font-weight: 600; color: var(--text2); flex-shrink: 0;
+}
+.admin-name { font-size: 0.8rem; font-weight: 500; }
+.admin-role { font-size: 0.67rem; color: var(--muted); }
+ 
+/* Main */
+.main { display: flex; flex-direction: column; min-height: 100vh; }
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 34px; height: 58px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 10;
+}
+.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.breadcrumb-sep { color: var(--border2); }
+.breadcrumb-cur { color: var(--text); font-weight: 500; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-date {
+  font-size: 0.75rem; color: var(--muted);
+  padding: 5px 12px; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px;
+  white-space: nowrap;
+}
+.icon-btn {
+  width: 32px; height: 32px; border-radius: 7px;
+  background: var(--bg); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text2); font-size: 0.82rem;
+  transition: background 0.13s;
+}
+.icon-btn:hover { background: var(--border); }
+ 
+/* Content */
+.content { padding: 30px 34px; flex: 1; }
+.page-head { margin-bottom: 24px; }
+.page-title { font-family: 'DM Serif Display', serif; font-size: 1.5rem; letter-spacing: -0.02em; }
+.page-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+ 
+/* Stats grid */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px; margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.18s, transform 0.18s;
+  animation: fadeUp 0.3s ease both;
+}
+.stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.stat-card:nth-child(1){animation-delay:.04s}
+.stat-card:nth-child(2){animation-delay:.08s}
+.stat-card:nth-child(3){animation-delay:.12s}
+.stat-card:nth-child(4){animation-delay:.16s}
+.stat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.stat-ico {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+}
+.badge {
+  font-size: 0.65rem; font-weight: 600; padding: 3px 8px;
+  border-radius: 20px; display: inline-flex; align-items: center; gap: 2px;
+}
+.badge-green { background: var(--green-soft); color: var(--green); }
+.badge-red   { background: var(--red-soft);   color: var(--red);   }
+.badge-blue  { background: var(--blue-soft);  color: var(--blue);  }
+.badge-amber { background: var(--amber-soft); color: var(--amber); }
+.stat-num {
+  font-size: 1.9rem; font-weight: 300; letter-spacing: -0.04em;
+  line-height: 1; margin-bottom: 3px; font-variant-numeric: tabular-nums;
+}
+.stat-lbl { font-size: 0.72rem; color: var(--muted); }
+ 
+/* Secondary row */
+.stats-row {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 12px; margin-bottom: 24px;
+}
+.stat-mini {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex; justify-content: space-between; align-items: center;
+  animation: fadeUp 0.3s ease both;
+}
+.stat-mini:nth-child(1){animation-delay:.2s}
+.stat-mini:nth-child(2){animation-delay:.23s}
+.stat-mini:nth-child(3){animation-delay:.26s}
+.mini-lbl { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
+.mini-val { font-size: 1.3rem; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+ 
+/* Panels */
+.two-col { display: grid; grid-template-columns: 1fr 300px; gap: 16px; margin-bottom: 16px; }
+.panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden;
+  animation: fadeUp 0.3s ease both;
+}
+.panel:nth-child(1){animation-delay:.3s}
+.panel:nth-child(2){animation-delay:.34s}
+.p-head {
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.p-title { font-size: 0.8rem; font-weight: 600; }
+.p-meta  { font-size: 0.7rem; color: var(--muted); }
+.p-body  { padding: 20px; }
+ 
+/* Chart */
+.chart-wrap { height: 130px; display: flex; align-items: flex-end; gap: 7px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.bar-track { width: 100%; flex: 1; display: flex; align-items: flex-end; }
+.bar-fill {
+  width: 100%; border-radius: 3px 3px 0 0;
+  background: var(--text); min-height: 3px;
+  position: relative; transition: opacity 0.13s;
+}
+.bar-fill:hover { opacity: 0.65; }
+.bar-fill::before {
+  content: attr(data-v);
+  position: absolute; bottom: calc(100% + 5px); left: 50%;
+  transform: translateX(-50%);
+  background: var(--text); color: #fff;
+  font-size: 0.6rem; padding: 2px 6px; border-radius: 4px;
+  white-space: nowrap; opacity: 0; transition: opacity 0.13s;
+  pointer-events: none;
+}
+.bar-fill:hover::before { opacity: 1; }
+.bar-lbl { font-size: 0.62rem; color: var(--muted); }
+.chart-footer {
+  display: flex; justify-content: space-between; margin-top: 14px;
+  padding-top: 12px; border-top: 1px solid var(--border);
+}
+.chart-note { font-size: 0.72rem; color: var(--muted); }
+.chart-note strong { color: var(--text); font-weight: 600; }
+ 
+/* Users */
+.u-row {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.u-row:last-child { border-bottom: none; }
+.u-av {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--bg); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem; font-weight: 600; color: var(--text2);
+  flex-shrink: 0; overflow: hidden;
+}
+.u-av img { width: 100%; height: 100%; object-fit: cover; }
+.u-info { flex: 1; min-width: 0; }
+.u-name { font-size: 0.8rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-handle { font-size: 0.67rem; color: var(--muted); }
+.u-tag {
+  font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em;
+  padding: 2px 7px; border-radius: 4px; flex-shrink: 0;
+}
+.private { background: var(--blue-soft); color: var(--blue); }
+.public  { background: var(--green-soft); color: var(--green); }
+ 
+/* Bottom */
+.bot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+ 
+/* Activity */
+.act-row {
+  display: flex; gap: 11px; align-items: flex-start;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.act-row:last-child { border-bottom: none; }
+.act-ico {
+  width: 26px; height: 26px; border-radius: 6px;
+  background: var(--bg); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; flex-shrink: 0; margin-top: 1px; color: var(--text2);
+}
+.act-body { flex: 1; min-width: 0; }
+.act-text { font-size: 0.76rem; line-height: 1.45; color: var(--text2); }
+.act-text strong { color: var(--text); font-weight: 600; }
+.act-time { font-size: 0.62rem; color: var(--muted); margin-top: 1px; }
+ 
+/* Reports panel */
+.rep-panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  animation: fadeUp 0.3s ease 0.4s both;
+}
+.rep-top {
+  padding: 18px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.rep-num {
+  font-size: 2.7rem; font-weight: 300; letter-spacing: -0.05em;
+  color: var(--red); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.rep-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+.rep-ico {
+  width: 46px; height: 46px; border-radius: 11px;
+  background: var(--red-soft); border: 1px solid #fce8e8;
+  display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+}
+.rep-body { padding: 16px 20px; }
+.rep-hint { font-size: 0.76rem; color: var(--text2); line-height: 1.6; margin-bottom: 14px; }
+.btn-dark {
+  display: block; width: 100%;
+  padding: 9px 14px; border-radius: 7px;
+  background: var(--text); color: #fff;
+  font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500;
+  border: none; cursor: pointer; text-align: center; text-decoration: none;
+  transition: background 0.13s, transform 0.13s;
+}
+.btn-dark:hover { background: #333; transform: translateY(-1px); }
+.btn-ghost {
+  display: block; width: 100%; margin-top: 7px;
+  padding: 9px 14px; border-radius: 7px;
+  background: transparent; color: var(--text2);
+  font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500;
+  border: 1px solid var(--border); cursor: pointer; text-align: center; text-decoration: none;
+  transition: background 0.13s;
+}
+.btn-ghost:hover { background: var(--bg); }
+ 
+/* Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="layout">
+ 
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 14 14"><rect x="0" y="0" width="6" height="6" rx="1"/><rect x="8" y="0" width="6" height="6" rx="1"/><rect x="0" y="8" width="6" height="6" rx="1"/><rect x="8" y="8" width="6" height="6" rx="1"/></svg>
+      </div>
+      <div class="logo-text">Admin<em>Panel</em></div>
+    </div>
+ 
+    <div class="nav-section">
+      <span class="nav-label">Overview</span>
+      <a class="nav-item active" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><rect x="0" y="0" width="6" height="6" rx="1"/><rect x="8" y="0" width="6" height="6" rx="1"/><rect x="0" y="8" width="6" height="6" rx="1"/><rect x="8" y="8" width="6" height="6" rx="1"/></svg></span>
+        Dashboard
+      </a>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><circle cx="7" cy="4" r="3"/><path d="M1 13c0-2.76 2.69-5 6-5s6 2.24 6 5"/></svg></span>
+        Users
+      </a>
+    </div>
+ 
+    <div class="nav-section">
+      <span class="nav-label">Content</span>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><rect x="1" y="1" width="12" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 12h6M7 10v2"/></svg></span>
+        Posts
+      </a>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><path d="M5 2l8 5-8 5V2z"/></svg></span>
+        Reels
+      </a>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" width="14" height="14"><circle cx="7" cy="7" r="5"/><circle cx="7" cy="7" r="2" fill="currentColor" stroke="none"/></svg></span>
+        Stories
+      </a>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><path d="M1 2h12v2H1zm0 4h8v2H1zm0 4h9v2H1z"/></svg></span>
+        Messages
+      </a>
+    </div>
+ 
+    <div class="nav-section">
+      <span class="nav-label">Moderation</span>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><path d="M7 1l1.5 4H14l-4 3 1.5 4.5L7 10l-4.5 2.5L4 8 0 5h5.5z"/></svg></span>
+        Reports
+        <span class="nav-badge">{{ stats.pending_reports }}</span>
+      </a>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><path d="M7 1a6 6 0 100 12A6 6 0 007 1zm0 2.5v4l2.5 1.5-.75 1.25L5.5 8V3.5H7z"/></svg></span>
+        Audit Log
+      </a>
+    </div>
+ 
+    <div class="nav-section">
+      <span class="nav-label">System</span>
+      <a class="nav-item" href="/admin/dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 14 14" fill="currentColor" width="14" height="14"><path d="M6 1h2l.5 1.5a4 4 0 011 .6l1.5-.5 1 1.74-1 1a4 4 0 010 1.3l1 1-1 1.74-1.5-.5a4 4 0 01-1 .6L8 13H6l-.5-1.5a4 4 0 01-1-.6L3 11.5l-1-1.74 1-1a4 4 0 010-1.3l-1-1L3 4.6l1.5.5a4 4 0 011-.6L6 1zM7 5a2 2 0 100 4 2 2 0 000-4z"/></svg></span>
+        Settings
+      </a>
+    </div>
+ 
+    <div class="sidebar-footer">
+      <div class="admin-row">
+        <div class="admin-avatar">{{ (admin.username or 'A')[0]|upper if admin else 'A' }}</div>
+        <div>
+          <div class="admin-name">{{ admin.username if admin else 'Administrator' }}</div>
+          <div class="admin-role">Super Admin</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+ 
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">
+        <span>Admin</span>
+        <span class="breadcrumb-sep">›</span>
+        <span class="breadcrumb-cur">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="ts"></div>
+        <div class="icon-btn" title="Notifications">
+          <svg viewBox="0 0 14 14" fill="currentColor" width="13" height="13"><path d="M7 1a4.5 4.5 0 00-4.5 4.5V9L1 11h12l-1.5-2V5.5A4.5 4.5 0 007 1zM6 12a1 1 0 002 0H6z"/></svg>
+        </div>
+        <div class="icon-btn" title="Refresh" onclick="location.reload()">
+          <svg viewBox="0 0 14 14" fill="currentColor" width="13" height="13"><path d="M12 2a6 6 0 11-5 9h1.5a4.5 4.5 0 10.5-7.5V5L7 3h5V2z"/></svg>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="content">
+      <div class="page-head">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub">Platform overview and recent activity</div>
+      </div>
+ 
+      <!-- Primary stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-ico" style="background:var(--blue-soft)">👤</div>
+            <span class="badge badge-blue">↑ Users</span>
+          </div>
+          <div class="stat-num counter" data-target="{{ stats.total_users }}">{{ stats.total_users }}</div>
+          <div class="stat-lbl">Total Users</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-ico" style="background:var(--green-soft)">🖼</div>
+            <span class="badge badge-green">↑ Posts</span>
+          </div>
+          <div class="stat-num counter" data-target="{{ stats.total_posts }}">{{ stats.total_posts }}</div>
+          <div class="stat-lbl">Total Posts</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-ico" style="background:#fff4e6">▶</div>
+            <span class="badge badge-amber">↑ Reels</span>
+          </div>
+          <div class="stat-num counter" data-target="{{ stats.total_reels }}">{{ stats.total_reels }}</div>
+          <div class="stat-lbl">Total Reels</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-ico" style="background:#f5f0ff">◎</div>
+            <span class="badge badge-blue">↑ Stories</span>
+          </div>
+          <div class="stat-num counter" data-target="{{ stats.total_stories }}">{{ stats.total_stories }}</div>
+          <div class="stat-lbl">Total Stories</div>
+        </div>
+      </div>
+ 
+      <!-- Secondary row -->
+      <div class="stats-row">
+        <div class="stat-mini">
+          <div>
+            <div class="mini-lbl">Posts Today</div>
+            <div class="mini-val counter" data-target="{{ stats.posts_today }}">{{ stats.posts_today }}</div>
+          </div>
+          <span class="badge badge-green">Today</span>
+        </div>
+        <div class="stat-mini">
+          <div>
+            <div class="mini-lbl">Messages Today</div>
+            <div class="mini-val counter" data-target="{{ stats.msgs_today }}">{{ stats.msgs_today }}</div>
+          </div>
+          <span class="badge badge-blue">Today</span>
+        </div>
+        <div class="stat-mini">
+          <div>
+            <div class="mini-lbl">Pending Reports</div>
+            <div class="mini-val counter" data-target="{{ stats.pending_reports }}" style="color:var(--red)">{{ stats.pending_reports }}</div>
+          </div>
+          <span class="badge badge-red">⚑ Review</span>
+        </div>
+      </div>
+ 
+      <!-- Chart + Users -->
+      <div class="two-col">
+        <div class="panel">
+          <div class="p-head">
+            <span class="p-title">New Signups — Last 7 Days</span>
+            <span class="p-meta">Daily</span>
+          </div>
+          <div class="p-body">
+            <div class="chart-wrap">
+              {% set max_c = signups_by_day | map(attribute='count') | max | default(1) %}
+              {% for e in signups_by_day %}
+              {% set h = ((e.count / max_c * 100) if max_c > 0 else 0) | round | int %}
+              <div class="bar-col">
+                <div class="bar-track">
+                  <div class="bar-fill" style="height:{{ h }}%;" data-v="{{ e.count }} signups"></div>
+                </div>
+                <div class="bar-lbl">{{ e.day }}</div>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="chart-footer">
+              <span class="chart-note">7-day total: <strong>{{ signups_by_day | map(attribute='count') | sum }}</strong></span>
+              <span class="chart-note">Hover bars for detail</span>
+            </div>
+          </div>
+        </div>
+ 
+        <div class="panel">
+          <div class="p-head">
+            <span class="p-title">Recent Users</span>
+            <span class="p-meta">Latest 5</span>
+          </div>
+          <div class="p-body">
+            {% for u in recent_users %}
+            <div class="u-row">
+              <div class="u-av">
+                {% if u.avatar %}<img src="{{ u.avatar }}" alt="{{ u.username }}" />
+                {% else %}{{ (u.username or u.full_name or '?')[0]|upper }}{% endif %}
+              </div>
+              <div class="u-info">
+                <div class="u-name">{{ u.full_name or u.username }}</div>
+                <div class="u-handle">@{{ u.username }}</div>
+              </div>
+              {% if u.is_private %}
+              <span class="u-tag private">Private</span>
+              {% else %}
+              <span class="u-tag public">Public</span>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Activity + Reports -->
+      <div class="bot-grid" style="margin-top:16px">
+        <div class="panel" style="animation-delay:.36s">
+          <div class="p-head">
+            <span class="p-title">Recent Activity</span>
+            <span class="p-meta">Latest 8 events</span>
+          </div>
+          <div class="p-body">
+            {% set ico = {'like':'♥','comment':'✎','follow':'+','mention':'@','share':'↗','reel_like':'▷','story_view':'◎'} %}
+            {% for act in recent_activity %}
+            <div class="act-row">
+              <div class="act-ico">{{ ico.get(act.type, '·') }}</div>
+              <div class="act-body">
+                <div class="act-text">
+                  <strong>{{ act.sender_username or 'Unknown' }}</strong>
+                  {{ act.type | replace('_', ' ') }}{% if act.receiver_username %} → <strong>{{ act.receiver_username }}</strong>{% endif %}
+                </div>
+                <div class="act-time">{{ act.created_at.strftime('%d %b %Y · %H:%M') if act.created_at else '—' }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+ 
+        <div class="rep-panel">
+          <div class="rep-top">
+            <div>
+              <div class="rep-num counter" data-target="{{ stats.pending_reports }}">{{ stats.pending_reports }}</div>
+              <div class="rep-lbl">pending reports</div>
+            </div>
+            <div class="rep-ico">⚑</div>
+          </div>
+          <div class="rep-body">
+            <p class="rep-hint">These reports require manual review. Unresolved items may affect platform trust and user safety.</p>
+            <a class="btn-dark" href="#">Review Reports</a>
+            <a class="btn-ghost" href="#">View All Reports</a>
+          </div>
+        </div>
+      </div>
+ 
+    </div>
+  </div>
+</div>
+ 
+<script>
+  function tick() {
+    const el = document.getElementById('ts');
+    if (!el) return;
+    const n = new Date();
+    el.textContent = n.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'})
+      + '  ' + n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }
+  tick(); setInterval(tick, 1000);
+ 
+  document.querySelectorAll('.counter').forEach(el => {
+    const t = parseInt(el.dataset.target) || 0;
+    if (!t) return;
+    let n = 0;
+    const step = Math.max(1, Math.ceil(t / 48));
+    const iv = setInterval(() => {
+      n = Math.min(n + step, t);
+      el.textContent = n.toLocaleString();
+      if (n >= t) clearInterval(iv);
+    }, 20);
+  });
+ 
+  document.querySelectorAll('.bar-fill').forEach(b => {
+    if (parseFloat(b.style.height) < 2) b.style.height = '3px';
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,486 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Moderation — BuddyUp Admin{% endblock %}
+
+{% block page_title %}Moderation{% endblock %}
+
+{% block topbar_actions %}
+{% if count_map.get('pending', 0) > 0 %}
+<span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--danger);background:rgba(255,71,87,0.1);border:1px solid rgba(255,71,87,0.2);padding:5px 12px;border-radius:20px;font-family:'JetBrains Mono',monospace;">
+  🚨 {{ count_map.get('pending', 0) }} Pending
+</span>
+{% endif %}
+{% endblock %}
+
+{% block extra_styles %}
+/* ── Status tabs ─────────────────────────── */
+.mod-tabs {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.mod-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text2); text-decoration: none; transition: all 0.15s;
+}
+.mod-tab:hover { border-color: var(--border2); color: var(--text); }
+.mod-tab.pending.active  { background: rgba(255,71,87,0.12);  border-color: rgba(255,71,87,0.35);  color: var(--danger); }
+.mod-tab.dismissed.active{ background: rgba(152,152,184,0.1); border-color: rgba(152,152,184,0.25);color: var(--text2); }
+.mod-tab.content_removed.active { background: rgba(249,199,79,0.12); border-color: rgba(249,199,79,0.3); color: var(--accent4); }
+.mod-tab.user_banned.active     { background: rgba(108,99,255,0.12); border-color: rgba(108,99,255,0.3); color: var(--accent); }
+.mod-tab-count {
+  min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 20px; font-size: 10px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface3); color: var(--text3);
+}
+.mod-tab.pending.active  .mod-tab-count { background: rgba(255,71,87,0.2);  color: var(--danger); }
+.mod-tab.dismissed.active .mod-tab-count { background: rgba(152,152,184,0.15); color: var(--text2); }
+.mod-tab.content_removed.active .mod-tab-count { background: rgba(249,199,79,0.15); color: var(--accent4); }
+.mod-tab.user_banned.active .mod-tab-count { background: rgba(108,99,255,0.2); color: var(--accent); }
+
+/* ── Report cards ────────────────────────── */
+.reports-list { display: flex; flex-direction: column; gap: 14px; }
+
+.report-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.report-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.report-card.pending  { border-left: 3px solid var(--danger); }
+.report-card.dismissed{ border-left: 3px solid var(--text3); }
+.report-card.content_removed { border-left: 3px solid var(--accent4); }
+.report-card.user_banned     { border-left: 3px solid var(--accent); }
+
+.report-header {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding: 18px 20px 0; flex-wrap: wrap;
+}
+.report-id {
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  color: var(--text3); margin-bottom: 6px;
+}
+.reason-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700;
+  background: rgba(255,71,87,0.1); color: var(--danger);
+  border: 1px solid rgba(255,71,87,0.2); font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+.report-desc {
+  font-size: 13px; color: var(--text2); margin-top: 8px;
+  line-height: 1.6; max-width: 560px;
+}
+.report-time {
+  font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace;
+  margin-top: 4px;
+}
+
+/* ── Parties ─────────────────────────────── */
+.report-parties {
+  display: flex; align-items: stretch; gap: 0;
+  padding: 16px 20px; border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; gap: 12px;
+}
+.party {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 14px; flex: 1; min-width: 180px;
+}
+.party-label {
+  font-size: 10px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 2px;
+}
+.party-name { font-size: 13.5px; font-weight: 700; }
+.party img, .party .avatar-placeholder {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid var(--border2);
+}
+.party img { object-fit: cover; }
+.party .avatar-placeholder { font-size: 14px; }
+.party-arrow {
+  font-size: 18px; color: var(--text3); align-self: center; flex-shrink: 0;
+}
+
+/* Reel preview inside party row */
+.reel-preview {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 14px; flex: 1; min-width: 180px;
+}
+.reel-preview img {
+  width: 44px; height: 60px; border-radius: 7px; object-fit: cover;
+  border: 1px solid var(--border2); flex-shrink: 0;
+}
+.reel-preview-placeholder {
+  width: 44px; height: 60px; border-radius: 7px;
+  background: var(--surface3); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.reel-caption {
+  font-size: 12.5px; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.reel-caption-label {
+  font-size: 10px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;
+}
+
+/* ── Actions row ─────────────────────────── */
+.report-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; gap: 12px; flex-wrap: wrap;
+}
+.report-actions-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Status indicator (resolved cards) */
+.resolved-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; font-family: 'JetBrains Mono', monospace;
+  padding: 6px 14px; border-radius: 20px;
+}
+.resolved-badge.dismissed     { background: rgba(152,152,184,0.1); color: var(--text2); border: 1px solid var(--border); }
+.resolved-badge.content_removed { background: rgba(249,199,79,0.12); color: var(--accent4); border: 1px solid rgba(249,199,79,0.25); }
+.resolved-badge.user_banned   { background: rgba(108,99,255,0.12); color: var(--accent); border: 1px solid rgba(108,99,255,0.25); }
+
+/* ── Empty state ─────────────────────────── */
+.empty-mod {
+  padding: 80px 24px; text-align: center;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.empty-mod .icon { font-size: 48px; margin-bottom: 14px; }
+.empty-mod h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.empty-mod p  { font-size: 13px; color: var(--text2); }
+
+/* ── Dropdown action menu ────────────────── */
+.action-menu-wrap { position: relative; }
+.action-menu {
+  position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 50;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); overflow: hidden; min-width: 190px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  opacity: 0; pointer-events: none; transform: translateY(6px);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.action-menu.open { opacity: 1; pointer-events: all; transform: translateY(0); }
+.action-menu-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: background 0.1s; color: var(--text);
+  border: none; background: none; width: 100%; text-align: left; font-family: inherit;
+}
+.action-menu-item:hover { background: var(--surface3); }
+.action-menu-item.danger { color: var(--danger); }
+.action-menu-item.warn   { color: var(--accent4); }
+.action-menu-item .menu-icon { font-size: 15px; width: 20px; text-align: center; }
+
+/* ── Summary bar ─────────────────────────── */
+.mod-summary {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+}
+@media(max-width:768px){ .mod-summary { grid-template-columns: repeat(2,1fr); } }
+@media(max-width:480px){ .mod-summary { grid-template-columns: 1fr 1fr; } }
+
+.summary-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  text-decoration: none; transition: border-color 0.2s, transform 0.15s;
+}
+.summary-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.summary-icon {
+  width: 36px; height: 36px; border-radius: 9px; font-size: 16px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.summary-icon.red    { background: rgba(255,71,87,0.15); }
+.summary-icon.gray   { background: rgba(152,152,184,0.1); }
+.summary-icon.yellow { background: rgba(249,199,79,0.12); }
+.summary-icon.purple { background: rgba(108,99,255,0.15); }
+.summary-val { font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.summary-lbl { font-size: 11px; color: var(--text2); font-weight: 500; margin-top: 2px; }
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;flex-direction:column;gap:20px;">
+
+  {# ── Summary cards ──────────────────────────────────────────────── #}
+  <div class="mod-summary">
+    <a class="summary-card" href="?status=pending">
+      <div class="summary-icon red">🚨</div>
+      <div>
+        <div class="summary-val" style="color:var(--danger);">{{ count_map.get('pending', 0) }}</div>
+        <div class="summary-lbl">Pending</div>
+      </div>
+    </a>
+    <a class="summary-card" href="?status=dismissed">
+      <div class="summary-icon gray">🗂️</div>
+      <div>
+        <div class="summary-val">{{ count_map.get('dismissed', 0) }}</div>
+        <div class="summary-lbl">Dismissed</div>
+      </div>
+    </a>
+    <a class="summary-card" href="?status=content_removed">
+      <div class="summary-icon yellow">🗑️</div>
+      <div>
+        <div class="summary-val" style="color:var(--accent4);">{{ count_map.get('content_removed', 0) }}</div>
+        <div class="summary-lbl">Content Removed</div>
+      </div>
+    </a>
+    <a class="summary-card" href="?status=user_banned">
+      <div class="summary-icon purple">🔨</div>
+      <div>
+        <div class="summary-val" style="color:var(--accent);">{{ count_map.get('user_banned', 0) }}</div>
+        <div class="summary-lbl">User Banned</div>
+      </div>
+    </a>
+  </div>
+
+  {# ── Status tabs ────────────────────────────────────────────────── #}
+  <div class="mod-tabs">
+    <a class="mod-tab pending {% if status == 'pending' %}active{% endif %}" href="?status=pending">
+      🚨 Pending
+      <span class="mod-tab-count">{{ count_map.get('pending', 0) }}</span>
+    </a>
+    <a class="mod-tab dismissed {% if status == 'dismissed' %}active{% endif %}" href="?status=dismissed">
+      🗂️ Dismissed
+      <span class="mod-tab-count">{{ count_map.get('dismissed', 0) }}</span>
+    </a>
+    <a class="mod-tab content_removed {% if status == 'content_removed' %}active{% endif %}" href="?status=content_removed">
+      🗑️ Content Removed
+      <span class="mod-tab-count">{{ count_map.get('content_removed', 0) }}</span>
+    </a>
+    <a class="mod-tab user_banned {% if status == 'user_banned' %}active{% endif %}" href="?status=user_banned">
+      🔨 User Banned
+      <span class="mod-tab-count">{{ count_map.get('user_banned', 0) }}</span>
+    </a>
+  </div>
+
+  {# ── Report cards list ──────────────────────────────────────────── #}
+  {% if reports %}
+  <div class="reports-list" id="reportsList">
+    {% for r in reports %}
+    <div class="report-card {{ r.status }}" id="report-{{ r.id }}">
+
+      {# Header #}
+      <div class="report-header">
+        <div style="flex:1;min-width:0;">
+          <div class="report-id">REPORT #{{ r.id[:8] if r.id|string|length > 8 else r.id }}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="reason-badge">🚩 {{ r.reason or 'No reason' }}</span>
+            {% if r.reel_id %}
+            <span class="badge badge-gray" style="font-size:10px;">🎬 Reel Report</span>
+            {% endif %}
+          </div>
+          {% if r.description %}
+          <div class="report-desc">"{{ r.description }}"</div>
+          {% endif %}
+          <div class="report-time">
+            Reported {{ r.created_at.strftime('%b %d, %Y at %H:%M') if r.created_at else '—' }}
+            {% if r.reviewed_at %}
+            · Reviewed {{ r.reviewed_at.strftime('%b %d, %Y at %H:%M') }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {# Reporter → Reported + Reel preview #}
+      <div class="report-parties">
+        {# Reporter #}
+        <div class="party">
+          {% if r.reporter_avatar %}
+          <img src="{{ r.reporter_avatar }}" alt="{{ r.reporter_username }}" onerror="this.style.display='none'">
+          {% else %}
+          <div class="avatar-placeholder">{{ r.reporter_username[0].upper() if r.reporter_username else '?' }}</div>
+          {% endif %}
+          <div>
+            <div class="party-label">Reporter</div>
+            <div class="party-name">@{{ r.reporter_username or 'Unknown' }}</div>
+          </div>
+        </div>
+
+        <div class="party-arrow">→</div>
+
+        {# Reported user #}
+        <div class="party" style="border-color:rgba(255,71,87,0.25);">
+          {% if r.reported_avatar %}
+          <img src="{{ r.reported_avatar }}" alt="{{ r.reported_username }}" style="border-color:rgba(255,71,87,0.4);" onerror="this.style.display='none'">
+          {% else %}
+          <div class="avatar-placeholder" style="background:rgba(255,71,87,0.15);border-color:rgba(255,71,87,0.3);">
+            {{ r.reported_username[0].upper() if r.reported_username else '?' }}
+          </div>
+          {% endif %}
+          <div>
+            <div class="party-label" style="color:var(--danger);">Reported User</div>
+            <div class="party-name">@{{ r.reported_username or 'Unknown' }}</div>
+          </div>
+        </div>
+
+        {# Reel preview if available #}
+        {% if r.reel_id %}
+        <div class="reel-preview">
+          {% if r.reel_thumb %}
+          <img src="{{ r.reel_thumb }}" alt="Reel" onerror="this.style.display='none'">
+          {% else %}
+          <div class="reel-preview-placeholder">▶️</div>
+          {% endif %}
+          <div>
+            <div class="reel-caption-label">Reported Reel</div>
+            <div class="reel-caption">{{ r.reel_caption or '(no caption)' }}</div>
+            <div style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:4px;">
+              {{ r.reel_id[:12] if r.reel_id|string|length > 12 else r.reel_id }}…
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      {# Action row #}
+      <div class="report-actions">
+        <div class="report-actions-left">
+          {% if r.status == 'pending' %}
+          {# Dismiss #}
+          <button class="btn btn-ghost btn-sm"
+            onclick="resolveReport('{{ r.id }}','dismissed')">
+            🗂️ Dismiss
+          </button>
+          {# Remove content #}
+          <button class="btn btn-sm" style="background:rgba(249,199,79,0.12);border-color:rgba(249,199,79,0.3);color:var(--accent4);"
+            onclick="openModal(
+              'Remove Content',
+              'Remove this reel and mark the report as resolved? The content will be soft-deleted.',
+              () => resolveReport(\'{{ r.id }}\', \'content_removed\')
+            )">
+            🗑️ Remove Content
+          </button>
+          {# Ban user #}
+          <button class="btn btn-danger btn-sm"
+            onclick="openModal(
+              'Ban User',
+              'Ban @{{ r.reported_username }}? This will restrict their account access.',
+              () => resolveReport(\'{{ r.id }}\', \'user_banned\')
+            )">
+            🔨 Ban User
+          </button>
+
+          {% else %}
+          {# Already resolved — show badge + re-open option #}
+          <span class="resolved-badge {{ r.status }}">
+            {% if r.status == 'dismissed' %}🗂️ Dismissed
+            {% elif r.status == 'content_removed' %}🗑️ Content Removed
+            {% elif r.status == 'user_banned' %}🔨 User Banned
+            {% endif %}
+          </span>
+          <button class="btn btn-ghost btn-sm"
+            onclick="openModal(
+              'Re-open Report',
+              'Move this report back to pending for review?',
+              () => resolveReport(\'{{ r.id }}\', \'pending\'),
+              false
+            )">
+            ↩ Re-open
+          </button>
+          {% endif %}
+        </div>
+
+        {# View reported user profile #}
+        {% if r.reported_user_id %}
+        <a href="/admin/users?search={{ r.reported_username }}" class="btn btn-ghost btn-sm" target="_blank">
+          👤 View User
+        </a>
+        {% endif %}
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-mod">
+    <div class="icon">
+      {% if status == 'pending' %}🎉
+      {% elif status == 'dismissed' %}🗂️
+      {% elif status == 'content_removed' %}🗑️
+      {% else %}🔨{% endif %}
+    </div>
+    <h3>
+      {% if status == 'pending' %}No pending reports
+      {% elif status == 'dismissed' %}No dismissed reports
+      {% elif status == 'content_removed' %}No content removed yet
+      {% else %}No users banned yet{% endif %}
+    </h3>
+    <p>
+      {% if status == 'pending' %}All reports have been reviewed. 
+      {% else %}Reports resolved with this action will appear here.{% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function resolveReport(reportId, action) {
+  const card = document.getElementById(`report-${reportId}`);
+
+  try {
+    const fd = new FormData();
+    fd.append('action', action);
+
+    const res = await fetch(`/admin/moderation/${reportId}/resolve`, {
+      method: 'POST', body: fd
+    });
+    const data = await res.json();
+
+    if (!data.success) { showToast('Failed to update report.', 'error'); return; }
+
+    // Animate card out
+    if (card) {
+      card.style.transition = 'opacity 0.35s, transform 0.35s, max-height 0.4s 0.1s, margin 0.4s 0.1s, padding 0.4s 0.1s';
+      card.style.opacity = '0';
+      card.style.transform = 'translateX(-12px)';
+      card.style.maxHeight = card.offsetHeight + 'px';
+      setTimeout(() => {
+        card.style.maxHeight = '0';
+        card.style.marginBottom = '0';
+        card.style.overflow = 'hidden';
+      }, 100);
+      setTimeout(() => card.remove(), 500);
+    }
+
+    const labels = {
+      dismissed:       '🗂️ Report dismissed.',
+      content_removed: '🗑️ Content removed.',
+      user_banned:     '🔨 User banned.',
+      pending:         '↩ Report re-opened.',
+    };
+    showToast(labels[action] || 'Report updated.', 'success');
+
+    // Update pending count in sidebar badge if present
+    if (action !== 'pending') {
+      const badge = document.querySelector('.nav-badge');
+      if (badge) {
+        const cur = parseInt(badge.textContent, 10) || 0;
+        const next = cur - 1;
+        if (next <= 0) badge.remove();
+        else badge.textContent = next;
+      }
+    }
+
+  } catch (e) {
+    showToast('Network error. Please try again.', 'error');
+  }
+}
+
+// Close any open menus on outside click
+document.addEventListener('click', () => {
+  document.querySelectorAll('.action-menu.open').forEach(m => m.classList.remove('open'));
+});
+</script>
+{% endblock %}

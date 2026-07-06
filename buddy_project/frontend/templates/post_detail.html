@@ -1,0 +1,1181 @@
+{% extends "base.html" %}
+{% block title %}{{ post.author.username }} on BuddyUp{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ══════════════════════════════════════════
+   POST DETAIL PAGE
+══════════════════════════════════════════ */
+
+body.is-post-detail .right-panel { display: none !important; }
+body.is-post-detail .main-wrap .container-fluid > .row > main {
+  max-width: 935px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
+.pd-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px 0 80px;
+}
+
+.pd-back {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  border: none;
+  background: none;
+  text-decoration: none;
+}
+.pd-back:hover { color: var(--muted); }
+
+@media (max-width: 767px) {
+  .pd-back { display: flex; }
+}
+
+.pd-card {
+  display: flex;
+  width: 100%;
+  max-width: 935px;
+  min-height: 600px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--white);
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .pd-card {
+    flex-direction: column;
+    border: none;
+    border-radius: 0;
+    min-height: unset;
+  }
+  .pd-wrap {
+    padding: 0 0 60px;
+    display: block;
+  }
+}
+
+/* ════ LEFT — Media ════ */
+.pd-media-col {
+  flex: 0 0 60%;
+  max-width: 60%;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 500px;
+  border-right: 1px solid var(--border);
+}
+
+@media (max-width: 767px) {
+  .pd-media-col {
+    flex: unset;
+    max-width: 100%;
+    width: 100%;
+    min-height: 300px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    aspect-ratio: 1 / 1;
+  }
+}
+
+.pd-media-col img,
+.pd-media-col video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.pd-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px; height: 32px;
+  background: rgba(255,255,255,0.9);
+  border: none;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  transition: background 0.15s, opacity 0.15s;
+  color: var(--text);
+}
+.pd-nav-btn:hover { background: #fff; }
+.pd-nav-btn.pd-prev { left: 10px; }
+.pd-nav-btn.pd-next { right: 10px; }
+.pd-nav-btn[disabled] { opacity: 0; pointer-events: none; }
+
+.pd-dots {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  z-index: 10;
+}
+.pd-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  transition: background 0.2s, transform 0.2s;
+}
+.pd-dot.active {
+  background: #fff;
+  transform: scale(1.2);
+}
+
+/* ════ RIGHT — Info panel ════ */
+.pd-info-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .pd-info-col { flex: unset; width: 100%; }
+}
+
+.pd-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pd-hdr-av {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff;
+  overflow: hidden; flex-shrink: 0; cursor: pointer;
+}
+.pd-hdr-av img { width: 100%; height: 100%; object-fit: cover; }
+
+.pd-hdr-info { flex: 1; min-width: 0; }
+.pd-hdr-username {
+  font-size: 14px; font-weight: 700;
+  color: var(--text); text-decoration: none;
+  display: block; line-height: 1.3;
+}
+.pd-hdr-username:hover { color: var(--muted); }
+.pd-hdr-location {
+  font-size: 12px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.pd-hdr-more {
+  background: none; border: none;
+  cursor: pointer; color: var(--text);
+  padding: 4px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  transition: background 0.12s;
+}
+.pd-hdr-more:hover { background: var(--bg); }
+
+.pd-hdr-follow {
+  background: none; border: none;
+  color: var(--accent); font-size: 14px; font-weight: 700;
+  cursor: pointer; font-family: var(--font);
+  padding: 0; white-space: nowrap;
+}
+.pd-hdr-follow:hover { color: var(--accent-dk); }
+.pd-hdr-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--muted); flex-shrink: 0;
+}
+
+/* ── Comments ── */
+.pd-comments {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.pd-comments::-webkit-scrollbar { width: 4px; }
+.pd-comments::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.pd-caption {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pd-cap-av {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(45deg,#f09433,#dc2743);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff;
+  overflow: hidden; flex-shrink: 0;
+}
+.pd-cap-av img { width: 100%; height: 100%; object-fit: cover; }
+
+.pd-cap-body { flex: 1; min-width: 0; }
+.pd-cap-text { font-size: 14px; line-height: 1.5; color: var(--text); }
+.pd-cap-text strong { font-weight: 700; cursor: pointer; margin-right: 4px; }
+.pd-cap-text strong:hover { color: var(--muted); }
+.pd-cap-meta {
+  margin-top: 6px;
+  font-size: 12px; color: var(--muted);
+  display: flex; gap: 14px; align-items: center;
+}
+
+.pd-comment {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.pd-cmt-av {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(45deg,#667eea,#764ba2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff;
+  overflow: hidden; flex-shrink: 0; cursor: pointer;
+}
+.pd-cmt-av img { width: 100%; height: 100%; object-fit: cover; }
+
+.pd-cmt-body { flex: 1; min-width: 0; }
+.pd-cmt-text { font-size: 14px; line-height: 1.5; color: var(--text); }
+.pd-cmt-text strong { font-weight: 700; cursor: pointer; margin-right: 4px; }
+.pd-cmt-text strong:hover { color: var(--muted); }
+.pd-cmt-meta {
+  margin-top: 4px;
+  font-size: 12px; color: var(--muted);
+  display: flex; gap: 14px; align-items: center;
+}
+.pd-cmt-meta span { cursor: default; }
+.pd-cmt-reply { font-weight: 700; cursor: pointer; }
+.pd-cmt-reply:hover { color: var(--text); }
+
+.pd-cmt-like {
+  background: none; border: none; padding: 4px;
+  cursor: pointer; color: var(--muted);
+  display: flex; align-items: center;
+  margin-left: auto; flex-shrink: 0;
+  border-radius: 50%;
+  transition: color 0.12s;
+}
+.pd-cmt-like:hover { color: var(--red); }
+.pd-cmt-like.liked { color: var(--red); }
+
+/* ── Actions bar ── */
+.pd-actions {
+  padding: 8px 16px 0;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+}
+
+.pd-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.pd-act-btn {
+  background: none; border: none;
+  padding: 6px;
+  cursor: pointer;
+  color: var(--text);
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.15s, transform 0.1s;
+  border-radius: 50%;
+}
+.pd-act-btn:hover { opacity: 0.6; }
+.pd-act-btn:active { transform: scale(0.88); }
+.pd-act-btn.liked { color: var(--red); }
+@keyframes heartPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.3); }
+  70%  { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+.pd-save-btn {
+  background: none; border: none;
+  padding: 6px;
+  cursor: pointer;
+  color: var(--text);
+  display: flex; align-items: center; justify-content: center;
+  margin-left: auto;
+  transition: opacity 0.15s;
+  border-radius: 50%;
+}
+.pd-save-btn:hover { opacity: 0.6; }
+
+.pd-likes {
+  font-size: 14px; font-weight: 700;
+  color: var(--text); margin-bottom: 6px;
+  cursor: pointer;
+}
+.pd-likes:hover { color: var(--muted); }
+
+.pd-timestamp {
+  font-size: 10px; letter-spacing: 0.2px;
+  text-transform: uppercase;
+  color: var(--muted); margin-bottom: 12px;
+}
+
+/* ── Comment input ── */
+.pd-comment-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pd-emoji-btn {
+  background: none; border: none;
+  cursor: pointer; padding: 0;
+  flex-shrink: 0; color: var(--text);
+  display: flex; align-items: center;
+  transition: opacity 0.15s;
+}
+.pd-emoji-btn:hover { opacity: 0.7; }
+
+.pd-comment-input {
+  flex: 1;
+  border: none; outline: none;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--text);
+  background: transparent;
+  resize: none;
+  min-height: 22px; max-height: 80px;
+  line-height: 1.5;
+}
+.pd-comment-input::placeholder { color: var(--muted); }
+
+.pd-post-btn {
+  background: none; border: none;
+  color: var(--accent); font-size: 14px; font-weight: 700;
+  cursor: pointer; font-family: var(--font);
+  padding: 0; white-space: nowrap; flex-shrink: 0;
+}
+.pd-post-btn:hover { color: var(--accent-dk); }
+.pd-post-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* ── Options dropdown ── */
+.pd-options-menu {
+  position: fixed;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.12);
+  z-index: 2000;
+  min-width: 180px;
+  overflow: hidden;
+  display: none;
+}
+.pd-options-menu.show { display: block; }
+.pd-opt-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 16px;
+  font-size: 14px; color: var(--text);
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+  background: none; border: none; width: 100%;
+  font-family: var(--font); text-align: left;
+  text-decoration: none;
+}
+.pd-opt-item:last-child { border-bottom: none; }
+.pd-opt-item:hover { background: var(--bg); }
+.pd-opt-item.danger { color: var(--red); font-weight: 700; }
+
+/* ── Toast ── */
+.pd-toast {
+  position: fixed; bottom: 80px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: #333; color: #fff;
+  padding: 10px 22px; border-radius: 6px;
+  font-size: 14px; font-weight: 500;
+  z-index: 9999; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  white-space: nowrap;
+}
+.pd-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (min-width: 736px) { .pd-toast { bottom: 24px; } }
+
+/* ── Emoji picker ── */
+.pd-emoji-picker {
+  position: absolute;
+  bottom: 60px; left: 16px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 240px;
+  z-index: 100;
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+}
+.pd-emoji-picker.show { display: flex; }
+.pd-emoji-picker span {
+  font-size: 22px; cursor: pointer;
+  padding: 4px; border-radius: 6px;
+  transition: background 0.1s; line-height: 1;
+}
+.pd-emoji-picker span:hover { background: var(--bg); }
+
+/* ── Spinner ── */
+.pd-spinner-ring {
+  width: 28px; height: 28px;
+  border: 2px solid var(--border);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pd-wrap">
+
+  <!-- Back button (mobile) -->
+  <a href="javascript:history.back()" class="pd-back">
+    <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="19" y1="12" x2="5" y2="12"/>
+      <polyline points="12 19 5 12 12 5"/>
+    </svg>
+    Post
+  </a>
+
+  <!-- ═══ MAIN CARD ═══ -->
+  <div class="pd-card">
+
+    <!-- ════ LEFT — Media ════ -->
+    <div class="pd-media-col" id="pdMediaCol">
+
+      {% if post.images and post.images|length > 1 %}
+        {% for img in post.images %}
+          <img src="{{ img.image_url }}" alt="{{ img.alt_text or 'post' }}" class="pd-slide"
+               style="{% if not loop.first %}display:none{% endif %};width:100%;height:100%;object-fit:contain;"
+               loading="lazy">
+        {% endfor %}
+
+        <button class="pd-nav-btn pd-prev" id="pdPrev" onclick="pdCarousel(-1)" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+               stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <button class="pd-nav-btn pd-next" id="pdNext" onclick="pdCarousel(1)">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+               stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+        <div class="pd-dots" id="pdDots">
+          {% for img in post.images %}
+            <div class="pd-dot {% if loop.first %}active{% endif %}"></div>
+          {% endfor %}
+        </div>
+
+      {% elif post.image %}
+        <img src="{{ post.image }}" alt="post"
+             style="width:100%;height:100%;object-fit:contain;" loading="lazy">
+
+      {% elif post.video_url %}
+        <video src="{{ post.video_url }}" controls playsinline
+               style="width:100%;height:100%;object-fit:contain;"></video>
+
+      {% else %}
+        <div style="padding:40px;color:#fff;text-align:center;font-size:16px;line-height:1.6;">
+          {{ post.content or '' }}
+        </div>
+      {% endif %}
+
+    </div>
+
+    <!-- ════ RIGHT — Info ════ -->
+    <div class="pd-info-col">
+
+      <!-- Header -->
+      <div class="pd-header">
+        <div class="pd-hdr-av" onclick="location.href='/profile/{{ post.author.username }}'">
+          {% if post.author.profile and post.author.profile.avatar %}
+            <img src="{{ post.author.profile.avatar }}" alt="{{ post.author.username }}">
+          {% else %}
+            {{ post.author.username[0]|upper }}
+          {% endif %}
+        </div>
+
+        <div class="pd-hdr-info">
+          <a href="/profile/{{ post.author.username }}" class="pd-hdr-username">
+            {{ post.author.username }}
+          </a>
+          {% if post.location %}
+            <div class="pd-hdr-location">{{ post.location }}</div>
+          {% endif %}
+        </div>
+
+        {% if user.id != post.author.id %}
+          <div class="pd-hdr-dot"></div>
+          <form action="/follow/{{ post.author.id }}" method="POST" style="display:contents">
+            <button type="submit" class="pd-hdr-follow" id="pdFollowBtn">
+              {% if is_following %}Following{% else %}Follow{% endif %}
+            </button>
+          </form>
+        {% endif %}
+
+        <button class="pd-hdr-more" onclick="toggleOptions(event)">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="1"/>
+            <circle cx="12" cy="12" r="1"/>
+            <circle cx="12" cy="19" r="1"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Comments scroll area -->
+      <div class="pd-comments" id="pdComments">
+
+        <!-- Caption -->
+        {% if post.content %}
+        <div class="pd-caption">
+          <div class="pd-cap-av" onclick="location.href='/profile/{{ post.author.username }}'">
+            {% if post.author.profile and post.author.profile.avatar %}
+              <img src="{{ post.author.profile.avatar }}" alt="{{ post.author.username }}">
+            {% else %}
+              {{ post.author.username[0]|upper }}
+            {% endif %}
+          </div>
+          <div class="pd-cap-body">
+            <div class="pd-cap-text">
+              <strong onclick="location.href='/profile/{{ post.author.username }}'">
+                {{ post.author.username }}
+              </strong>
+              {{ post.content }}
+            </div>
+            <div class="pd-cap-meta">
+              <span>{{ post.created_at.strftime('%b %d, %Y') if post.created_at else '' }}</span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Comments list -->
+        <div id="pdCommentsList">
+          {% if comments %}
+            {% for comment in comments %}
+            <div class="pd-comment" id="cmt-{{ comment.id }}">
+              <div class="pd-cmt-av" onclick="location.href='/profile/{{ comment.user.username }}'">
+                {% if comment.user.profile and comment.user.profile.avatar %}
+                  <img src="{{ comment.user.profile.avatar }}" alt="{{ comment.user.username }}">
+                {% else %}
+                  {{ comment.user.username[0]|upper }}
+                {% endif %}
+              </div>
+              <div class="pd-cmt-body">
+                <div class="pd-cmt-text">
+                  <strong onclick="location.href='/profile/{{ comment.user.username }}'">
+                    {{ comment.user.username }}
+                  </strong>
+                  {{ comment.content }}
+                </div>
+                <div class="pd-cmt-meta">
+                  <span>{{ comment.created_at | timesince if comment.created_at else '' }}</span>
+                  <span class="pd-cmt-reply" onclick="replyTo('{{ comment.user.username }}')">Reply</span>
+                  {% if comment.likes_count %}
+                    <span>{{ comment.likes_count }} likes</span>
+                  {% endif %}
+                </div>
+              </div>
+              <button class="pd-cmt-like {% if comment.is_liked %}liked{% endif %}"
+                      onclick="likeComment({{ comment.id }}, this)">
+                <svg class="cmt-heart-icon" viewBox="0 0 24 24" width="14" height="14"
+                     stroke="currentColor"
+                     fill="{% if comment.is_liked %}currentColor{% else %}none{% endif %}"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+                </svg>
+              </button>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:14px;">
+              <svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" fill="none"
+                   stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                   style="display:block;margin:0 auto 10px;opacity:0.5;">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+              No comments yet.<br>Be the first to comment!
+            </div>
+          {% endif %}
+        </div>
+
+      </div><!-- /pd-comments -->
+
+      <!-- Actions bar -->
+      <div class="pd-actions">
+        <div class="pd-action-btns">
+
+          <!-- Like -->
+          <button class="pd-act-btn {% if is_liked %}liked{% endif %}"
+                  id="pdLikeBtn" onclick="toggleLike()">
+            <svg id="pdLikeIcon" viewBox="0 0 24 24" width="24" height="24"
+                 stroke="currentColor"
+                 fill="{% if is_liked %}currentColor{% else %}none{% endif %}"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+          </button>
+
+          <!-- Comment -->
+          <button class="pd-act-btn" onclick="document.getElementById('pdInput').focus()">
+            <svg viewBox="0 0 24 24" width="24" height="24"
+                 stroke="currentColor" fill="none"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+            </svg>
+          </button>
+
+          <!-- Share -->
+          <button class="pd-act-btn" onclick="openShareSheet(POST_ID, '{{ post.image or '' }}')">
+            <svg viewBox="0 0 24 24" width="24" height="24"
+                 stroke="currentColor" fill="none"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+
+          <!-- Save -->
+          <button class="pd-save-btn {% if is_saved %}saved{% endif %}"
+                  id="pdSaveBtn" onclick="toggleSave()">
+            <svg id="pdSaveIcon" viewBox="0 0 24 24" width="24" height="24"
+                 stroke="currentColor"
+                 fill="{% if is_saved %}currentColor{% else %}none{% endif %}"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="pd-likes" id="pdLikesCount">
+          {{ likes_count }} like{{ 's' if likes_count != 1 else '' }}
+        </div>
+        <div class="pd-timestamp">
+          {{ post.created_at.strftime('%B %d, %Y') if post.created_at else '' }}
+        </div>
+      </div>
+
+      <!-- Comment input -->
+      <div style="position:relative;">
+        <div class="pd-emoji-picker" id="pdEmojiPicker">
+          {% for em in ['😀','😂','❤️','🔥','👏','😍','🙌','💯','😭','🤩','✨','💪','🙏','😎','🥳','💀','👀','🎉','😅','💙'] %}
+            <span onclick="insertEmoji('{{ em }}')">{{ em }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="pd-comment-form">
+          <button class="pd-emoji-btn" onclick="toggleEmoji(event)" title="Emoji">
+            <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+              <line x1="9" y1="9" x2="9.01" y2="9"/>
+              <line x1="15" y1="9" x2="15.01" y2="9"/>
+            </svg>
+          </button>
+          <textarea class="pd-comment-input" id="pdInput"
+                    placeholder="Add a comment…" rows="1"
+                    oninput="autoResize(this);togglePostBtn(this)"></textarea>
+          <button class="pd-post-btn" id="pdPostBtn" onclick="postComment()" disabled>
+            Post
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /pd-info-col -->
+  </div><!-- /pd-card -->
+</div><!-- /pd-wrap -->
+
+<!-- Options dropdown -->
+<div class="pd-options-menu" id="pdOptionsMenu">
+  {% if user.id == post.author.id %}
+    <button class="pd-opt-item danger" onclick="deletePost()">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14H6L5 6"/>
+        <path d="M10 11v6"/><path d="M14 11v6"/>
+        <path d="M9 6V4h6v2"/>
+      </svg>
+      Delete Post
+    </button>
+    <a href="/posts/{{ post.id }}/edit" class="pd-opt-item">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+      </svg>
+      Edit Post
+    </a>
+  {% else %}
+    <button class="pd-opt-item danger" onclick="reportPost()">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+        <line x1="4" y1="22" x2="4" y2="15"/>
+      </svg>
+      Report
+    </button>
+    <button class="pd-opt-item" onclick="copyLink()">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+        <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+      </svg>
+      Copy Link
+    </button>
+  {% endif %}
+  <button class="pd-opt-item" onclick="copyLink()">
+    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13"/>
+      <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+    </svg>
+    Share to…
+  </button>
+  <button class="pd-opt-item" onclick="closeOptions()">
+    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"/>
+      <line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+    Cancel
+  </button>
+</div>
+
+<div class="pd-toast" id="pdToast"></div>
+<!-- SHARE POST SHEET -->
+<div id="sharePostOverlay" onclick="closeShareSheet()"
+  style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);z-index:1000;">
+</div>
+<div id="sharePostSheet"
+  style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--white);border-radius:20px 20px 0 0;border-top:1px solid var(--border);box-shadow:0 -8px 40px rgba(0,0,0,0.14);z-index:1001;max-height:85vh;flex-direction:column;font-family:'DM Sans',-apple-system,sans-serif;transform:translateY(100%);transition:transform .32s cubic-bezier(0.32,0,0.22,1);">
+  <div style="width:40px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 0;flex-shrink:0;"></div>
+  <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);flex-shrink:0;">
+    <span style="font-size:16px;font-weight:700;flex:1;color:var(--text);">Share</span>
+    <button onclick="closeShareSheet()"
+      style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--muted);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;">✕</button>
+  </div>
+  <div style="padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;">
+    <div style="position:relative;">
+      <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input id="shareSearchInput" type="text" placeholder="Search people..."
+        oninput="filterShareRecipients(this.value)"
+        style="width:100%;box-sizing:border-box;background:var(--bg);border:none;border-radius:10px;padding:9px 16px 9px 38px;font-size:14px;outline:none;font-family:'DM Sans',-apple-system,sans-serif;color:var(--text);">
+    </div>
+  </div>
+  <div id="shareRecipientsList" style="flex:1;overflow-y:auto;padding:8px 0;"></div>
+  <div id="shareSendBar" style="display:none;padding:12px 16px 20px;border-top:1px solid var(--border);flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <input id="shareMessageInput" type="text" placeholder="Add a message..."
+        style="flex:1;background:var(--bg);border:none;border-radius:20px;padding:9px 16px;font-size:14px;outline:none;font-family:'DM Sans',-apple-system,sans-serif;color:var(--text);">
+    </div>
+    <button id="shareSendBtn" onclick="sendPostShare()"
+      style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:'DM Sans',-apple-system,sans-serif;transition:background .15s;">Send</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const POST_ID   = "{{ post.id }}";
+const POST_USER = "{{ post.author.username }}";
+let likesCount  = {{ likes_count }};
+let isLiked     = {{ 'true' if is_liked else 'false' }};
+let isSaved     = {{ 'true' if is_saved else 'false' }};
+
+document.body.classList.add('is-post-detail');
+
+/* ══ CAROUSEL ══ */
+const slides = document.querySelectorAll('.pd-slide');
+const dots   = document.querySelectorAll('.pd-dot');
+let curSlide = 0;
+
+function pdCarousel(dir) {
+  if (!slides.length) return;
+  slides[curSlide].style.display = 'none';
+  dots[curSlide]?.classList.remove('active');
+  curSlide = Math.max(0, Math.min(slides.length - 1, curSlide + dir));
+  slides[curSlide].style.display = 'block';
+  dots[curSlide]?.classList.add('active');
+  document.getElementById('pdPrev').disabled = curSlide === 0;
+  document.getElementById('pdNext').disabled = curSlide === slides.length - 1;
+}
+
+/* ══ LIKE POST ══ */
+async function toggleLike() {
+  const btn = document.getElementById('pdLikeBtn');
+  const ico = document.getElementById('pdLikeIcon');
+  isLiked = !isLiked;
+  likesCount += isLiked ? 1 : -1;
+  btn.classList.toggle('liked', isLiked);
+  ico.setAttribute('fill', isLiked ? 'currentColor' : 'none');
+  document.getElementById('pdLikesCount').textContent =
+    likesCount + (likesCount === 1 ? ' like' : ' likes');
+  try {
+    const r = await fetch(`/posts/like/${POST_ID}`, { method: 'POST' });
+    if (!r.ok) throw new Error();
+  } catch {
+    isLiked = !isLiked;
+    likesCount += isLiked ? 1 : -1;
+    btn.classList.toggle('liked', isLiked);
+    ico.setAttribute('fill', isLiked ? 'currentColor' : 'none');
+    document.getElementById('pdLikesCount').textContent =
+      likesCount + (likesCount === 1 ? ' like' : ' likes');
+    toast('Failed to update like');
+  }
+}
+
+/* ══ SAVE POST ══ */
+async function toggleSave() {
+  const btn = document.getElementById('pdSaveBtn');
+  const ico = document.getElementById('pdSaveIcon');
+  isSaved = !isSaved;
+  btn.classList.toggle('saved', isSaved);
+  ico.setAttribute('fill', isSaved ? 'currentColor' : 'none');
+  toast(isSaved ? 'Saved' : 'Removed from saved');
+  try {
+    await fetch(`/posts/save/${POST_ID}`, { method: 'POST' });
+  } catch {
+    isSaved = !isSaved;
+    btn.classList.toggle('saved', isSaved);
+    ico.setAttribute('fill', isSaved ? 'currentColor' : 'none');
+    toast('Failed');
+  }
+}
+
+/* ══ COMMENT ══ */
+function togglePostBtn(el) {
+  document.getElementById('pdPostBtn').disabled = !el.value.trim();
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+async function postComment() {
+  const inp  = document.getElementById('pdInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  const btn = document.getElementById('pdPostBtn');
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const r = await fetch(`/posts/${POST_ID}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: text })
+    });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    inp.value = '';
+    inp.style.height = 'auto';
+    btn.textContent = 'Post';
+    btn.disabled = true;
+    const placeholder = document.querySelector('#pdCommentsList > div[style]');
+    if (placeholder) placeholder.remove();
+    document.getElementById('pdCommentsList').appendChild(buildCommentEl(data));
+    const c = document.getElementById('pdComments');
+    c.scrollTop = c.scrollHeight;
+  } catch {
+    btn.disabled = false;
+    btn.textContent = 'Post';
+    toast('Failed to post comment');
+  }
+}
+
+function buildCommentEl(c) {
+  const d = document.createElement('div');
+  d.className = 'pd-comment';
+  d.id = `cmt-${c.id}`;
+  const av = c.user?.profile?.avatar
+    ? `<img src="${x(c.user.profile.avatar)}" alt="${x(c.user.username)}">`
+    : (c.user?.username?.[0] || '?').toUpperCase();
+  d.innerHTML = `
+    <div class="pd-cmt-av" onclick="location.href='/profile/${x(c.user?.username || '')}'">
+      ${av}
+    </div>
+    <div class="pd-cmt-body">
+      <div class="pd-cmt-text">
+        <strong onclick="location.href='/profile/${x(c.user?.username || '')}'">
+          ${x(c.user?.username || 'you')}
+        </strong>${x(c.content)}
+      </div>
+      <div class="pd-cmt-meta">
+        <span>Just now</span>
+        <span class="pd-cmt-reply" onclick="replyTo('${x(c.user?.username || '')}')">Reply</span>
+      </div>
+    </div>
+    <button class="pd-cmt-like" onclick="likeComment(${c.id}, this)">
+      <svg class="cmt-heart-icon" viewBox="0 0 24 24" width="14" height="14"
+           stroke="currentColor" fill="none"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+      </svg>
+    </button>`;
+  return d;
+}
+
+function replyTo(username) {
+  const inp = document.getElementById('pdInput');
+  inp.value = `@${username} `;
+  inp.focus();
+  inp.style.height = 'auto';
+  inp.style.height = Math.min(inp.scrollHeight, 80) + 'px';
+  document.getElementById('pdPostBtn').disabled = false;
+}
+
+async function likeComment(id, btn) {
+  const ico = btn.querySelector('svg.cmt-heart-icon');
+  const liked = btn.classList.contains('liked');
+  btn.classList.toggle('liked', !liked);
+  if (ico) ico.setAttribute('fill', liked ? 'none' : 'currentColor');
+  try {
+    await fetch(`/posts/comments/${id}/like`, { method: 'POST' });
+  } catch {
+    btn.classList.toggle('liked', liked);
+    if (ico) ico.setAttribute('fill', liked ? 'currentColor' : 'none');
+  }
+}
+
+/* ══ OPTIONS MENU ══ */
+function toggleOptions(e) {
+  e.stopPropagation();
+  const m = document.getElementById('pdOptionsMenu');
+  const rect = e.currentTarget.getBoundingClientRect();
+  m.style.top   = (rect.bottom + 6) + 'px';
+  m.style.right = (window.innerWidth - rect.right) + 'px';
+  m.style.left  = 'auto';
+  m.classList.toggle('show');
+}
+function closeOptions() {
+  document.getElementById('pdOptionsMenu').classList.remove('show');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.pd-options-menu') && !e.target.closest('.pd-hdr-more'))
+    closeOptions();
+});
+
+async function deletePost() {
+  if (!confirm('Delete this post?')) return;
+  try {
+    const r = await fetch(`/posts/${POST_ID}`, { method: 'DELETE' });
+    if (!r.ok) throw new Error();
+    toast('Post deleted');
+    setTimeout(() => location.href = `/profile/${POST_USER}`, 800);
+  } catch { toast('Failed to delete'); }
+}
+
+function reportPost() { closeOptions(); toast('Report submitted'); }
+
+function copyLink() {
+  navigator.clipboard.writeText(location.href)
+    .then(() => toast('Link copied!'))
+    .catch(() => toast('Failed to copy'));
+  closeOptions();
+}
+
+/* ══ SHARE ══ */
+function sharePost() {
+  if (navigator.share) navigator.share({ url: location.href }).catch(() => {});
+  else copyLink();
+}
+
+/* ══ SHARE SHEET ══ */
+let _sharePostId = null;
+let _selectedUsers = new Set();
+let _allRecipients = [];
+let _recipientsLoaded = false;
+
+function openShareSheet(postId, thumbUrl) {
+  _sharePostId = postId;
+  _selectedUsers.clear();
+  document.getElementById('shareSearchInput').value = '';
+  document.getElementById('shareMessageInput').value = '';
+  document.getElementById('shareSendBar').style.display = 'none';
+  const btn = document.getElementById('shareSendBtn');
+  btn.textContent = 'Send'; btn.disabled = false; btn.style.background = 'var(--accent)';
+  const overlay = document.getElementById('sharePostOverlay');
+  const sheet = document.getElementById('sharePostSheet');
+  overlay.style.display = 'block';
+  sheet.style.display = 'flex';
+  requestAnimationFrame(() => { sheet.style.transform = 'translateY(0)'; });
+  if (_recipientsLoaded) renderShareRecipients(_allRecipients);
+  else loadShareRecipients();
+}
+
+function closeShareSheet() {
+  const sheet = document.getElementById('sharePostSheet');
+  const overlay = document.getElementById('sharePostOverlay');
+  sheet.style.transform = 'translateY(100%)';
+  setTimeout(() => { sheet.style.display = 'none'; overlay.style.display = 'none'; }, 320);
+}
+
+async function loadShareRecipients() {
+  const list = document.getElementById('shareRecipientsList');
+  list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">Loading...</div>';
+  try {
+    const res = await fetch('/posts/share-recipients');
+    if (!res.ok) throw new Error();
+    _allRecipients = await res.json();
+    _recipientsLoaded = true;
+    renderShareRecipients(_allRecipients);
+  } catch {
+    list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">Could not load people</div>';
+  }
+}
+
+function filterShareRecipients(q) {
+  const filtered = q.trim()
+    ? _allRecipients.filter(u =>
+        u.username.toLowerCase().includes(q.toLowerCase()) ||
+        (u.full_name || '').toLowerCase().includes(q.toLowerCase()))
+    : _allRecipients;
+  renderShareRecipients(filtered);
+}
+
+function renderShareRecipients(users) {
+  const list = document.getElementById('shareRecipientsList');
+  if (!users.length) {
+    list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">No people found</div>';
+    return;
+  }
+  list.innerHTML = users.map(u => {
+    const sel = _selectedUsers.has(u.id);
+    const avImg = u.avatar
+      ? `<img src="${escAttr(u.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`
+      : `<span style="font-size:14px;font-weight:700;color:#fff;">${(u.username[0]||'?').toUpperCase()}</span>`;
+    return `<div onclick="toggleShareUser('${escAttr(String(u.id))}')" id="sr-${escAttr(String(u.id))}"
+      style="display:flex;align-items:center;gap:12px;padding:10px 18px;cursor:pointer;
+             background:${sel ? 'rgba(0,149,246,0.06)' : 'transparent'};transition:background .1s;">
+      <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">${avImg}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(u.username)}</div>
+        ${u.full_name ? `<div style="font-size:12px;color:var(--muted);">${escHtml(u.full_name)}</div>` : ''}
+      </div>
+      <div style="width:24px;height:24px;border-radius:50%;flex-shrink:0;
+                  border:2px solid ${sel ? 'var(--accent)' : 'var(--border)'};
+                  background:${sel ? 'var(--accent)' : 'transparent'};
+                  display:flex;align-items:center;justify-content:center;transition:all .15s;">
+        ${sel ? '<svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:white;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleShareUser(uid) {
+  if (_selectedUsers.has(uid)) _selectedUsers.delete(uid);
+  else _selectedUsers.add(uid);
+  document.getElementById('shareSendBar').style.display = _selectedUsers.size > 0 ? 'block' : 'none';
+  filterShareRecipients(document.getElementById('shareSearchInput').value);
+}
+
+async function sendPostShare() {
+  if (!_sharePostId || _selectedUsers.size === 0) return;
+  const btn = document.getElementById('shareSendBtn');
+  btn.textContent = 'Sending...'; btn.disabled = true;
+  const res = await fetch('/posts/share-post', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      post_id: parseInt(_sharePostId),
+      recipient_ids: [..._selectedUsers]
+    })
+  });
+  if (res.ok) {
+    btn.textContent = '✓ Sent!'; btn.style.background = '#2ecc71';
+    setTimeout(() => closeShareSheet(), 1000);
+  } else {
+    btn.textContent = 'Failed — Retry'; btn.style.background = 'var(--red,#ed4956)';
+    btn.disabled = false;
+  }
+}
+
+/* helper functions (already exist kare chhe, but check karo) */
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return String(s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ══ EMOJI ══ */
+function toggleEmoji(e) {
+  e.stopPropagation();
+  document.getElementById('pdEmojiPicker').classList.toggle('show');
+}
+function insertEmoji(em) {
+  const inp = document.getElementById('pdInput');
+  inp.value += em;
+  inp.focus();
+  togglePostBtn(inp);
+  document.getElementById('pdEmojiPicker').classList.remove('show');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.pd-emoji-picker') && !e.target.closest('.pd-emoji-btn'))
+    document.getElementById('pdEmojiPicker').classList.remove('show');
+});
+
+/* ══ KEYBOARD ══ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeOptions(); history.back(); }
+  if (e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowLeft'  && slides.length) pdCarousel(-1);
+  if (e.key === 'ArrowRight' && slides.length) pdCarousel(1);
+});
+
+/* ══ HELPERS ══ */
+function x(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+let _tt = null;
+function toast(msg) {
+  const t = document.getElementById('pdToast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => t.classList.remove('show'), 2400);
+}
+</script>
+{% endblock %}

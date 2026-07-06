@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}BuddyUp | Create Profile{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h2 class="card-title text-center mb-4">Create Your Profile</h2>
+
+                    <form method="post" action="/users/create-profile" enctype="multipart/form-data">
+                        <!-- Avatar Upload -->
+                        <div class="mb-3 text-center">
+
+                            {% if profile and profile.avatar %}
+                            <img src="/static/avatars/{{ profile.avatar }}" alt="avatar" width="120" height="120"
+                                class="rounded-circle object-fit-cover">
+                            {% else %}
+                            <div class="avatar-letter">
+                                {{ profile.full_name[0] | upper if profile and profile.full_name else 'U' }}
+                            </div>
+                            {% endif %}
+
+                            <input type="file" name="avatar" id="avatar" class="form-control mt-3"
+                                onchange="previewAvatar(event)">
+                        </div>
+
+                        <!-- Full Name -->
+                        <div class="mb-3">
+                            <input type="text" name="full_name" class="form-control" placeholder="Full Name"
+                                value="{{ profile.full_name if profile else '' }}" required>
+                        </div>
+
+                        <!-- Username -->
+                        <div class="mb-3">
+                            <input type="text" name="username" class="form-control" placeholder="Username"
+                                value="{{ profile.username if profile else '' }}" required>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <input type="email" name="email" class="form-control" placeholder="Email"
+                                value="{{ profile.email if profile else '' }}" required>
+                        </div>
+
+                        <!-- Bio -->
+                        <div class="mb-3">
+                            <textarea name="bio" class="form-control" rows="3"
+                                placeholder="Bio">{{ profile.bio if profile else '' }}</textarea>
+                        </div>
+
+                        <!-- Website -->
+                        <div class="mb-3">
+                            <input type="url" name="website" class="form-control" placeholder="Website"
+                                value="{{ profile.website | default('') }}">
+                        </div>
+
+                        <!-- Interests -->
+                        <div class="mb-3">
+                            <input type="text" name="interests" class="form-control" placeholder="Interests / Tags"
+                                value="{{ profile.interests if profile else '' }}">
+                        </div>
+
+                        <!-- Date of Birth -->
+                        <div class="mb-3">
+                            <input type="date" name="date_of_birth" class="form-control"
+                                value="{{ profile.date_of_birth.strftime('%Y-%m-%d') if profile and profile.date_of_birth else '' }}">
+                        </div>
+
+                        <!-- Gender -->
+                        <div class="mb-3">
+                            <label>Gender:</label><br>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="gender" value="M" {% if profile and
+                                    profile.gender=='M' %}checked{% endif %}>
+                                <label class="form-check-label">Male</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="gender" value="F" {% if profile and
+                                    profile.gender=='F' %}checked{% endif %}>
+                                <label class="form-check-label">Female</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="gender" value="O" {% if profile and
+                                    profile.gender=='O' %}checked{% endif %}>
+                                <label class="form-check-label">Other</label>
+                            </div>
+                        </div>
+
+                        <!-- Social Links -->
+                        <div class="mb-3">
+                            <label>Social Links:</label>
+                            <input type="url" name="social_facebook" placeholder="Facebook URL"
+                                class="form-control mb-1" value="{{ profile.social_facebook | default('') }}">
+                            <input type="url" name="social_instagram" placeholder="Instagram URL"
+                                class="form-control mb-1" value="{{ profile.social_instagram | default('') }}">
+                            <input type="url" name="social_twitter" placeholder="Twitter URL" class="form-control mb-1"
+                                value="{{ profile.social_twitter | default('') }}">
+                            <input type="url" name="social_linkedin" placeholder="LinkedIn URL"
+                                class="form-control mb-1" value="{{ profile.social_linkedin | default('') }}">
+                        </div>
+
+                        <!-- Privacy Checkbox -->
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" name="is_private" class="form-check-input" {% if profile and
+                                profile.is_private %}checked{% endif %}>
+                            <label class="form-check-label">Make my profile private</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill">Save Profile</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function previewAvatar(event) {
+        const reader = new FileReader();
+        reader.onload = function () {
+            document.getElementById('avatarPreview').src = reader.result;
+        }
+        reader.readAsDataURL(event.target.files[0]);
+    }
+</script>
+{% endblock %}

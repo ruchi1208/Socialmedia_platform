@@ -1,0 +1,2128 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ig-feed {
+    max-width: 470px;
+    margin: 0 auto;
+  }
+
+  /* Stories Bar */
+  .stories-bar {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    background: var(--white);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .stories-bar::-webkit-scrollbar { display: none; }
+  .d-contents { display: contents; }
+
+  .story-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform .15s;
+  }
+  .story-item:hover { transform: scale(1.05); }
+
+  .story-avatar-wrap {
+    position: relative;
+    width: 66px; height: 66px;
+    border-radius: 50%;
+    padding: 2.5px;
+    background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+  }
+  .story-avatar-wrap.viewed { background: var(--border); }
+  .story-avatar-wrap.your-story { background: var(--bg); border: 2px dashed #c0c0cc; }
+
+  .story-avatar {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--white);
+    display: block;
+  }
+  .story-avatar-fallback {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700;
+    border: 3px solid var(--white);
+  }
+  .story-add-btn {
+    position: absolute; bottom: 1px; right: 1px;
+    width: 22px; height: 22px;
+    background: var(--accent); color: #fff;
+    border-radius: 50%; border: 2.5px solid var(--white);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700;
+  }
+  .story-username {
+    font-size: 11px; font-weight: 500; color: var(--text);
+    max-width: 66px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; text-align: center;
+  }
+
+  /* Post Card */
+  .post-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .post-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+  }
+
+  .post-author {
+    display: flex; align-items: center;
+    gap: 10px; text-decoration: none;
+    color: var(--text); cursor: pointer; overflow: hidden;
+  }
+
+  .post-av {
+    width: 32px !important; height: 32px !important;
+    min-width: 32px !important; min-height: 32px !important;
+    border-radius: 50% !important; object-fit: cover !important;
+    flex-shrink: 0 !important; display: block !important;
+  }
+  .post-av-fallback {
+    width: 32px !important; height: 32px !important;
+    min-width: 32px !important; min-height: 32px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff; font-size: 13px; font-weight: 700;
+    display: flex !important; align-items: center; justify-content: center;
+    flex-shrink: 0 !important;
+  }
+  .post-author-info strong { display: block; font-size: 14px; font-weight: 600; }
+  .post-author-info small { font-size: 12px; color: var(--muted); }
+
+  .post-opts-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 6px; color: var(--text); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .12s;
+  }
+  .post-opts-btn:hover { background: var(--bg); }
+  .post-opts-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Multi-image carousel */
+  .post-carousel { position: relative; overflow: hidden; }
+  .post-carousel-track { display: flex; transition: transform .3s ease; }
+  .post-carousel-slide { min-width: 100%; }
+  .post-carousel-slide img {
+    width: 100%; aspect-ratio: 1/1;
+    object-fit: cover; display: block; cursor: pointer;
+  }
+  .carousel-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: rgba(255,255,255,.85); border: none;
+    border-radius: 50%; width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 12px; transition: background .15s;
+    box-shadow: 0 1px 6px rgba(0,0,0,.2);
+  }
+  .carousel-nav:hover { background: #fff; }
+  .carousel-prev { left: 8px; }
+  .carousel-next { right: 8px; }
+  .carousel-dots {
+    display: flex; justify-content: center; gap: 4px;
+    padding: 6px 0;
+  }
+  .carousel-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--border); transition: background .2s;
+  }
+  .carousel-dot.active { background: var(--accent); }
+  .carousel-counter {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,.6); color: #fff;
+    border-radius: 12px; padding: 3px 8px;
+    font-size: 11px; font-weight: 600;
+  }
+
+  .post-image {
+    width: 100%; max-height: 585px; min-height: 200px;
+    object-fit: cover; display: block; cursor: pointer; aspect-ratio: 1/1;
+  }
+
+  /* Post Actions */
+  .post-actions {
+    display: flex; align-items: center;
+    padding: 8px 10px 4px; gap: 4px;
+  }
+  .pa-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 6px; display: flex; align-items: center; justify-content: center;
+    color: var(--text); border-radius: 50%;
+    transition: background .12s, transform .1s;
+  }
+  .pa-btn:hover { background: var(--bg); }
+  .pa-btn:active { transform: scale(.85); }
+  .pa-btn svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: all .2s; }
+  .pa-btn.liked svg { stroke: var(--red); fill: var(--red); }
+  .pa-btn.saved svg { fill: var(--text); }
+  .pa-count { font-size: 13px; font-weight: 500; color: var(--text); margin-right: 4px; }
+  .pa-spacer { margin-left: auto; }
+
+  .post-likes { padding: 0 14px 4px; font-size: 14px; font-weight: 600; }
+  .post-caption { padding: 0 14px 4px; font-size: 14px; line-height: 1.5; }
+  .post-caption a { font-weight: 700; color: var(--text); text-decoration: none; }
+  .post-caption a:hover { text-decoration: underline; }
+
+  /* Caption expand */
+  .caption-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .caption-text.expanded { display: block; }
+  .caption-more { color: var(--muted); cursor: pointer; font-size: 13px; background: none; border: none; padding: 0; font-family: inherit; }
+  .caption-more:hover { color: var(--text); }
+
+  .post-view-comments { padding: 0 14px 4px; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .post-view-comments:hover { color: var(--text); }
+  .post-time { padding: 4px 14px 12px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+  .post-comment-preview { padding: 0 14px 4px; font-size: 14px; }
+  .post-comment-preview strong { font-weight: 600; margin-right: 4px; }
+
+  .post-comment-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px 12px; border-top: 1px solid var(--border);
+  }
+  .pcb-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #f09433, #dc2743, #bc1888);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+    flex-shrink: 0; overflow: hidden;
+  }
+  .pcb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .pcb-input {
+    flex: 1; border: none; outline: none; background: none;
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    color: var(--text); resize: none; padding: 0; cursor: pointer;
+  }
+  .pcb-input::placeholder { color: var(--muted); }
+  .pcb-emoji-btn { background: none; border: none; cursor: pointer; font-size: 18px; padding: 2px 4px; color: var(--muted); transition: color .12s; }
+  .pcb-emoji-btn:hover { color: var(--text); }
+
+  /* REEL CARD */
+  .reel-card .post-header { border-bottom: none; }
+  .reel-video-wrap {
+    position: relative; width: 100%;
+    aspect-ratio: 9/16; max-height: 520px;
+    background: #000; overflow: hidden; cursor: pointer;
+  }
+  .reel-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; transition: opacity .3s; }
+  .reel-thumb.hidden { opacity: 0; }
+  .reel-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
+
+  .reel-play-overlay { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; }
+  .reel-play-icon {
+    width: 64px; height: 64px;
+    background: rgba(0,0,0,.45); backdrop-filter: blur(6px);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    opacity: 0; transform: scale(.8); transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  .reel-play-icon.show { opacity: 1; transform: scale(1); }
+
+  .reel-mute-btn {
+    position: absolute; bottom: 14px; right: 14px; z-index: 20;
+    background: rgba(0,0,0,.5); border: none; border-radius: 50%;
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(4px); transition: background .15s;
+  }
+  .reel-mute-btn:hover { background: rgba(0,0,0,.7); }
+
+  .reel-views-badge {
+    position: absolute; top: 12px; left: 12px; z-index: 20;
+    background: rgba(0,0,0,.45); backdrop-filter: blur(4px);
+    border-radius: 20px; padding: 4px 10px;
+    font-size: 12px; font-weight: 600; color: #fff;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .reel-gradient { position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: linear-gradient(transparent, rgba(0,0,0,.4)); z-index: 5; pointer-events: none; }
+  .reel-like-btn.liked svg { stroke: var(--red); fill: var(--red); }
+
+  /* Progress bar for video */
+  .reel-progress {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 15;
+    height: 3px; background: rgba(255,255,255,.3);
+  }
+  .reel-progress-fill { height: 100%; background: #fff; width: 0%; transition: width .1s linear; }
+
+  /* Comment Modal */
+  .cm-overlay {
+    position: fixed; inset: 0; z-index: 1500;
+    background: rgba(0,0,0,.5); display: none;
+    align-items: flex-end; justify-content: center;
+  }
+  .cm-overlay.show { display: flex; }
+  @media(min-width:768px) { .cm-overlay { align-items: center; } }
+
+  .cm-drawer {
+    background: var(--white); border-radius: 16px 16px 0 0;
+    width: 100%; max-width: 600px; height: 85vh; max-height: 85vh;
+    display: flex; flex-direction: column;
+    transform: translateY(100%); transition: transform .3s cubic-bezier(.32,0,.22,1); overflow: hidden;
+  }
+  .cm-overlay.show .cm-drawer { transform: translateY(0); }
+  @media(min-width:768px) {
+    .cm-drawer { border-radius: 16px; height: 80vh; max-height: 700px; transform: scale(.95); opacity: 0; transition: transform .25s cubic-bezier(.32,0,.22,1), opacity .25s; }
+    .cm-overlay.show .cm-drawer { transform: scale(1); opacity: 1; }
+  }
+
+  .cm-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 10px auto 0; flex-shrink: 0; }
+  .cm-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .cm-title { font-size: 16px; font-weight: 700; }
+  .cm-close { background: none; border: none; cursor: pointer; padding: 4px; color: var(--text); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; transition: background .12s; }
+  .cm-close:hover { background: var(--bg); }
+  .cm-close svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+
+  .cm-post-preview { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .cm-post-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .cm-post-av-fallback { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .cm-post-caption { font-size: 14px; line-height: 1.4; flex: 1; min-width: 0; }
+  .cm-post-caption strong { font-weight: 700; margin-right: 4px; }
+  .cm-post-thumb { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+
+  .cm-list { flex: 1; overflow-y: auto; padding: 8px 0; scroll-behavior: smooth; }
+  .cm-list::-webkit-scrollbar { width: 4px; }
+  .cm-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Load more comments */
+  .cm-load-more {
+    text-align: center; padding: 12px;
+    font-size: 13px; color: var(--accent);
+    cursor: pointer; font-weight: 600;
+    background: none; border: none; width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity .15s;
+  }
+  .cm-load-more:hover { opacity: .7; }
+  .cm-load-more:disabled { opacity: .4; cursor: not-allowed; }
+
+  .cm-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--muted); gap: 8px; padding: 40px; }
+  .cm-empty svg { width: 48px; height: 48px; stroke: var(--muted); fill: none; stroke-width: 1.5; opacity: .5; }
+  .cm-empty p { font-size: 14px; text-align: center; }
+
+  .cm-row { display: flex; gap: 10px; padding: 8px 18px; animation: cmRowIn .2s ease; position: relative; }
+  @keyframes cmRowIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: translateY(0) } }
+
+  .cm-av { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #f09433, #dc2743, #bc1888); }
+  .cm-av img { width: 100%; height: 100%; object-fit: cover; }
+  .cm-body { flex: 1; min-width: 0; }
+  .cm-meta { display: flex; align-items: baseline; gap: 6px; margin-bottom: 2px; flex-wrap: wrap; }
+  .cm-username { font-size: 13px; font-weight: 700; color: var(--text); text-decoration: none; cursor: pointer; background: none; border: none; padding: 0; font-family: 'DM Sans', sans-serif; }
+  .cm-username:hover { text-decoration: underline; }
+  .cm-text { font-size: 14px; color: var(--text); line-height: 1.5; word-break: break-word; }
+  .cm-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .cm-actions { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+  .cm-action-btn { font-size: 12px; color: var(--muted); background: none; border: none; cursor: pointer; padding: 0; font-family: 'DM Sans', sans-serif; font-weight: 600; transition: color .12s; }
+  .cm-action-btn:hover { color: var(--text); }
+  .cm-like-btn { display: flex; align-items: center; gap: 3px; background: none; border: none; cursor: pointer; padding: 0; margin-left: auto; flex-shrink: 0; color: var(--muted); transition: color .12s, transform .1s; }
+  .cm-like-btn:active { transform: scale(.8); }
+  .cm-like-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .cm-like-btn.liked svg { stroke: var(--red); fill: var(--red); }
+  .cm-like-btn span { font-size: 11px; font-weight: 600; }
+
+  .cm-replies { margin-left: 44px; border-left: 2px solid var(--border); padding-left: 12px; }
+  .cm-replies .cm-row { padding-left: 0; padding-right: 0; }
+  .cm-show-replies { margin-left: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 0 8px; }
+  .cm-show-replies::before { content: ''; width: 24px; height: 1px; background: var(--muted); flex-shrink: 0; }
+  .cm-show-replies button { font-size: 12px; font-weight: 700; color: var(--muted); background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color .12s; }
+  .cm-show-replies button:hover { color: var(--text); }
+
+  .cm-dot-menu { position: absolute; right: 18px; top: 8px; background: none; border: none; cursor: pointer; color: var(--muted); padding: 4px; border-radius: 50%; opacity: 0; transition: opacity .12s, background .12s; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+  .cm-row:hover .cm-dot-menu { opacity: 1; }
+  .cm-dot-menu:hover { background: var(--bg); color: var(--text); }
+  .cm-dot-menu svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+
+  .cm-dropdown { position: absolute; right: 18px; top: 36px; background: var(--white); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,.12); z-index: 100; min-width: 140px; overflow: hidden; display: none; }
+  .cm-dropdown.show { display: block; animation: dropIn .15s ease; }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: translateY(0) } }
+
+  .cm-dd-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 14px; cursor: pointer; color: var(--text); transition: background .1s; background: none; border: none; width: 100%; font-family: 'DM Sans', sans-serif; text-align: left; }
+  .cm-dd-item:hover { background: var(--bg); }
+  .cm-dd-item.danger { color: var(--red); }
+  .cm-dd-item svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; flex-shrink: 0; }
+
+  .cm-edit-wrap { display: none; margin-top: 4px; }
+  .cm-edit-wrap.show { display: flex; gap: 8px; align-items: center; }
+  .cm-edit-input { flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); outline: none; background: var(--bg); }
+  .cm-edit-input:focus { border-color: var(--accent); }
+  .cm-edit-save { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 6px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .cm-edit-cancel { background: none; border: none; color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; }
+
+  .cm-reply-bar { display: none; align-items: center; justify-content: space-between; padding: 6px 18px; background: #f7f7f7; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
+  .cm-reply-bar.show { display: flex; }
+  .cm-reply-cancel { background: none; border: none; cursor: pointer; color: var(--text); font-size: 16px; padding: 0 4px; }
+
+  .cm-footer { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .cm-emoji-quick { display: flex; gap: 6px; padding: 0 4px 4px; }
+  .cm-emoji-quick span { font-size: 22px; cursor: pointer; transition: transform .12s; display: inline-block; }
+  .cm-emoji-quick span:hover { transform: scale(1.3); }
+  .cm-input-row { display: flex; align-items: center; gap: 10px; }
+  .cm-user-av { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #f09433, #dc2743, #bc1888); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; overflow: hidden; }
+  .cm-user-av img { width: 100%; height: 100%; object-fit: cover; }
+  .cm-textarea { flex: 1; border: none; outline: none; background: none; resize: none; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); padding: 0; max-height: 80px; overflow-y: auto; line-height: 1.4; }
+  .cm-textarea::placeholder { color: var(--muted); }
+  .cm-emoji-toggle { background: none; border: none; cursor: pointer; font-size: 20px; padding: 2px; transition: transform .12s; }
+  .cm-emoji-toggle:hover { transform: scale(1.2); }
+  .cm-send-btn { background: none; border: none; cursor: pointer; color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, color .12s; }
+  .cm-send-btn.active { opacity: 1; pointer-events: all; }
+  .cm-send-btn:hover { color: var(--accent-dk); }
+
+  .cm-emoji-picker { display: none; padding: 8px; border-top: 1px solid var(--border); }
+  .cm-emoji-picker.show { display: block; }
+  .cm-ep-grid { display: flex; flex-wrap: wrap; gap: 2px; max-height: 160px; overflow-y: auto; }
+  .cm-ep-grid span { font-size: 22px; cursor: pointer; padding: 4px; border-radius: 6px; transition: background .1s; user-select: none; }
+  .cm-ep-grid span:hover { background: var(--bg); }
+
+  .cm-loading { display: flex; align-items: center; justify-content: center; padding: 32px; }
+  .cm-spinner { width: 24px; height: 24px; border: 2.5px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast notification */
+  .toast-container { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 9000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+  .toast {
+    background: rgba(0,0,0,.85); color: #fff; padding: 10px 20px;
+    border-radius: 20px; font-size: 13px; font-weight: 500;
+    animation: toastIn .25s ease, toastOut .25s ease 2.5s forwards;
+    pointer-events: none; backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: translateY(0) } }
+  @keyframes toastOut { from { opacity: 1 } to { opacity: 0 } }
+
+  .heart-float { position: fixed; pointer-events: none; z-index: 9999; font-size: 32px; animation: heartBurst .7s ease-out forwards; }
+  @keyframes heartBurst { 0% { transform: scale(0) rotate(-20deg); opacity: 1 } 50% { transform: scale(1.4) rotate(10deg); opacity: 1 } 100% { transform: scale(1); opacity: 0 } }
+
+  /* Story viewer */
+  .story-viewer-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 2000; align-items: center; justify-content: center; }
+  .story-viewer-overlay.show { display: flex; }
+  .story-viewer-inner { position: relative; width: 100%; max-width: 420px; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .story-progress-bars { display: flex; gap: 4px; padding: 14px 12px 6px; position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+  .spb { flex: 1; height: 2.5px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
+  .spb-fill { height: 100%; background: #fff; border-radius: 2px; width: 0%; transition: width linear; }
+  .spb.done .spb-fill { width: 100%; transition: none; }
+
+  .story-viewer-header { position: absolute; top: 28px; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; z-index: 10; }
+  .story-viewer-user { display: flex; align-items: center; gap: 10px; }
+  .sv-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.6); }
+  .sv-username { color: #fff; font-weight: 700; font-size: 14px; }
+  .sv-time { color: rgba(255,255,255,.65); font-size: 11px; }
+  .sv-actions { display: flex; gap: 4px; }
+  .sv-icon-btn { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+  .sv-icon-btn:hover { background: rgba(255,255,255,.18); }
+  .story-media-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .story-media { max-width: 100%; max-height: 100dvh; object-fit: contain; }
+  .sv-tap-left, .sv-tap-right { position: absolute; top: 0; bottom: 0; width: 35%; z-index: 5; cursor: pointer; }
+  .sv-tap-left { left: 0; }
+  .sv-tap-right { right: 0; }
+  .sv-caption { position: absolute; bottom: 160px; left: 0; right: 0; text-align: center; color: #fff; font-size: 15px; padding: 0 24px; text-shadow: 0 1px 6px rgba(0,0,0,.7); z-index: 10; pointer-events: none; }
+
+  .sv-music-strip { position: absolute; bottom: 170px; left: 12px; right: 12px; display: none; align-items: center; gap: 8px; z-index: 20; background: rgba(0,0,0,.52); backdrop-filter: blur(14px); border-radius: 50px; padding: 7px 14px; }
+  .sv-music-strip.show { display: flex; }
+  .sv-music-note { font-size: 15px; animation: svMspin 2s linear infinite; flex-shrink: 0; }
+  @keyframes svMspin { to { transform: rotate(360deg); } }
+  .sv-music-info { flex: 1; min-width: 0; }
+  .sv-music-title { font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sv-music-artist { font-size: 10px; color: rgba(255,255,255,.65); }
+  .sv-music-tap-btn { background: rgba(255,255,255,.2); border: none; color: #fff; width: 26px; height: 26px; border-radius: 50%; font-size: 11px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+
+  .story-viewer-footer { position: absolute; bottom: 0; left: 0; right: 0; padding: 12px 14px 32px; background: linear-gradient(transparent, rgba(0,0,0,.55)); z-index: 10; display: flex; flex-direction: column; gap: 10px; }
+  .sv-reply-wrap { display: flex; gap: 8px; align-items: center; }
+  .sv-reply-input { flex: 1; background: rgba(255,255,255,.14); border: 1.5px solid rgba(255,255,255,.38); border-radius: 24px; padding: 10px 18px; color: #fff; font-size: 14px; outline: none; }
+  .sv-reply-input::placeholder { color: rgba(255,255,255,.65); }
+  .sv-reply-send { width: 42px; height: 42px; background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.38); border-radius: 50%; color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .sv-own-footer { display: flex; align-items: center; }
+  .sv-viewers-pill { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.14); border: 1.5px solid rgba(255,255,255,.3); border-radius: 24px; padding: 10px 18px; color: #fff; font-size: 14px; cursor: pointer; flex: 1; -webkit-tap-highlight-color: transparent; }
+  .sv-footer-actions { display: flex; align-items: center; justify-content: space-between; }
+  .sv-emoji-row { display: flex; gap: 10px; }
+  .sv-emoji-row span { font-size: 24px; cursor: pointer; transition: transform .15s; display: inline-block; line-height: 1; }
+  .sv-emoji-row span:hover { transform: scale(1.35) translateY(-4px); }
+  .sv-extra-btns { display: flex; gap: 4px; }
+
+  .sv-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.5); z-index: 50; display: none; -webkit-tap-highlight-color: transparent; }
+  .sv-backdrop.show { display: block; }
+  .sv-sheet { position: absolute; bottom: 0; left: 0; right: 0; background: #1a1a2e; border-radius: 18px 18px 0 0; border-top: 1px solid rgba(255,255,255,.07); z-index: 100; transform: translateY(100%); transition: transform .28s cubic-bezier(.32,0,.22,1); }
+  .sv-sheet.open { transform: translateY(0); }
+  .sv-sheet-handle { width: 34px; height: 3px; background: rgba(255,255,255,.2); border-radius: 2px; margin: 12px auto 4px; }
+  .sv-sheet-divider { height: 1px; background: rgba(255,255,255,.07); margin: 2px 0; }
+  .sv-menu-item { display: flex; align-items: center; gap: 14px; padding: 14px 20px; cursor: pointer; font-size: 15px; color: #fff; transition: background .12s; -webkit-tap-highlight-color: transparent; }
+  .sv-menu-item:active { background: rgba(255,255,255,.08); }
+  .sv-menu-icon { font-size: 20px; width: 26px; text-align: center; flex-shrink: 0; }
+  .sv-danger { color: #ff3b5c; }
+
+  .sv-share-panel { overflow: hidden; max-height: 0; transition: max-height .25s ease; }
+  .sv-share-panel.open { max-height: 200px; }
+  .sv-share-copybar { display: flex; align-items: center; gap: 8px; margin: 4px 20px 10px; background: rgba(255,255,255,.07); border-radius: 10px; padding: 9px 12px; }
+  .sv-share-url { flex: 1; font-size: 11px; color: rgba(255,255,255,.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sv-share-copybtn { background: #7b5cf0; border: none; color: #fff; border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+  .sv-share-apps { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 20px 12px; }
+  .sv-share-app { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; min-width: 52px; -webkit-tap-highlight-color: transparent; }
+  .sv-app-icon { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .sv-share-app span { font-size: 10px; color: rgba(255,255,255,.5); }
+
+  .sv-viewers-sheet { max-height: 68vh; display: flex; flex-direction: column; }
+  .sv-viewers-header { display: flex; align-items: center; padding: 14px 20px 12px; border-bottom: 1px solid rgba(255,255,255,.07); flex-shrink: 0; }
+  .sv-viewers-header h3 { flex: 1; font-size: 15px; font-weight: 700; color: #fff; }
+  .sv-viewers-close { background: none; border: none; color: rgba(255,255,255,.5); font-size: 18px; cursor: pointer; }
+  .sv-viewers-list { overflow-y: auto; flex: 1; }
+  .sv-viewer-row { display: flex; align-items: center; gap: 12px; padding: 11px 20px; border-bottom: 1px solid rgba(255,255,255,.04); color: #fff; }
+  .sv-viewer-av { width: 40px; height: 40px; border-radius: 50%; background: #7b5cf0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0; overflow: hidden; }
+  .sv-viewer-av img { width: 100%; height: 100%; object-fit: cover; }
+  .sv-viewer-info { flex: 1; min-width: 0; }
+  .sv-viewer-info b { display: block; font-size: 13px; }
+  .sv-viewer-info small { font-size: 11px; color: rgba(255,255,255,.5); }
+
+  .sv-paused-indicator { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 15; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  .sv-paused-indicator.show { opacity: 1; }
+  .sv-paused-indicator div { width: 56px; height: 56px; background: rgba(0,0,0,.5); backdrop-filter: blur(6px); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+
+  /* Post Options */
+  .post-opt-item { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; font-size: 15px; color: var(--text); background: none; border: none; width: 100%; font-family: 'DM Sans', sans-serif; border-bottom: 1px solid var(--border); transition: background .1s; }
+  .post-opt-item:hover { background: var(--bg); }
+  .post-opt-item:last-child { border-bottom: none; }
+  .post-opt-item.danger { color: var(--red); }
+  .post-opt-item svg { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Skeleton */
+  .skel { background: linear-gradient(90deg, var(--border) 25%, #e8e8e8 50%, var(--border) 75%); background-size: 200% 100%; animation: skelShimmer 1.2s infinite; border-radius: 4px; }
+  @keyframes skelShimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  @keyframes cmFadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes floatUp { from { opacity: 1; transform: translate(-50%, 0) } to { opacity: 0; transform: translate(-50%, -90px) } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ig-feed">
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- STORIES BAR -->
+  <div class="stories-bar" id="storiesBar">
+    <div class="story-item" onclick="window.location.href='/stories/create'">
+      <div class="story-avatar-wrap your-story">
+        {% if user.profile and user.profile.avatar %}
+        <img src="{{ user.profile.avatar }}" class="story-avatar" alt="">
+        {% else %}
+        <div class="story-avatar-fallback">{{ user.username[0]|upper }}</div>
+        {% endif %}
+        <span class="story-add-btn">+</span>
+      </div>
+      <span class="story-username">Your story</span>
+    </div>
+    <div id="storyItemsContainer" class="d-contents"></div>
+  </div>
+
+  <!-- STORY VIEWER -->
+  <div class="story-viewer-overlay" id="storyViewer">
+    <div class="story-viewer-inner">
+      <div class="story-progress-bars" id="storyProgressBars"></div>
+      <div class="story-viewer-header">
+        <div class="story-viewer-user">
+          <img src="" id="svAvatar" class="sv-avatar">
+          <div>
+            <div class="sv-username" id="svUsername"></div>
+            <div class="sv-time" id="svTime"></div>
+          </div>
+        </div>
+        <div class="sv-actions">
+          <button class="sv-icon-btn" onclick="toggleStoryMute()" id="svMuteBtn" style="display:none">
+            <i class="bi bi-volume-up-fill" id="svMuteIcon"></i>
+          </button>
+          <button class="sv-icon-btn" id="svOptionsBtn" style="display:none"><i class="bi bi-three-dots-vertical"></i></button>
+          <button class="sv-icon-btn" onclick="closeStoryViewer()"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+      <div class="story-media-wrap">
+        <img id="svImg" src="" class="story-media" style="display:none">
+        <video id="svVid" class="story-media" autoplay playsinline style="display:none"></video>
+        <div class="sv-tap-left" onclick="_svTapLeft()"></div>
+        <div class="sv-tap-right" onclick="_svTapRight()"></div>
+      </div>
+      <div class="sv-music-strip" id="svMusicStrip">
+        <span class="sv-music-note">🎵</span>
+        <div class="sv-music-info">
+          <div class="sv-music-title" id="svMusicTitle"></div>
+          <div class="sv-music-artist" id="svMusicArtist"></div>
+        </div>
+      </div>
+      <div class="sv-caption" id="svCaption"></div>
+      <div class="story-viewer-footer">
+        <div class="sv-reply-wrap" id="svReplyWrap">
+          <input type="text" id="svReplyInput" class="sv-reply-input" placeholder="Reply to story…" onfocus="pauseStory()" onblur="resumeStory()">
+          <button class="sv-reply-send" onclick="sendStoryReply()"><i class="bi bi-send-fill"></i></button>
+        </div>
+        <div class="sv-own-footer" id="svOwnFooter" style="display:none">
+          <div class="sv-viewers-pill" id="svViewersPill"><i class="bi bi-eye"></i><span id="svViewersCount">0</span> viewers</div>
+        </div>
+        <div class="sv-footer-actions">
+          <div class="sv-emoji-row">
+            {% for emoji in ["❤️","😂","😮","😢","🔥","👏"] %}
+            <span onclick="reactToStory('{{ emoji }}')">{{ emoji }}</span>
+            {% endfor %}
+          </div>
+          <div class="sv-extra-btns"><button class="sv-icon-btn sv-menu-trigger"><i class="bi bi-three-dots"></i></button></div>
+        </div>
+      </div>
+      <div class="sv-paused-indicator" id="svPausedIndicator"><div>⏸</div></div>
+      <div class="sv-backdrop" id="svBackdrop"></div>
+      <div class="sv-sheet" id="svMenuSheet">
+        <div class="sv-sheet-handle"></div>
+        <div class="sv-menu-item" id="svMenuShare"><span class="sv-menu-icon">↗️</span> Share Story</div>
+        <div class="sv-share-panel" id="svSharePanel">
+          <div class="sv-share-copybar">
+            <div class="sv-share-url" id="svShareUrl"></div>
+            <button class="sv-share-copybtn" id="svShareCopyBtn">Copy</button>
+          </div>
+          <div class="sv-share-apps">
+            <div class="sv-share-app" data-url="https://wa.me/?text="><div class="sv-app-icon">💬</div><span>WhatsApp</span></div>
+            <div class="sv-share-app" data-url="https://t.me/share/url?url="><div class="sv-app-icon">✈️</div><span>Telegram</span></div>
+            <div class="sv-share-app" data-url="https://twitter.com/intent/tweet?url="><div class="sv-app-icon">🐦</div><span>Twitter</span></div>
+            <div class="sv-share-app" data-url="https://www.facebook.com/sharer/sharer.php?u="><div class="sv-app-icon">📘</div><span>Facebook</span></div>
+          </div>
+        </div>
+        <div class="sv-sheet-divider"></div>
+        <div class="sv-menu-item" id="svMenuViewers" style="display:none"><span class="sv-menu-icon">👁</span> See Viewers</div>
+        <div class="sv-menu-item" id="svMenuArchive" style="display:none"><span class="sv-menu-icon">📦</span> Archive</div>
+        <div class="sv-menu-item" id="svMenuDelete" style="display:none"><span class="sv-menu-icon">🗑️</span> Delete Story</div>
+        <div class="sv-menu-item" id="svMenuHighlight" style="display:none"><span class="sv-menu-icon">⭐</span> Add to Highlights</div>
+        <div class="sv-menu-item sv-danger" id="svMenuReport"><span class="sv-menu-icon">🚩</span> Report</div>
+        <div class="sv-sheet-divider"></div>
+        <div class="sv-menu-item" id="svMenuCancel"><span class="sv-menu-icon">✕</span> Cancel</div>
+      </div>
+      <div class="sv-sheet sv-viewers-sheet" id="svViewersSheet">
+        <div class="sv-sheet-handle"></div>
+        <div class="sv-viewers-header">
+          <h3 id="svViewerSheetCount">Seen by 0</h3>
+          <button class="sv-viewers-close" id="svViewersClose">✕</button>
+        </div>
+        <div class="sv-viewers-list" id="svViewersList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MIXED FEED -->
+  {% for item in feed_items %}
+
+  {% if item.type == "post" %}
+  {% set post = item.data %}
+  <div class="post-card" id="post-{{ post.id }}">
+    <div class="post-header">
+      <div class="post-author" onclick="window.location.href='/profile/{{ post.author.username }}'" style="cursor:pointer;">
+        {% if post.author.profile and post.author.profile.avatar %}
+        <img src="{{ post.author.profile.avatar }}" class="post-av" alt="">
+        {% else %}
+        <div class="post-av-fallback">{{ post.author.username[0]|upper }}</div>
+        {% endif %}
+        <div class="post-author-info">
+          <strong>{{ post.author.username }}</strong>
+          {% if post.location %}<small>{{ post.location }}</small>{% endif %}
+        </div>
+      </div>
+      {% if post.author.id == user.id %}
+      <button class="post-opts-btn" onclick="openOptions({{ post.id }})">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+      </button>
+      {% endif %}
+    </div>
+
+    {% if post.images is defined and post.images|length > 1 %}
+  <div class="post-carousel" id="carousel-{{ post.id }}" ondblclick="doubleTapLike({{ post.id }}, event)">
+    <div class="post-carousel-track" id="ctrack-{{ post.id }}">
+      {% for img in post.images %}
+      <div class="post-carousel-slide">
+        <img src="{{ img.image_url }}" alt="{{ img.alt_text or '' }}" loading="lazy">
+      </div>
+      {% endfor %}
+    </div>
+    <button class="carousel-nav carousel-prev" onclick="carouselPrev('{{ post.id }}')">‹</button>
+    <button class="carousel-nav carousel-next" onclick="carouselNext('{{ post.id }}')">›</button>
+    <div class="carousel-counter" id="cc-counter-{{ post.id }}">1 / {{ post.images|length }}</div>
+    <div class="carousel-dots" id="cdots-{{ post.id }}">
+      {% for img in post.images %}  
+      <div class="carousel-dot {% if loop.first %}active{% endif %}" data-idx="{{ loop.index0 }}"></div>
+      {% endfor %}
+    </div>
+  </div>
+{% elif post.image %}
+  <div style="position:relative;overflow:hidden;" ondblclick="doubleTapLike({{ post.id }}, event)">
+    <img src="{{ post.image }}" class="post-image" alt="{{ post.alt_text or '' }}" loading="lazy">
+  </div>
+{% endif %}
+
+    <div class="post-actions">
+      <button class="pa-btn like-btn {% if user in post.likes %}liked{% endif %}" data-id="{{ post.id }}">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+      </button>
+      <span class="pa-count like-count" id="lc-{{ post.id }}">{{ post.likes|length }}</span>
+      <button class="pa-btn" onclick="openComments({{ post.id }})">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      </button>
+      <span class="pa-count" id="cc-{{ post.id }}">{{ post.comments|length }}</span>
+      <button class="pa-btn" onclick="openShareSheet('{{ post.id }}', '{{ post.image or '' }}')">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+      <button class="pa-btn save-btn pa-spacer {% if post.id in saved_ids %}saved{% endif %}" data-id="{{ post.id }}">
+        <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+      </button>
+    </div>
+
+    {% if not post.hide_like_count %}
+    <div class="post-likes" id="pl-{{ post.id }}">{{ post.likes|length }} like{{ 's' if post.likes|length != 1 else '' }}</div>
+    {% endif %}
+
+    {% if post.content %}
+    <div class="post-caption">
+      <a href="/profile/{{ post.author.username }}">{{ post.author.username }}</a>
+      <span class="caption-text" id="cap-{{ post.id }}">{{ post.content }}</span>
+      {% if post.content|length > 125 %}
+      <button class="caption-more" onclick="toggleCaption('{{ post.id }}')">more</button>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if post.comments %}
+    {% if post.comments|length > 2 %}
+    <div class="post-view-comments" onclick="openComments({{ post.id }})">View all {{ post.comments|length }} comments</div>
+    {% endif %}
+    {% for comment in post.comments[-2:] %}
+    <div class="post-comment-preview"><strong>{{ comment.user.username }}</strong> {{ comment.content }}</div>
+    {% endfor %}
+    {% endif %}
+    
+    <div class="post-time">{{ timesince(post.created_at) }} ago</div>
+    <div class="post-comment-bar">
+      <div class="pcb-avatar">
+        {% if user.profile and user.profile.avatar %}<img src="{{ user.profile.avatar }}" alt="">
+        {% else %}{{ user.username[0]|upper }}{% endif %}
+      </div>
+      <input class="pcb-input" placeholder="Add a comment…" onclick="openComments({{ post.id }})" readonly>
+      <button class="pcb-emoji-btn" onclick="openComments({{ post.id }})">😊</button>
+    </div>
+  </div>
+
+  {% elif item.type == "reel" %}
+  {% set reel = item.data %}
+  <div class="post-card reel-card" id="reel-{{ reel.id }}">
+    <div class="post-header">
+      <div class="post-author" onclick="window.location.href='/profile/{{ reel.user.username }}'" style="cursor:pointer;">
+        {% if reel.user.profile and reel.user.profile.avatar %}
+        <img src="{{ reel.user.profile.avatar }}" class="post-av" alt="">
+        {% else %}
+        <div class="post-av-fallback">{{ reel.user.username[0]|upper }}</div>
+        {% endif %}
+        <div class="post-author-info">
+          <strong>{{ reel.user.username }}</strong>
+          <small style="display:flex;align-items:center;gap:3px;">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Reel
+          </small>
+        </div>
+      </div>
+      <button class="post-opts-btn" onclick="window.location.href='/reels/{{ reel.id }}'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+          <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
+          <line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/>
+          <line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/>
+          <line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/>
+          <line x1="17" y1="7" x2="22" y2="7"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="reel-video-wrap" id="rvw-{{ reel.id }}"
+      data-audio-url="{{ reel.audio.audio_track.audio_url if reel.audio and reel.audio.audio_track and reel.audio.audio_track.audio_url else '' }}"
+      ondblclick="reelDoubleLike('{{ reel.id }}', event)">
+
+      {% if reel.thumbnail_url %}
+      <img src="{{ reel.thumbnail_url }}" class="reel-thumb" id="rthumb-{{ reel.id }}" alt="">
+      {% endif %}
+
+      <video id="rvid-{{ reel.id }}" class="reel-video"
+        data-src="{{ reel.video_url }}"
+        loop playsinline preload="none"
+        poster="{{ reel.thumbnail_url or '' }}">
+      </video>
+
+      <div class="reel-play-overlay" onclick="toggleReelPlay('{{ reel.id }}')">
+        <div class="reel-play-icon" id="rpicon-{{ reel.id }}">
+          <svg viewBox="0 0 24 24" fill="white" width="38" height="38"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </div>
+      </div>
+
+      <button class="reel-mute-btn" id="rmute-{{ reel.id }}" onclick="toggleReelMute(event)">
+        <svg id="rmuteicon-{{ reel.id }}" viewBox="0 0 24 24" width="18" height="18">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" fill="white"/>
+          <line x1="23" y1="9" x2="17" y2="15" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          <line x1="17" y1="9" x2="23" y2="15" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="reel-views-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="13" height="13">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span id="rvc-{{ reel.id }}">{{ reel.views_count or 0 }}</span>
+      </div>
+
+      <!-- Video progress bar -->
+      <div class="reel-progress"><div class="reel-progress-fill" id="rprog-{{ reel.id }}"></div></div>
+      <div class="reel-gradient"></div>
+    </div>
+
+    <div class="post-actions">
+      <button class="pa-btn reel-like-btn" data-id="{{ reel.id }}" onclick="toggleReelLike('{{ reel.id }}', this)">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+      </button>
+      <span class="pa-count" id="rlc-{{ reel.id }}">{{ reel.likes_count or 0 }}</span>
+      <button class="pa-btn" onclick="window.location.href='/reels/{{ reel.id }}'">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      </button>
+      <span class="pa-count">{{ reel.comments_count or 0 }}</span>
+      <button class="pa-btn" onclick="openShareSheet('{{ reel.id }}', '')">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+      <button class="pa-btn pa-spacer" onclick="window.location.href='/reels/{{ reel.id }}'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="post-likes">{{ reel.likes_count or 0 }} like{{ 's' if (reel.likes_count or 0) != 1 else '' }}</div>
+
+    {% if reel.caption %}
+    <div class="post-caption">
+      <a href="/profile/{{ reel.user.username }}">{{ reel.user.username }}</a>
+      <span class="caption-text" id="rcap-{{ reel.id }}">{{ reel.caption }}</span>
+      {% if reel.caption|length > 125 %}
+      <button class="caption-more" onclick="toggleCaption('rcap-{{ reel.id }}', true)">more</button>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="post-time">
+      {{ timesince(reel.created_at) }} ago ·
+      <a href="/reels/{{ reel.id }}" style="color:var(--accent);text-decoration:none;font-weight:600;">Watch full reel →</a>
+    </div>
+  </div>
+  {% endif %}
+  {% endfor %}
+
+  <!-- No more posts indicator -->
+  <div id="feedEnd" style="display:none;text-align:center;padding:24px;color:var(--muted);font-size:13px;">
+    You're all caught up! 🎉
+  </div>
+
+  <!-- COMMENT MODAL -->
+  <div class="cm-overlay" id="cmOverlay" onclick="handleOverlayClick(event)">
+    <div class="cm-drawer" id="cmDrawer">
+      <div class="cm-handle"></div>
+      <div class="cm-header">
+        <span class="cm-title">Comments</span>
+        <button class="cm-close" onclick="closeComments()">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="cm-post-preview" id="cmPostPreview"></div>
+      <div class="cm-list" id="cmList">
+        <div class="cm-loading"><div class="cm-spinner"></div></div>
+      </div>
+      <div class="cm-reply-bar" id="cmReplyBar">
+        <span id="cmReplyLabel">Replying to <strong></strong></span>
+        <button class="cm-reply-cancel" onclick="cancelReply()">✕</button>
+      </div>
+      <div class="cm-footer">
+        <div class="cm-emoji-quick">
+          <span onclick="insertEmoji('❤️')">❤️</span><span onclick="insertEmoji('🙌')">🙌</span>
+          <span onclick="insertEmoji('🔥')">🔥</span><span onclick="insertEmoji('👏')">👏</span>
+          <span onclick="insertEmoji('😍')">😍</span><span onclick="insertEmoji('😂')">😂</span>
+          <span onclick="insertEmoji('😮')">😮</span><span onclick="insertEmoji('💯')">💯</span>
+        </div>
+        <div class="cm-emoji-picker" id="cmEmojiPicker">
+          <div class="cm-ep-grid" id="cmEpGrid"></div>
+        </div>
+        <div class="cm-input-row">
+          <div class="cm-user-av" id="cmUserAv">
+            {% if user.profile and user.profile.avatar %}<img src="{{ user.profile.avatar }}" alt="">
+            {% else %}{{ user.username[0]|upper }}{% endif %}
+          </div>
+          <textarea class="cm-textarea" id="cmInput" placeholder="Add a comment…" rows="1" oninput="onCommentInput(this)"></textarea>
+          <button class="cm-emoji-toggle" onclick="toggleEmojiPicker()">😊</button>
+          <button class="cm-send-btn" id="cmSendBtn" onclick="submitComment()">Post</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post Options Modal -->
+  <div class="modal fade" id="postOptionsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content" style="border-radius:16px;border:none;overflow:hidden;">
+        <input type="hidden" id="selectedPostId">
+        <button class="post-opt-item danger" onclick="deletePost()">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>Delete Post
+        </button>
+        <button class="post-opt-item" onclick="editPost()">
+          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Post
+        </button>
+        <button class="post-opt-item" onclick="copyLink()">
+          <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>Copy Link
+        </button>
+        <button class="post-opt-item" onclick="reportPost()">
+          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Report
+        </button>
+        <button class="post-opt-item" data-bs-dismiss="modal">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE POST SHEET -->
+  <div id="sharePostOverlay" onclick="closeShareSheet()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);z-index:1000;"></div>
+  <div id="sharePostSheet" style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--white);border-radius:20px 20px 0 0;border-top:1px solid var(--border);box-shadow:0 -8px 40px rgba(0,0,0,0.14);z-index:1001;max-height:85vh;flex-direction:column;font-family:'DM Sans',-apple-system,sans-serif;transform:translateY(100%);transition:transform .32s cubic-bezier(0.32,0,0.22,1);">
+    <div style="width:40px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 0;flex-shrink:0;"></div>
+    <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);flex-shrink:0;">
+      <span style="font-size:16px;font-weight:700;flex:1;color:var(--text);">Share</span>
+      <button onclick="closeShareSheet()" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--muted);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+    <div style="padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;">
+      <div style="position:relative;">
+        <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="shareSearchInput" type="text" placeholder="Search people…" oninput="filterShareRecipients(this.value)" style="width:100%;box-sizing:border-box;background:var(--bg);border:none;border-radius:10px;padding:9px 16px 9px 38px;font-size:14px;outline:none;font-family:'DM Sans',-apple-system,sans-serif;color:var(--text);">
+      </div>
+    </div>
+    <div id="shareRecipientsList" style="flex:1;overflow-y:auto;padding:8px 0;"></div>
+    <div id="shareSendBar" style="display:none;padding:12px 16px 20px;border-top:1px solid var(--border);flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <input id="shareMessageInput" type="text" placeholder="Add a message…" style="flex:1;background:var(--bg);border:none;border-radius:20px;padding:9px 16px;font-size:14px;outline:none;font-family:'DM Sans',-apple-system,sans-serif;color:var(--text);">
+      </div>
+      <button id="shareSendBtn" onclick="sendPostShare()" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:'DM Sans',-apple-system,sans-serif;transition:background .15s;">Send</button>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const MY_ID = "{{ user.id }}";
+  const MY_USERNAME = "{{ user.username }}";
+
+  let cmPostId = null, cmReplyTo = null, cmEditId = null;
+  let cmAllComments = [], cmPage = 1, cmHasMore = false;
+  const CM_LIMIT = 20;
+  const saved_ids = new Set({{ saved_ids | map('string') | list | tojson }});
+
+  /* ─── TOAST ─────────────────────────────────────────────────── */
+  function showToast(msg, duration = 2800) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = msg;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), duration);
+  }
+
+  /* ─── CAPTION EXPAND ─────────────────────────────────────────── */
+  function toggleCaption(id, isReel) {
+    const el = isReel ? document.getElementById(id) : document.getElementById('cap-' + id);
+    if (!el) return;
+    const btn = el.nextElementSibling;
+    el.classList.toggle('expanded');
+    if (btn) btn.textContent = el.classList.contains('expanded') ? 'less' : 'more';
+  }
+
+  /* ─── CAROUSEL ───────────────────────────────────────────────── */
+  const _carouselState = {};
+  function _getCarousel(id) {
+    if (!_carouselState[id]) _carouselState[id] = { idx: 0 };
+    return _carouselState[id];
+  }
+  function carouselPrev(id) { _carouselGo(id, -1); }
+  function carouselNext(id) { _carouselGo(id, +1); }
+  function _carouselGo(id, dir) {
+    const track = document.getElementById('ctrack-' + id);
+    const dots  = document.getElementById('cdots-' + id);
+    const counter = document.getElementById('cc-counter-' + id);
+    if (!track) return;
+    const slides = track.children.length;
+    const state = _getCarousel(id);
+    state.idx = (state.idx + dir + slides) % slides;
+    track.style.transform = `translateX(-${state.idx * 100}%)`;
+    if (dots) {
+      dots.querySelectorAll('.carousel-dot').forEach((d, i) => d.classList.toggle('active', i === state.idx));
+    }
+    if (counter) counter.textContent = `${state.idx + 1} / ${slides}`;
+  }
+
+  /* ─── SAVE / UNSAVE ──────────────────────────────────────────── */
+  async function toggleSave(postId, btn) {
+    const wasSaved = btn.classList.contains('saved');
+    btn.classList.toggle('saved', !wasSaved);
+    showToast(wasSaved ? 'Post removed from saved' : 'Post saved');
+    try {
+      const res = await fetch('/posts/save/' + postId, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error();
+      btn.classList.toggle('saved', data.action === 'saved');
+    } catch {
+      btn.classList.toggle('saved', wasSaved);
+      showToast('Failed to save post');
+    }
+  }
+
+  /* ─── OPEN / CLOSE COMMENTS ──────────────────────────────────── */
+  async function openComments(postId) {
+    cmPostId = postId; cmReplyTo = null; cmEditId = null;
+    cmPage = 1; cmHasMore = false;
+    document.getElementById('cmOverlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
+    cancelReply();
+    document.getElementById('cmInput').value = '';
+    document.getElementById('cmSendBtn').classList.remove('active');
+
+    const card = document.getElementById('post-' + postId);
+    if (card) {
+      const authorName = card.querySelector('.post-author strong')?.textContent?.trim() || '';
+      const captionEl = card.querySelector('.post-caption');
+      const caption = captionEl ? captionEl.textContent.replace(authorName, '').trim() : '';
+      const avEl = card.querySelector('.post-av, .post-av-fallback');
+      const thumbEl = card.querySelector('.post-image, .post-carousel-slide img');
+      const avHtml = avEl
+        ? (avEl.tagName === 'IMG' ? '<img src="' + avEl.src + '" class="cm-post-av">' : '<div class="cm-post-av-fallback">' + avEl.textContent.trim() + '</div>')
+        : '<div class="cm-post-av-fallback">' + (authorName[0]?.toUpperCase() || '?') + '</div>';
+      document.getElementById('cmPostPreview').innerHTML =
+        avHtml +
+        '<div class="cm-post-caption"><strong>' + authorName + '</strong>' + caption.slice(0, 80) + (caption.length > 80 ? '…' : '') + '</div>' +
+        (thumbEl ? '<img src="' + thumbEl.src + '" class="cm-post-thumb">' : '');
+    }
+    await loadComments(postId, false, 1);
+  }
+
+  function closeComments() {
+    document.getElementById('cmOverlay').classList.remove('show');
+    document.body.style.overflow = '';
+    cmPostId = null; cmReplyTo = null; cmEditId = null;
+    cancelReply();
+  }
+  function handleOverlayClick(e) { if (e.target === document.getElementById('cmOverlay')) closeComments(); }
+
+  /* ─── LOAD & RENDER COMMENTS (paginated) ─────────────────────── */
+  async function loadComments(postId, scrollToBottom, page = 1) {
+    const list = document.getElementById('cmList');
+    if (page === 1) {
+      list.innerHTML = '<div class="cm-loading"><div class="cm-spinner"></div></div>';
+    }
+    try {
+      const res = await fetch(`/api/comments/post/${postId}?page=${page}&limit=${CM_LIMIT}`);
+      const data = await res.json();
+
+      // API may return array or {comments, total, has_more}
+      let comments, hasMore = false;
+      if (Array.isArray(data)) {
+        comments = data;
+        hasMore = data.length === CM_LIMIT;
+      } else {
+        comments = data.comments || data;
+        hasMore = data.has_more || false;
+      }
+
+      cmHasMore = hasMore;
+      if (page === 1) {
+        cmAllComments = comments;
+        renderComments(comments, hasMore);
+      } else {
+        cmAllComments = [...cmAllComments, ...comments];
+        // Remove existing load-more btn, append new comments
+        const oldBtn = list.querySelector('.cm-load-more');
+        if (oldBtn) oldBtn.remove();
+        const top = comments.filter(c => !c.parent_id);
+        const replies = comments.filter(c => c.parent_id);
+        top.forEach(c => {
+          list.insertAdjacentHTML('beforeend', renderCommentRow(c, replies.filter(r => r.parent_id === c.id)));
+        });
+        if (hasMore) _appendLoadMore(list);
+      }
+      if (scrollToBottom) list.scrollTop = list.scrollHeight;
+    } catch (e) {
+      if (page === 1) list.innerHTML = '<div class="cm-empty"><p>Failed to load comments.</p></div>';
+    }
+  }
+
+  function _appendLoadMore(list) {
+    const btn = document.createElement('button');
+    btn.className = 'cm-load-more';
+    btn.textContent = 'Load more comments';
+    btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = 'Loading…';
+      cmPage++;
+      await loadComments(cmPostId, false, cmPage);
+    };
+    list.appendChild(btn);
+  }
+
+  function renderComments(comments, hasMore) {
+    const list = document.getElementById('cmList');
+    if (!comments.length) {
+      list.innerHTML = '<div class="cm-empty"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><p><strong>No comments yet.</strong><br>Start the conversation.</p></div>';
+      return;
+    }
+    const top = comments.filter(c => !c.parent_id);
+    const replies = comments.filter(c => c.parent_id);
+    list.innerHTML = top.map(c => renderCommentRow(c, replies.filter(r => r.parent_id === c.id))).join('');
+    if (hasMore) _appendLoadMore(list);
+    bindCommentEvents();
+  }
+
+  function renderCommentRow(c, replies) {
+    replies = replies || [];
+    const isOwn = String(c.user && c.user.id ? c.user.id : c.user_id) === String(MY_ID);
+    const username = (c.user && c.user.username) ? c.user.username : '';
+    const avHtml = (c.user && c.user.profile && c.user.profile.avatar)
+      ? '<div class="cm-av"><img src="' + c.user.profile.avatar + '" alt=""></div>'
+      : '<div class="cm-av" style="background:' + avatarGradient(username) + '">' + (username[0] || '?').toUpperCase() + '</div>';
+
+    let repliesHtml = '';
+    if (replies.length) {
+      repliesHtml =
+        '<div class="cm-show-replies" id="rToggle-' + c.id + '">' +
+        '<button onclick="toggleReplies(' + c.id + ')">View ' + replies.length + ' repl' + (replies.length > 1 ? 'ies' : 'y') + '</button>' +
+        '</div>' +
+        '<div class="cm-replies" id="replies-' + c.id + '" style="display:none">' +
+        replies.map(r => renderCommentRow(r)).join('') +
+        '</div>';
+    }
+
+    const ownMenu = isOwn ?
+      '<button class="cm-dot-menu" onclick="toggleCmDropdown(event,' + c.id + ')">' +
+      '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>' +
+      '</button>' +
+      '<div class="cm-dropdown" id="cmDd-' + c.id + '">' +
+      '<button class="cm-dd-item" onclick="startEdit(' + c.id + ');closeDd(' + c.id + ')">' +
+      '<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit' +
+      '</button>' +
+      '<button class="cm-dd-item danger" onclick="deleteComment(' + c.id + ')">' +
+      '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>Delete' +
+      '</button></div>' : '';
+
+    return (
+      '<div class="cm-row" id="cmRow-' + c.id + '" data-id="' + c.id + '">' +
+      '<a href="/profile/' + username + '">' + avHtml + '</a>' +
+      '<div class="cm-body">' +
+      '<div class="cm-meta">' +
+      '<a href="/profile/' + username + '" class="cm-username">' + username + '</a>' +
+      '<span class="cm-time">' + timeAgo(c.created_at) + '</span>' +
+      '</div>' +
+      '<div class="cm-text" id="cmText-' + c.id + '">' + escHtml(c.content) + '</div>' +
+      '<div class="cm-edit-wrap" id="cmEdit-' + c.id + '">' +
+      '<input class="cm-edit-input" id="cmEditInput-' + c.id + '" value="' + escHtml(c.content) + '">' +
+      '<button class="cm-edit-save" onclick="saveEdit(' + c.id + ')">Save</button>' +
+      '<button class="cm-edit-cancel" onclick="cancelEdit(' + c.id + ')">Cancel</button>' +
+      '</div>' +
+      '<div class="cm-actions">' +
+      '<button class="cm-action-btn" onclick="startReply(' + c.id + ',\'' + username.replace(/'/g, "\\'") + '\')">Reply</button>' +
+      (isOwn ? '<button class="cm-action-btn" onclick="startEdit(' + c.id + ')">Edit</button>' : '') +
+      '<button class="cm-like-btn ' + (c.my_liked ? 'liked' : '') + '" id="clb-' + c.id + '" onclick="likeComment(' + c.id + ')">' +
+      '<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>' +
+      '<span id="clc-' + c.id + '">' + (c.likes_count || 0) + '</span>' +
+      '</button>' +
+      '</div></div>' + ownMenu + '</div>' + repliesHtml
+    );
+  }
+
+  function bindCommentEvents() {
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.cm-dot-menu') && !e.target.closest('.cm-dropdown'))
+        document.querySelectorAll('.cm-dropdown.show').forEach(d => d.classList.remove('show'));
+    }, { once: true });
+  }
+
+  /* ─── SUBMIT COMMENT ──────────────────────────────────────────── */
+  async function submitComment() {
+    const input = document.getElementById('cmInput');
+    const content = input.value.trim();
+    if (!content || !cmPostId) return;
+    const sendBtn = document.getElementById('cmSendBtn');
+    sendBtn.textContent = '…'; sendBtn.classList.remove('active');
+    try {
+      const body = { content };
+      if (cmReplyTo) body.parent_id = cmReplyTo.commentId;
+      const res = await fetch('/api/comments/post/' + cmPostId, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) { sendBtn.textContent = 'Post'; sendBtn.classList.add('active'); return; }
+      input.value = ''; cancelReply(); sendBtn.textContent = 'Post';
+      // Update comment count on card
+      const cc = document.getElementById('cc-' + cmPostId);
+      if (cc) cc.textContent = parseInt(cc.textContent || 0) + 1;
+      // Reload from page 1
+      cmPage = 1;
+      await loadComments(cmPostId, true, 1);
+    } catch (e) { sendBtn.textContent = 'Post'; sendBtn.classList.add('active'); }
+  }
+
+  /* ─── REPLY ───────────────────────────────────────────────────── */
+  function startReply(commentId, username) {
+    cmReplyTo = { commentId, username };
+    const bar = document.getElementById('cmReplyBar');
+    bar.classList.add('show');
+    bar.querySelector('strong').textContent = '@' + username;
+    const input = document.getElementById('cmInput');
+    input.placeholder = 'Reply to @' + username + '…'; input.focus();
+  }
+  function cancelReply() {
+    cmReplyTo = null;
+    document.getElementById('cmReplyBar').classList.remove('show');
+    const input = document.getElementById('cmInput');
+    if (input) input.placeholder = 'Add a comment…';
+  }
+
+  /* ─── TOGGLE REPLIES ──────────────────────────────────────────── */
+  function toggleReplies(commentId) {
+    const wrap = document.getElementById('replies-' + commentId);
+    const btn = document.getElementById('rToggle-' + commentId)?.querySelector('button');
+    const count = cmAllComments.filter(c => c.parent_id === commentId).length;
+    if (!wrap) return;
+    const isOpen = wrap.style.display !== 'none';
+    wrap.style.display = isOpen ? 'none' : 'block';
+    if (btn) btn.textContent = isOpen ? ('View ' + count + ' repl' + (count > 1 ? 'ies' : 'y')) : ('Hide repl' + (count > 1 ? 'ies' : 'y'));
+  }
+
+  /* ─── LIKE COMMENT ────────────────────────────────────────────── */
+  async function likeComment(commentId) {
+    const btn = document.getElementById('clb-' + commentId);
+    const cnt = document.getElementById('clc-' + commentId);
+    if (!btn || !cnt) return;
+    const wasLiked = btn.classList.contains('liked');
+    btn.classList.toggle('liked', !wasLiked);
+    cnt.textContent = parseInt(cnt.textContent || 0) + (wasLiked ? -1 : 1);
+    try { await fetch('/api/comments/' + commentId + '/like', { method: 'POST' }); }
+    catch (e) { btn.classList.toggle('liked', wasLiked); cnt.textContent = parseInt(cnt.textContent || 0) + (wasLiked ? 1 : -1); }
+  }
+
+  /* ─── EDIT COMMENT ────────────────────────────────────────────── */
+  function startEdit(commentId) {
+    document.getElementById('cmText-' + commentId)?.style.setProperty('display', 'none');
+    document.getElementById('cmEdit-' + commentId)?.classList.add('show');
+    document.getElementById('cmEditInput-' + commentId)?.focus();
+  }
+  function cancelEdit(commentId) {
+    document.getElementById('cmText-' + commentId)?.style.removeProperty('display');
+    document.getElementById('cmEdit-' + commentId)?.classList.remove('show');
+  }
+  async function saveEdit(commentId) {
+    const input = document.getElementById('cmEditInput-' + commentId);
+    const content = input?.value.trim(); if (!content) return;
+    try {
+      const res = await fetch('/api/comments/' + commentId, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      const updated = await res.json();
+      const textEl = document.getElementById('cmText-' + commentId);
+      if (textEl) textEl.textContent = updated.content;
+      cancelEdit(commentId);
+      showToast('Comment updated');
+    } catch (e) { console.error(e); }
+  }
+
+  /* ─── DELETE COMMENT ──────────────────────────────────────────── */
+  async function deleteComment(commentId) {
+    if (!confirm('Delete this comment?')) return;
+    try {
+      await fetch('/api/comments/' + commentId, { method: 'DELETE' });
+      const row = document.getElementById('cmRow-' + commentId);
+      if (row) { row.style.opacity = '0'; row.style.transition = 'opacity .2s'; setTimeout(() => row.remove(), 200); }
+      // Update comment count
+      const cc = document.getElementById('cc-' + cmPostId);
+      if (cc) cc.textContent = Math.max(0, parseInt(cc.textContent || 1) - 1);
+      closeDd(commentId);
+      showToast('Comment deleted');
+    } catch (e) { console.error(e); }
+  }
+
+  /* ─── DROPDOWN ────────────────────────────────────────────────── */
+  function toggleCmDropdown(e, commentId) {
+    e.stopPropagation();
+    document.querySelectorAll('.cm-dropdown.show').forEach(d => { if (d.id !== 'cmDd-' + commentId) d.classList.remove('show'); });
+    document.getElementById('cmDd-' + commentId)?.classList.toggle('show');
+  }
+  function closeDd(commentId) { document.getElementById('cmDd-' + commentId)?.classList.remove('show'); }
+
+  /* ─── EMOJI ───────────────────────────────────────────────────── */
+  const EMOJIS = ["😀","😁","😂","🤣","😃","😄","😅","😆","😇","😉","😊","😋","😌","😍","🥰","😎","😏","😐","😑","😒","😓","😔","😕","😖","😗","😘","😙","😚","😛","😜","😝","😞","😟","😠","😡","😢","😣","😤","😥","😦","😧","😨","😩","😪","😫","😬","😭","😮","😯","😰","😱","😲","😳","😴","😵","😶","😷","🙁","🙂","🙃","🙄","🤐","🤑","🤒","🤓","🤔","🤕","🤗","🤘","🤙","🤚","🤛","🤜","🤝","🤞","🤟","🤠","🤡","🤢","🤣","🤤","🤥","🤦","🤧","🤨","🤩","🤪","🤫","🤬","🤭","🤮","🤯","🥱","🥲","🥳","🥴","🥵","🥶","🥺","🦾","👍","👎","👌","✌️","🤞","🙌","👏","🔥","❤️","💯","✨","🎉","🙏","💪","🚀","⭐","🌟","💥","🎯","💎","🌈","🍕","🍔","☕","🎵","🎶","📸","🏆","🎮","💻"];
+  function toggleEmojiPicker() {
+    const picker = document.getElementById('cmEmojiPicker');
+    const grid = document.getElementById('cmEpGrid');
+    if (!picker.classList.contains('show')) {
+      if (!grid.innerHTML) grid.innerHTML = EMOJIS.map(e => '<span onclick="insertEmoji(\'' + e + '\')">' + e + '</span>').join('');
+      picker.classList.add('show');
+    } else { picker.classList.remove('show'); }
+  }
+  function insertEmoji(emoji) {
+    const input = document.getElementById('cmInput');
+    const pos = input.selectionStart || input.value.length;
+    input.value = input.value.slice(0, pos) + emoji + input.value.slice(pos);
+    input.focus(); onCommentInput(input);
+    document.getElementById('cmEmojiPicker').classList.remove('show');
+  }
+  function onCommentInput(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+    document.getElementById('cmSendBtn').classList.toggle('active', el.value.trim().length > 0);
+  }
+
+  /* ─── POST LIKE ───────────────────────────────────────────────── */
+  document.querySelectorAll('.like-btn').forEach(btn => btn.addEventListener('click', () => toggleLike(btn.dataset.id, btn)));
+  async function toggleLike(postId, btn) {
+    const wasLiked = btn.classList.contains('liked');
+    btn.classList.toggle('liked', !wasLiked);
+    const cnt = document.getElementById('lc-' + postId);
+    const pl = document.getElementById('pl-' + postId);
+    const n = parseInt(cnt.textContent || 0) + (wasLiked ? -1 : 1);
+    cnt.textContent = n;
+    if (pl) pl.textContent = n + ' like' + (n !== 1 ? 's' : '');
+    try {
+      const r = await fetch('/posts/like/' + postId, { method: 'POST' });
+      const d = await r.json();
+      cnt.textContent = d.likes_count;
+      if (pl) pl.textContent = d.likes_count + ' like' + (d.likes_count !== 1 ? 's' : '');
+      btn.classList.toggle('liked', d.action === 'liked');
+    } catch (e) {
+      btn.classList.toggle('liked', wasLiked);
+      cnt.textContent = parseInt(cnt.textContent) + (wasLiked ? 1 : -1);
+    }
+  }
+
+  function doubleTapLike(postId, e) {
+    const btn = document.querySelector('.like-btn[data-id="' + postId + '"]');
+    if (btn && !btn.classList.contains('liked')) toggleLike(postId, btn);
+    const heart = document.createElement('div');
+    heart.className = 'heart-float'; heart.textContent = '❤️';
+    heart.style.cssText = 'left:' + (e.clientX - 16) + 'px;top:' + (e.clientY - 16) + 'px;';
+    document.body.appendChild(heart); setTimeout(() => heart.remove(), 700);
+  }
+
+  /* ─── POST OPTIONS ────────────────────────────────────────────── */
+  window.openOptions = id => { document.getElementById('selectedPostId').value = id; new bootstrap.Modal(document.getElementById('postOptionsModal')).show(); };
+  window.deletePost = () => {
+    const id = document.getElementById('selectedPostId').value;
+    if (!id || !confirm('Delete this post?')) return;
+    fetch('/posts/delete/' + id, { method: 'DELETE' }).then(r => {
+      if (r.ok) { document.getElementById('post-' + id)?.remove(); showToast('Post deleted'); }
+    });
+  };
+  window.editPost = () => { const id = document.getElementById('selectedPostId').value; if (id) location.href = '/posts/' + id + '/edit'; };
+  window.copyLink = () => {
+    const id = document.getElementById('selectedPostId').value;
+    navigator.clipboard?.writeText(location.origin + '/posts/' + id);
+    showToast('Link copied!');
+  };
+  window.reportPost = () => {
+    const id = document.getElementById('selectedPostId').value;
+    if (!id) return;
+    fetch('/api/posts/' + id + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'inappropriate' }) })
+      .then(() => showToast('Post reported. Thank you.'))
+      .catch(() => showToast('Could not report post'));
+    bootstrap.Modal.getInstance(document.getElementById('postOptionsModal'))?.hide();
+  };
+
+  document.getElementById('cmInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitComment(); } });
+
+  const _cmDraw = document.getElementById('cmDrawer');
+  let _cmSy = 0;
+  _cmDraw.addEventListener('touchstart', e => { _cmSy = e.touches[0].clientY; }, { passive: true });
+  _cmDraw.addEventListener('touchmove', e => { const dy = e.touches[0].clientY - _cmSy; if (dy > 0 && document.getElementById('cmList').scrollTop === 0) _cmDraw.style.transform = 'translateY(' + Math.min(dy * .5, 100) + 'px)'; }, { passive: true });
+  _cmDraw.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - _cmSy; _cmDraw.style.transform = ''; if (dy > 80) closeComments(); });
+
+  /* ─── SHARE SYSTEM ────────────────────────────────────────────── */
+  let _sharePostId = null, _selectedUsers = new Set(), _allRecipients = [], _recipientsLoaded = false;
+
+  function openShareSheet(postId, thumbUrl) {
+    _sharePostId = postId; _selectedUsers.clear();
+    document.getElementById('shareSearchInput').value = '';
+    document.getElementById('shareMessageInput').value = '';
+    document.getElementById('shareSendBar').style.display = 'none';
+    const btn = document.getElementById('shareSendBtn');
+    btn.textContent = 'Send'; btn.disabled = false; btn.style.background = 'var(--accent)';
+    const overlay = document.getElementById('sharePostOverlay');
+    const sheet = document.getElementById('sharePostSheet');
+    overlay.style.display = 'block'; sheet.style.display = 'flex';
+    requestAnimationFrame(() => sheet.style.transform = 'translateY(0)');
+    // Always reload recipients fresh to pick up new follows
+    loadShareRecipients();
+  }
+
+  function closeShareSheet() {
+    const sheet = document.getElementById('sharePostSheet');
+    const overlay = document.getElementById('sharePostOverlay');
+    sheet.style.transform = 'translateY(100%)';
+    setTimeout(() => { sheet.style.display = 'none'; overlay.style.display = 'none'; }, 320);
+  }
+
+  async function loadShareRecipients() {
+    const list = document.getElementById('shareRecipientsList');
+    list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">Loading…</div>';
+    try {
+      const res = await fetch('/posts/share-recipients');
+      if (!res.ok) throw new Error('Failed');
+      _allRecipients = await res.json();
+      _recipientsLoaded = true;
+      renderShareRecipients(_allRecipients);
+    } catch { list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">Could not load people</div>'; }
+  }
+
+  function filterShareRecipients(q) {
+    const filtered = q.trim() ? _allRecipients.filter(u => u.username.toLowerCase().includes(q.toLowerCase()) || (u.full_name || '').toLowerCase().includes(q.toLowerCase())) : _allRecipients;
+    renderShareRecipients(filtered);
+  }
+
+  function renderShareRecipients(users) {
+    const list = document.getElementById('shareRecipientsList');
+    if (!users.length) { list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">No people found</div>'; return; }
+    list.innerHTML = users.map(u => {
+      const sel = _selectedUsers.has(u.id);
+      const avImg = u.avatar ? `<img src="${escAttr(u.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">` : `<span style="font-size:14px;font-weight:700;color:#fff;">${(u.username[0] || '?').toUpperCase()}</span>`;
+      return `<div onclick="toggleShareUser('${escAttr(u.id)}')" id="sr-${escAttr(u.id)}" style="display:flex;align-items:center;gap:12px;padding:10px 18px;cursor:pointer;background:${sel ? 'rgba(0,149,246,0.06)' : 'transparent'};transition:background .1s;">
+        <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">${avImg}</div>
+        <div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(u.username)}</div>${u.full_name ? `<div style="font-size:12px;color:var(--muted);">${escHtml(u.full_name)}</div>` : ''}</div>
+        <div style="width:24px;height:24px;border-radius:50%;flex-shrink:0;border:2px solid ${sel ? 'var(--accent)' : 'var(--border)'};background:${sel ? 'var(--accent)' : 'transparent'};display:flex;align-items:center;justify-content:center;transition:all .15s;">
+          ${sel ? '<svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:white;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleShareUser(uid) {
+    if (_selectedUsers.has(uid)) _selectedUsers.delete(uid); else _selectedUsers.add(uid);
+    document.getElementById('shareSendBar').style.display = _selectedUsers.size > 0 ? 'block' : 'none';
+    filterShareRecipients(document.getElementById('shareSearchInput').value);
+  }
+
+  async function sendPostShare() {
+    if (!_sharePostId || _selectedUsers.size === 0) return;
+    const btn = document.getElementById('shareSendBtn');
+    btn.textContent = 'Sending…'; btn.disabled = true;
+    const res = await fetch('/posts/share-post', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ post_id: parseInt(_sharePostId), recipient_ids: [..._selectedUsers] })
+    });
+    if (res.ok) {
+      btn.textContent = '✓ Sent!'; btn.style.background = '#2ecc71';
+      showToast('Post shared!');
+      setTimeout(() => closeShareSheet(), 1000);
+    } else {
+      btn.textContent = 'Failed — Retry'; btn.style.background = 'var(--red,#ed4956)'; btn.disabled = false;
+    }
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     STORY SYSTEM
+     ════════════════════════════════════════════════════════════ */
+  var svStories = [], svIndex = 0, svUserId = null;
+  var svTimer = null, svDuration = 5000, svPaused = false, svMuted = false;
+  var svUserMap = {}, svSheetOpen = false;
+  var _svAudio = null, _svMusicUrl = null;
+
+  function _svAudioSrc(url) {
+    if (!url) return url;
+    if (url.startsWith('https://audio-ssl.itunes.apple.com') || url.startsWith('https://a1.mzstatic.com') || url.startsWith('https://audio.itunes.apple.com')) {
+      return '/stories/proxy-audio?url=' + encodeURIComponent(url);
+    }
+    return url;
+  }
+  function _svStopMusic() { if (_svAudio) { _svAudio.pause(); _svAudio.src = ''; _svAudio.load(); _svAudio = null; } _svMusicUrl = null; }
+  function _svPlayMusic(url) {
+    if (!url || svMuted) return;
+    _svMusicUrl = url;
+    _svAudio = new Audio(_svAudioSrc(url));
+    _svAudio.volume = 0.65; _svAudio.muted = svMuted;
+    _svAudio.onended = () => { _svAudio = null; };
+    _svAudio.onerror = () => { _svAudio = null; _svShowMusicTapBtn(url); };
+    _svAudio.play().then(() => { document.getElementById('svMusicStrip')?.querySelector('.sv-music-tap-btn')?.remove(); }).catch(() => { _svAudio = null; _svShowMusicTapBtn(url); });
+  }
+  function _svShowMusicTapBtn(url) {
+    const strip = document.getElementById('svMusicStrip');
+    if (!strip || strip.querySelector('.sv-music-tap-btn')) return;
+    const btn = document.createElement('button');
+    btn.className = 'sv-music-tap-btn'; btn.innerHTML = '▶'; btn.title = 'Tap to play music';
+    btn.onclick = e => {
+      e.stopPropagation(); btn.innerHTML = '⏳';
+      _svAudio = new Audio(_svAudioSrc(url)); _svAudio.volume = 0.65;
+      _svAudio.onended = () => { _svAudio = null; };
+      _svAudio.onerror = () => btn.remove();
+      _svAudio.play().then(() => btn.remove()).catch(() => btn.remove());
+    };
+    strip.appendChild(btn);
+  }
+  function _svTryUnlockMusic() { if (_svMusicUrl && !_svAudio && !svMuted) _svPlayMusic(_svMusicUrl); }
+  function _svTapLeft() { _svTryUnlockMusic(); prevStory(); }
+  function _svTapRight() { _svTryUnlockMusic(); nextStory(); }
+
+  async function loadStoryFeed() {
+    try {
+      const res = await fetch('/stories/feed');
+      const data = await res.json();
+      const container = document.getElementById('storyItemsContainer');
+      container.innerHTML = '';
+      data.forEach(u => { svUserMap[u.user_id] = { username: u.username, avatar: u.avatar }; });
+      data.forEach(u => {
+        const div = document.createElement('div');
+        div.className = 'story-item';
+        div.onclick = () => openStoryViewer(u.user_id);
+        const avatarHtml = u.avatar ? '<img src="' + u.avatar + '" class="story-avatar" alt="' + u.username + '">' : "<div class='story-avatar-fallback'>" + u.username[0].toUpperCase() + '</div>';
+        const cntBadge = u.stories_count > 1 ? '<div style="position:absolute;top:-2px;right:-2px;width:18px;height:18px;background:var(--red);border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;">' + u.stories_count + '</div>' : '';
+        div.innerHTML = '<div class="story-avatar-wrap ' + (u.viewed ? 'viewed' : '') + '" style="position:relative;">' + avatarHtml + cntBadge + '</div><span class="story-username">' + u.username.slice(0, 9) + '</span>';
+        container.appendChild(div);
+      });
+    } catch (e) { }
+  }
+
+  async function openStoryViewer(userId) {
+    try {
+      const data = await fetch('/stories/user/' + userId).then(r => r.json());
+      if (!data.length) return;
+      svStories = data; svUserId = userId; svIndex = 0;
+      document.getElementById('storyViewer').classList.add('show');
+      document.body.style.overflow = 'hidden';
+      document.getElementById('storyProgressBars').innerHTML = data.map((_, i) =>
+        '<div class="spb" id="spb-' + i + '"><div class="spb-fill" id="spbf-' + i + '"></div></div>').join('');
+      showStory(0);
+    } catch (e) { }
+  }
+
+  function showStory(idx) {
+    clearStoryTimer(); _svStopMusic();
+    if (idx < 0 || idx >= svStories.length) { closeStoryViewer(); return; }
+    svIndex = idx;
+    const s = svStories[idx];
+    fetch('/stories/' + s.id + '/view', { method: 'POST' }).catch(() => {});
+
+    const img = document.getElementById('svImg'), vid = document.getElementById('svVid');
+    if (s.media_type === 'video') {
+      vid.src = s.media_url; vid.muted = svMuted; vid.style.display = 'block'; img.style.display = 'none';
+      vid.play().catch(() => {}); vid.onloadedmetadata = () => { svDuration = vid.duration * 1000 || 15000; };
+      svDuration = 15000;
+    } else {
+      img.src = s.media_url; img.style.display = 'block'; vid.style.display = 'none'; vid.src = ''; vid.pause();
+      svDuration = 5000;
+    }
+
+    document.getElementById('svCaption').textContent = s.caption || '';
+    const uInfo = svUserMap[svUserId] || s.author || {};
+    const avatar = document.getElementById('svAvatar');
+    if (uInfo.avatar) { avatar.src = uInfo.avatar; avatar.style.display = 'block'; } else { avatar.style.display = 'none'; }
+    document.getElementById('svUsername').textContent = uInfo.username || '';
+    document.getElementById('svTime').textContent = timeAgo(s.created_at);
+
+    const isOwn = String(svUserId) === String(MY_ID);
+    document.getElementById('svReplyWrap').style.display = isOwn ? 'none' : 'flex';
+    document.getElementById('svOwnFooter').style.display = isOwn ? 'flex' : 'none';
+    document.getElementById('svOptionsBtn').style.display = isOwn ? 'flex' : 'none';
+    if (isOwn) document.getElementById('svViewersCount').textContent = s.views_count || 0;
+
+    const strip = document.getElementById('svMusicStrip');
+    const muteBtn = document.getElementById('svMuteBtn');
+    const oldTapBtn = strip.querySelector('.sv-music-tap-btn');
+    if (oldTapBtn) oldTapBtn.remove();
+    if (s.music_title) {
+      document.getElementById('svMusicTitle').textContent = s.music_title;
+      document.getElementById('svMusicArtist').textContent = s.music_artist || '';
+      strip.classList.add('show'); muteBtn.style.display = 'flex';
+      if (s.music_url) { _svMusicUrl = s.music_url; _svPlayMusic(s.music_url); }
+    } else { strip.classList.remove('show'); muteBtn.style.display = 'none'; _svMusicUrl = null; }
+
+    document.querySelectorAll('.spb').forEach((b, i) => {
+      b.classList.remove('done');
+      const f = document.getElementById('spbf-' + i);
+      f.style.transition = 'none'; f.style.width = i < idx ? '100%' : '0%';
+      if (i < idx) b.classList.add('done');
+    });
+    setTimeout(() => {
+      const f = document.getElementById('spbf-' + idx);
+      if (f) { f.style.transition = 'width ' + svDuration + 'ms linear'; f.style.width = '100%'; }
+    }, 50);
+    svTimer = setTimeout(() => nextStory(), svDuration);
+    setTimeout(loadStoryFeed, 300);
+  }
+
+  function nextStory() { clearStoryTimer(); if (svIndex + 1 < svStories.length) showStory(svIndex + 1); else closeStoryViewer(); }
+  function prevStory() { clearStoryTimer(); showStory(svIndex > 0 ? svIndex - 1 : 0); }
+
+  function clearStoryTimer() {
+    if (svTimer) { clearTimeout(svTimer); svTimer = null; }
+    const f = document.getElementById('spbf-' + svIndex);
+    if (f) { const w = getComputedStyle(f).width; f.style.transition = 'none'; f.style.width = w; }
+  }
+
+  function closeStoryViewer() {
+    clearStoryTimer(); _svStopMusic(); closeAllSvSheets();
+    document.getElementById('storyViewer').classList.remove('show');
+    document.body.style.overflow = '';
+    document.getElementById('svVid').pause();
+    document.getElementById('svPausedIndicator').classList.remove('show');
+  }
+
+  function pauseStory() {
+    if (svPaused) return; svPaused = true; clearStoryTimer();
+    document.getElementById('svVid').pause();
+    if (_svAudio) _svAudio.pause();
+    document.getElementById('svPausedIndicator').classList.add('show');
+  }
+  function resumeStory() {
+    if (!svPaused || svSheetOpen) return; svPaused = false;
+    document.getElementById('svVid').play && document.getElementById('svVid').play().catch(() => {});
+    if (_svAudio) _svAudio.play().catch(() => {});
+    document.getElementById('svPausedIndicator').classList.remove('show');
+    const f = document.getElementById('spbf-' + svIndex);
+    const pct = parseFloat(f && f.style.width || '0') / 100;
+    const rem = svDuration * (1 - pct);
+    if (f) { f.style.transition = 'width ' + rem + 'ms linear'; f.style.width = '100%'; }
+    svTimer = setTimeout(() => nextStory(), rem);
+  }
+
+  function toggleStoryMute() {
+    svMuted = !svMuted;
+    document.getElementById('svVid').muted = svMuted;
+    if (_svAudio) _svAudio.muted = svMuted; else if (!svMuted && _svMusicUrl) _svPlayMusic(_svMusicUrl);
+    const icon = document.getElementById('svMuteIcon');
+    if (icon) icon.className = svMuted ? 'bi bi-volume-mute-fill' : 'bi bi-volume-up-fill';
+  }
+
+  async function sendStoryReply() {
+    const inp = document.getElementById('svReplyInput');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    const s = svStories[svIndex]; if (!s) return;
+    try {
+      const res = await fetch('/stories/' + s.id + '/reply', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      if (res.ok) { showFloatingEmoji('✉️'); showToast('Reply sent!'); inp.value = ''; resumeStory(); }
+      else showToast('Failed to send reply');
+    } catch (e) { showToast('Failed to send reply'); }
+  }
+
+  function openSvSheet(id) { svSheetOpen = true; pauseStory(); document.getElementById('svPausedIndicator').classList.remove('show'); document.getElementById('svBackdrop').classList.add('show'); document.getElementById(id).classList.add('open'); }
+  function closeAllSvSheets() {
+    ['svMenuSheet','svViewersSheet'].forEach(id => document.getElementById(id).classList.remove('open'));
+    document.getElementById('svBackdrop').classList.remove('show');
+    document.getElementById('svSharePanel').classList.remove('open');
+    svSheetOpen = false; setTimeout(resumeStory, 150);
+  }
+  function openStoryMenu() {
+    const isOwn = String(svUserId) === String(MY_ID);
+    ['svMenuViewers','svMenuArchive','svMenuDelete','svMenuHighlight'].forEach(id => document.getElementById(id).style.display = isOwn ? 'flex' : 'none');
+    document.getElementById('svMenuReport').style.display = isOwn ? 'none' : 'flex';
+    document.getElementById('svSharePanel').classList.remove('open');
+    openSvSheet('svMenuSheet');
+  }
+  async function openViewersSheet() {
+    const s = svStories[svIndex]; if (!s) return;
+    document.getElementById('svViewerSheetCount').textContent = 'Loading…';
+    document.getElementById('svViewersList').innerHTML = '<div style="padding:20px;color:rgba(255,255,255,.5)">Loading…</div>';
+    openSvSheet('svViewersSheet');
+    try {
+      const data = await fetch('/stories/' + s.id + '/viewers').then(r => r.json());
+      document.getElementById('svViewerSheetCount').textContent = 'Seen by ' + data.length;
+      document.getElementById('svViewersList').innerHTML = data.length === 0
+        ? '<div style="padding:24px;color:rgba(255,255,255,.5);text-align:center">No views yet</div>'
+        : data.map(v => '<div class="sv-viewer-row"><div class="sv-viewer-av">' + (v.avatar ? '<img src="' + v.avatar + '" alt="">' : v.username[0].toUpperCase()) + '</div><div class="sv-viewer-info"><b>' + v.username + '</b><small>' + timeAgo(v.viewed_at) + '</small></div>' + (v.reaction ? '<span style="font-size:18px;margin-left:auto">' + v.reaction + '</span>' : '') + '</div>').join('');
+    } catch (e) { document.getElementById('svViewersList').innerHTML = '<div style="padding:20px;color:rgba(255,255,255,.5)">Failed</div>'; }
+  }
+  async function reactToStory(emoji) {
+    const s = svStories[svIndex]; if (!s) return;
+    try { await fetch('/stories/' + s.id + '/react', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ emoji }) }); showFloatingEmoji(emoji); } catch (e) { }
+  }
+  function showFloatingEmoji(emoji) {
+    const el = document.createElement('div'); el.textContent = emoji;
+    el.style.cssText = 'position:fixed;bottom:170px;left:50%;transform:translateX(-50%);font-size:42px;z-index:9999;animation:floatUp 1s ease-out forwards;pointer-events:none;';
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
+  }
+
+  /* ─── HELPERS ─────────────────────────────────────────────────── */
+  function timeAgo(iso) {
+    if (!iso) return '';
+    const d = Math.floor((Date.now() - new Date(iso)) / 1000);
+    if (d < 60) return d + 's'; if (d < 3600) return Math.floor(d / 60) + 'm';
+    if (d < 86400) return Math.floor(d / 3600) + 'h'; if (d < 604800) return Math.floor(d / 86400) + 'd';
+    return Math.floor(d / 604800) + 'w';
+  }
+  function escHtml(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function escAttr(s) { return String(s || '').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  function avatarGradient(name) {
+    const colors = ['linear-gradient(135deg,#f09433,#dc2743)','linear-gradient(135deg,#667eea,#764ba2)','linear-gradient(135deg,#4facfe,#00f2fe)','linear-gradient(135deg,#43e97b,#38f9d7)','linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#a18cd1,#fbc2eb)'];
+    return colors[((name && name.charCodeAt(0)) || 0) % colors.length];
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     REEL PLAYER
+     ════════════════════════════════════════════════════════════ */
+  const ReelAudioMgr = {
+    _cur: null, _userInteracted: false,
+    play(id, url, vol = 0.8) {
+      if (this._cur?.id === id) {
+        if (this._userInteracted && !_reelGlobalMuted) {
+          this._cur.a.play().catch(() => {});
+        }
+        return;
+      }
+      this.stop();
+      if (!url) return;
+      const a = new Audio(url); a.loop = true;
+      a.volume = Math.min(1, Math.max(0, vol)); a.muted = _reelGlobalMuted;
+      this._cur = { a, id };
+      if (this._userInteracted && !_reelGlobalMuted) a.play().catch(() => {});
+    },
+    tryPlay() { this._userInteracted = true; if (this._cur && !_reelGlobalMuted) this._cur.a.play().catch(() => {}); },
+    pause(id) { if (this._cur?.id === id) this._cur.a.pause(); },
+    stop() { if (this._cur) { this._cur.a.pause(); this._cur.a.src = ''; this._cur = null; } }
+  };
+
+  var _reelGlobalMuted = false;
+  var _reelPlayTimers = {}, _reelActive = null, _progressIntervals = {};
+
+  function _reelSetSrc(vid) {
+    if (!vid.src || vid.src === window.location.href) {
+      const src = vid.dataset.src; if (src) { vid.src = src; vid.load(); }
+    }
+  }
+
+  function _updateReelProgress(reelId) {
+    const vid = document.getElementById('rvid-' + reelId);
+    const bar = document.getElementById('rprog-' + reelId);
+    const viewCnt = document.getElementById('rvc-' + reelId);
+    if (!vid || !bar || !vid.duration) return;
+    bar.style.width = (vid.currentTime / vid.duration * 100) + '%';
+  }
+
+  function _reelPlay(reelId) {
+    const vid = document.getElementById('rvid-' + reelId);
+    const thumb = document.getElementById('rthumb-' + reelId);
+    if (!vid) return;
+
+    document.querySelectorAll('.reel-video').forEach(v => {
+      if (v !== vid) {
+        v.pause();
+        const oid = v.id.replace('rvid-', '');
+        ReelAudioMgr.pause(oid);
+        const ot = document.getElementById('rthumb-' + oid);
+        if (ot) ot.classList.remove('hidden');
+        if (_progressIntervals[oid]) { clearInterval(_progressIntervals[oid]); delete _progressIntervals[oid]; }
+      }
+    });
+
+    _reelSetSrc(vid);
+    _reelActive = reelId;
+    const reelEl = document.getElementById('rvw-' + reelId);
+    const audioUrl = reelEl ? reelEl.dataset.audioUrl : null;
+    if (audioUrl) { vid.muted = true; ReelAudioMgr.play(reelId, audioUrl, 0.8); }
+    else { vid.muted = _reelGlobalMuted; ReelAudioMgr.stop(); }
+
+    const p = vid.play();
+    if (p !== undefined) {
+      p.then(() => {
+        if (thumb) thumb.classList.add('hidden');
+        // Progress bar update
+        if (_progressIntervals[reelId]) clearInterval(_progressIntervals[reelId]);
+        _progressIntervals[reelId] = setInterval(() => _updateReelProgress(reelId), 200);
+      }).catch(e => { if (e.name !== 'AbortError') console.warn('Reel play error:', e); });
+    }
+
+    // View count
+    fetch('/api/reels/' + reelId + '/view', { method: 'POST' }).catch(() => {});
+  }
+
+  function _reelPause(reelId) {
+    const vid = document.getElementById('rvid-' + reelId);
+    const thumb = document.getElementById('rthumb-' + reelId);
+    if (!vid) return;
+    vid.pause(); ReelAudioMgr.pause(reelId);
+    if (thumb) thumb.classList.remove('hidden');
+    if (_reelActive === reelId) _reelActive = null;
+    if (_progressIntervals[reelId]) { clearInterval(_progressIntervals[reelId]); delete _progressIntervals[reelId]; }
+  }
+
+  function toggleReelPlay(reelId) {
+    const vid = document.getElementById('rvid-' + reelId);
+    const icon = document.getElementById('rpicon-' + reelId);
+    if (!vid) return;
+    if (vid.paused) {
+      _reelPlay(reelId);
+      if (icon) { icon.innerHTML = '<svg viewBox="0 0 24 24" fill="white" width="38" height="38"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'; icon.classList.add('show'); setTimeout(() => icon.classList.remove('show'), 700); }
+    } else {
+      _reelPause(reelId);
+      if (icon) { icon.innerHTML = '<svg viewBox="0 0 24 24" fill="white" width="38" height="38"><polygon points="5 3 19 12 5 21 5 3"/></svg>'; icon.classList.add('show'); setTimeout(() => icon.classList.remove('show'), 700); }
+    }
+  }
+
+  // In toggleReelMute — update the SVG for each button individually
+function toggleReelMute(e) {
+    e.stopPropagation();
+    _reelGlobalMuted = !_reelGlobalMuted;
+    
+    document.querySelectorAll('.reel-video').forEach(v => {
+        const rid = v.id.replace('rvid-', '');
+        const reelEl = document.getElementById('rvw-' + rid);
+        const audioUrl = reelEl ? reelEl.dataset.audioUrl : null;
+        if (audioUrl) {
+            if (ReelAudioMgr._cur?.id === rid) {
+                ReelAudioMgr._cur.a.muted = _reelGlobalMuted;
+                if (!_reelGlobalMuted) {
+                    ReelAudioMgr._cur.a.play().catch(() => {});
+                }
+            }
+            v.muted = true;
+        } else {
+            v.muted = _reelGlobalMuted;
+        }
+    });
+    
+    // Update ALL mute button icons
+    document.querySelectorAll('[id^="rmuteicon-"]').forEach(icon => {
+        icon.innerHTML = _reelGlobalMuted
+            ? '<path d="M11 5L6 9H2v6h4l5 4V5z" fill="white"/><line x1="23" y1="9" x2="17" y2="15" stroke="white" stroke-width="2" stroke-linecap="round"/><line x1="17" y1="9" x2="23" y2="15" stroke="white" stroke-width="2" stroke-linecap="round"/>'
+            : '<path d="M11 5L6 9H2v6h4l5 4V5z" fill="white"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>';
+    });
+}
+
+  function reelDoubleLike(reelId, e) {
+    const btn = document.querySelector('.reel-like-btn[data-id="' + reelId + '"]');
+    toggleReelLike(reelId, btn);
+    const heart = document.createElement('div'); heart.className = 'heart-float'; heart.textContent = '❤️';
+    heart.style.cssText = 'left:' + (e.clientX - 16) + 'px;top:' + (e.clientY - 16) + 'px;';
+    document.body.appendChild(heart); setTimeout(() => heart.remove(), 700);
+  }
+
+  function toggleReelLike(reelId, btn) {
+    if (!btn) return;
+    const wasLiked = btn.classList.contains('liked');
+    btn.classList.toggle('liked', !wasLiked);
+    const cnt = document.getElementById('rlc-' + reelId);
+    if (cnt) cnt.textContent = Math.max(0, parseInt(cnt.textContent || 0) + (wasLiked ? -1 : 1));
+    fetch('/api/reels/' + reelId + '/react', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'reaction_type=like'
+    }).then(r => r.json()).then(d => {
+      if (cnt && d.likes_count !== undefined) cnt.textContent = d.likes_count;
+      if (btn) btn.classList.toggle('liked', d.action === 'added');
+    }).catch(() => {});
+  }
+
+  /* ── IntersectionObserver ─────────────────────────────────── */
+  function _makeReelObserver() {
+    return new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const reelId = entry.target.id.replace('rvw-', '');
+        if (_reelPlayTimers[reelId]) { clearTimeout(_reelPlayTimers[reelId]); delete _reelPlayTimers[reelId]; }
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          _reelPlayTimers[reelId] = setTimeout(() => _reelPlay(reelId), 300);
+        } else { _reelPause(reelId); }
+      });
+    }, { threshold: [0, 0.5, 1.0] });
+  }
+
+  /* ── Infinite Scroll ──────────────────────────────────────── */
+  var _isLoadingMore = false;
+  var _currentPage = {{ current_page }};
+  var _hasMore = {{ 'true' if has_more else 'false' }};
+
+  function _createSkeletonPost() {
+    const div = document.createElement('div');
+    div.className = 'post-card skeleton-card';
+    div.style.cssText = 'margin-bottom:24px;border-radius:3px;overflow:hidden;border:1px solid var(--border);background:var(--white);';
+    div.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;"><div class="skel" style="width:32px;height:32px;border-radius:50%;"></div><div><div class="skel" style="width:100px;height:12px;border-radius:4px;margin-bottom:4px;"></div><div class="skel" style="width:60px;height:10px;border-radius:4px;"></div></div></div><div class="skel" style="width:100%;aspect-ratio:1/1;"></div><div style="padding:10px 14px;"><div class="skel" style="width:80%;height:12px;border-radius:4px;margin-bottom:8px;"></div><div class="skel" style="width:60%;height:12px;border-radius:4px;"></div></div>`;
+    return div;
+  }
+
+  function _buildPostHTML(post) {
+    const avHtml = post.author.avatar
+      ? '<img src="' + escAttr(post.author.avatar) + '" class="post-av" alt="">'
+      : '<div class="post-av-fallback">' + (post.author.username[0] || '?').toUpperCase() + '</div>';
+    const commentsPreviewHtml = (post.comments_preview || []).map(c =>
+      '<div class="post-comment-preview"><strong>' + escHtml(c.username) + '</strong> ' + escHtml(c.content) + '</div>'
+    ).join('');
+    const viewAllHtml = post.comments_count > 2
+      ? '<div class="post-view-comments" onclick="openComments(' + post.id + ')">View all ' + post.comments_count + ' comments</div>' : '';
+    const captionHtml = post.content
+      ? `<div class="post-caption"><a href="/profile/${escAttr(post.author.username)}">${escHtml(post.author.username)}</a> <span class="caption-text" id="cap-${post.id}">${escHtml(post.content)}</span>${post.content.length > 125 ? `<button class="caption-more" onclick="toggleCaption('${post.id}')">more</button>` : ''}</div>` : '';
+    return `<div class="post-card" id="post-${post.id}">
+      <div class="post-header">
+        <div class="post-author" onclick="window.location.href='/profile/${escAttr(post.author.username)}'" style="cursor:pointer;">${avHtml}<div class="post-author-info"><strong>${escHtml(post.author.username)}</strong>${post.location ? '<small>' + escHtml(post.location) + '</small>' : ''}</div></div>
+        ${post.is_own ? '<button class="post-opts-btn" onclick="openOptions(' + post.id + ')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>' : ''}
+      </div>
+      ${post.image ? '<div style="position:relative;overflow:hidden;" ondblclick="doubleTapLike(' + post.id + ', event)"><img src="' + escAttr(post.image) + '" class="post-image" alt="" loading="lazy"></div>' : ''}
+      <div class="post-actions">
+        <button class="pa-btn like-btn ${post.is_liked ? 'liked' : ''}" data-id="${post.id}" onclick="toggleLike(${post.id}, this)"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></button>
+        <span class="pa-count like-count" id="lc-${post.id}">${post.likes_count}</span>
+        <button class="pa-btn" onclick="openComments(${post.id})"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></button>
+        <span class="pa-count" id="cc-${post.id}">${post.comments_count}</span>
+        <button class="pa-btn" onclick="openShareSheet('${post.id}', '${escAttr(post.image || '')}')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        <button class="pa-btn save-btn pa-spacer ${post.is_saved ? 'saved' : ''}" data-id="${post.id}" onclick="toggleSave(${post.id}, this)"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg></button>
+      </div>
+      <div class="post-likes" id="pl-${post.id}">${post.likes_count} like${post.likes_count !== 1 ? 's' : ''}</div>
+      ${captionHtml}${viewAllHtml}${commentsPreviewHtml}
+      <div class="post-time">${post.timesince} ago</div>
+      <div class="post-comment-bar">
+        <div class="pcb-avatar">{{ user.username[0]|upper }}</div>
+        <input class="pcb-input" placeholder="Add a comment…" onclick="openComments(${post.id})" readonly>
+        <button class="pcb-emoji-btn" onclick="openComments(${post.id})">😊</button>
+      </div>
+    </div>`;
+  }
+
+  function _buildReelCardHTML(reel) {
+    const avHtml = reel.user.avatar
+      ? '<img src="' + escAttr(reel.user.avatar) + '" class="post-av" alt="">'
+      : '<div class="post-av-fallback">' + (reel.user.username[0] || '?').toUpperCase() + '</div>';
+    return `<div class="post-card reel-card" id="reel-${reel.id}">
+      <div class="post-header">
+        <div class="post-author" onclick="window.location.href='/profile/${escAttr(reel.user.username)}'" style="cursor:pointer;">${avHtml}<div class="post-author-info"><strong>${escHtml(reel.user.username)}</strong><small style="display:flex;align-items:center;gap:3px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>Reel</small></div></div>
+        <button class="post-opts-btn" onclick="window.location.href='/reels/${reel.id}'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg></button>
+      </div>
+      <div class="reel-video-wrap" id="rvw-${reel.id}" data-audio-url="${escAttr(reel.audio_url || '')}" ondblclick="reelDoubleLike('${reel.id}', event)">
+        ${reel.thumbnail_url ? '<img src="' + escAttr(reel.thumbnail_url) + '" class="reel-thumb" id="rthumb-' + reel.id + '" alt="">' : ''}
+        <video id="rvid-${reel.id}" class="reel-video" data-src="${escAttr(reel.video_url)}" loop playsinline preload="none" poster="${escAttr(reel.thumbnail_url || '')}"></video>
+        <div class="reel-play-overlay" onclick="toggleReelPlay('${reel.id}')"><div class="reel-play-icon" id="rpicon-${reel.id}"><svg viewBox="0 0 24 24" fill="white" width="38" height="38"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+        <button class="reel-mute-btn" id="rmute-${reel.id}" onclick="toggleReelMute(event)"><svg id="rmuteicon-${reel.id}" viewBox="0 0 24 24" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z" fill="white"/><line x1="23" y1="9" x2="17" y2="15" stroke="white" stroke-width="2" stroke-linecap="round"/><line x1="17" y1="9" x2="23" y2="15" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <div class="reel-views-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="13" height="13"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span id="rvc-${reel.id}">${reel.views_count}</span></div>
+        <div class="reel-progress"><div class="reel-progress-fill" id="rprog-${reel.id}"></div></div>
+        <div class="reel-gradient"></div>
+      </div>
+      <div class="post-actions">
+        <button class="pa-btn reel-like-btn" data-id="${reel.id}" onclick="toggleReelLike('${reel.id}', this)"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></button>
+        <span class="pa-count" id="rlc-${reel.id}">${reel.likes_count}</span>
+        <button class="pa-btn" onclick="window.location.href='/reels/${reel.id}'"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></button>
+        <span class="pa-count">${reel.comments_count}</span>
+        <button class="pa-btn" onclick="openShareSheet('${reel.id}', '')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </div>
+      <div class="post-likes">${reel.likes_count} like${reel.likes_count !== 1 ? 's' : ''}</div>
+      ${reel.caption ? '<div class="post-caption"><a href="/profile/' + escAttr(reel.user.username) + '">' + escHtml(reel.user.username) + '</a> ' + escHtml(reel.caption) + '</div>' : ''}
+      <div class="post-time">${reel.timesince} ago · <a href="/reels/${reel.id}" style="color:var(--accent);text-decoration:none;font-weight:600;">Watch full reel →</a></div>
+    </div>`;
+  }
+
+  async function _loadMorePosts() {
+    if (_isLoadingMore || !_hasMore) return;
+    _isLoadingMore = true;
+    const feed = document.querySelector('.ig-feed');
+    const skeleton = _createSkeletonPost();
+    const feedEnd = document.getElementById('feedEnd');
+    feed.insertBefore(skeleton, feedEnd);
+    try {
+      const nextPage = _currentPage + 1;
+      const res = await fetch('/home/feed?page=' + nextPage);
+      const data = await res.json();
+      skeleton.remove();
+      (data.posts || []).forEach(post => { feed.insertAdjacentHTML('beforeend', _buildPostHTML(post)); });
+      if (data.reels && data.reels.length) {
+        data.reels.forEach(reel => { feed.insertAdjacentHTML('beforeend', _buildReelCardHTML(reel)); });
+        // Observe new reels
+        document.querySelectorAll('.reel-video-wrap:not([data-observed])').forEach(wrap => {
+          wrap.dataset.observed = '1';
+          if (window._reelObserver) window._reelObserver.observe(wrap);
+        });
+        // Check liked state for new reels
+        (data.reels || []).forEach(reel => {
+          const btn = document.querySelector('.reel-like-btn[data-id="' + reel.id + '"]');
+          if (btn && reel.my_reaction) btn.classList.add('liked');
+        });
+      }
+      _currentPage = data.page;
+      _hasMore = data.has_more;
+      if (!_hasMore) feedEnd.style.display = 'block';
+    } catch (e) {
+      skeleton.remove();
+      console.error('Load more failed:', e);
+    } finally { _isLoadingMore = false; }
+  }
+
+  // Scroll listener
+  window.addEventListener('scroll', () => {
+    if (document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 400) _loadMorePosts();
+  }, { passive: true });
+
+  /* ── Notification polling ─────────────────────────────────── */
+  var _lastUnreadCount = {{ unread_count }};
+
+  async function _pollNotifications() {
+    try {
+      const res = await fetch('/api/notifications/unread-count');
+      if (!res.ok) return;
+      const data = await res.json();
+      const count = data.count || 0;
+      if (count === _lastUnreadCount) return;
+      _lastUnreadCount = count;
+
+      // Mobile top header badge
+      const thBtn = document.querySelector('.th-btn[onclick="toggleNotif()"]');
+      if (thBtn) {
+        let badge = thBtn.querySelector('.sb-badge');
+        if (count > 0) {
+          if (!badge) { badge = document.createElement('span'); badge.className = 'sb-badge'; badge.style.cssText = 'top:4px;right:4px;'; thBtn.appendChild(badge); }
+          badge.textContent = count < 100 ? count : '99+';
+          badge.style.display = 'flex';
+        } else { if (badge) badge.style.display = 'none'; }
+      }
+
+      // Sidebar desktop badge
+      const sbNotif = document.querySelector('.sb-item[data-nav="notifications"] .sb-badge');
+      if (sbNotif) { sbNotif.textContent = count < 100 ? count : '99+'; sbNotif.style.display = count > 0 ? 'flex' : 'none'; }
+
+      // Sidebar desktop notification icon (alternate selector)
+      const sideNotif = document.querySelector('[data-nav="notifications"] .sb-badge, .sidebar-notif-badge');
+      if (sideNotif && sideNotif !== sbNotif) { sideNotif.textContent = count < 100 ? count : '99+'; sideNotif.style.display = count > 0 ? 'flex' : 'none'; }
+
+    } catch (e) { }
+  }
+  setInterval(_pollNotifications, 30000);
+
+  /* ─── DOM READY ───────────────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', () => {
+    // Load stories once — avoid double-call
+    loadStoryFeed();
+    setInterval(loadStoryFeed, 30000);
+
+    // Init save buttons from server-side saved_ids
+    document.querySelectorAll('.save-btn').forEach(btn => {
+      if (saved_ids.has(String(btn.dataset.id))) btn.classList.add('saved');
+      btn.addEventListener('click', () => toggleSave(btn.dataset.id, btn));
+    });
+
+    // Init reel liked state (batch by fetching each individually — can be optimized with batch API)
+    document.querySelectorAll('.reel-like-btn').forEach(btn => {
+      fetch('/api/reels/' + btn.dataset.id)
+        .then(r => r.json())
+        .then(d => {
+          if (d.my_reaction) btn.classList.add('liked');
+          const cnt = document.getElementById('rlc-' + btn.dataset.id);
+          if (cnt && d.likes_count !== undefined) cnt.textContent = d.likes_count;
+        }).catch(() => {});
+    });
+
+    // Story sheet events
+    document.getElementById('svBackdrop').addEventListener('click', closeAllSvSheets);
+    document.getElementById('svOptionsBtn').addEventListener('click', e => { e.stopPropagation(); openStoryMenu(); });
+    document.querySelector('.sv-menu-trigger').addEventListener('click', e => { e.stopPropagation(); openStoryMenu(); });
+    document.getElementById('svViewersPill').addEventListener('click', e => { e.stopPropagation(); openViewersSheet(); });
+    document.getElementById('svViewersClose').addEventListener('click', e => { e.stopPropagation(); closeAllSvSheets(); });
+    document.getElementById('svMenuCancel').addEventListener('click', e => { e.stopPropagation(); closeAllSvSheets(); });
+    document.getElementById('svMenuShare').addEventListener('click', e => {
+      e.stopPropagation();
+      const p = document.getElementById('svSharePanel'); p.classList.toggle('open');
+      if (p.classList.contains('open')) document.getElementById('svShareUrl').textContent = location.origin + '/stories/view/' + (svStories[svIndex]?.id || '');
+    });
+    document.getElementById('svShareCopyBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      navigator.clipboard?.writeText(location.origin + '/stories/view/' + (svStories[svIndex]?.id || ''));
+      showToast('Link copied!');
+    });
+    document.querySelectorAll('.sv-share-app').forEach(el => {
+      el.addEventListener('click', e => { e.stopPropagation(); window.open(el.dataset.url + encodeURIComponent(location.origin + '/stories/view/' + (svStories[svIndex]?.id || ''))); closeAllSvSheets(); });
+    });
+    document.getElementById('svMenuViewers').addEventListener('click', e => { e.stopPropagation(); closeAllSvSheets(); setTimeout(openViewersSheet, 50); });
+    document.getElementById('svMenuArchive').addEventListener('click', async e => { e.stopPropagation(); closeAllSvSheets(); await fetch('/stories/' + svStories[svIndex].id + '/archive', { method: 'POST' }).catch(() => {}); showToast('Story archived'); nextStory(); });
+    document.getElementById('svMenuDelete').addEventListener('click', async e => {
+      e.stopPropagation(); if (!confirm('Delete this story?')) return; closeAllSvSheets();
+      await fetch('/stories/' + svStories[svIndex].id, { method: 'DELETE' }).catch(() => {});
+      svStories.splice(svIndex, 1);
+      if (!svStories.length) closeStoryViewer(); else showStory(Math.min(svIndex, svStories.length - 1));
+      showToast('Story deleted');
+    });
+    document.getElementById('svMenuHighlight').addEventListener('click', async e => {
+      e.stopPropagation(); closeAllSvSheets();
+      const name = prompt('Highlight name:'); if (!name) return;
+      const r = await fetch('/stories/highlights/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+      const d = await r.json();
+      await fetch('/stories/highlights/' + d.highlight_id + '/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ story_id: svStories[svIndex].id }) });
+      showFloatingEmoji('⭐'); showToast('Added to highlights!');
+    });
+    document.getElementById('svMenuReport').addEventListener('click', async e => {
+      e.stopPropagation(); closeAllSvSheets();
+      await fetch('/stories/' + svStories[svIndex].id + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'inappropriate' }) }).catch(() => {});
+      showToast('Story reported. Thank you.');
+    });
+
+    // Story touch/keyboard
+    let _sy = 0; const _v = document.getElementById('storyViewer');
+    _v.addEventListener('touchstart', e => { _sy = e.touches[0].clientY; if (!e.target.closest('.sv-reply-wrap,.sv-footer-actions,.sv-actions,.sv-sheet,.sv-backdrop')) pauseStory(); }, { passive: true });
+    _v.addEventListener('touchmove', e => { const dy = e.touches[0].clientY - _sy; if (dy > 0 && !e.target.closest('.sv-sheet')) _v.querySelector('.story-viewer-inner').style.transform = 'translateY(' + Math.min(dy * .4, 80) + 'px)'; }, { passive: true });
+    _v.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - _sy; _v.querySelector('.story-viewer-inner').style.transform = ''; if (dy > 90 && !svSheetOpen) { closeStoryViewer(); return; } if (!e.target.closest('.sv-reply-wrap,.sv-footer-actions,.sv-actions,.sv-sheet,.sv-backdrop')) { _svTryUnlockMusic(); resumeStory(); } });
+    _v.addEventListener('mousedown', e => { if (!e.target.closest('.sv-reply-wrap,.sv-footer-actions,.sv-actions,.sv-sheet,.sv-backdrop,.sv-tap-left,.sv-tap-right')) pauseStory(); });
+    _v.addEventListener('mouseup', () => { _svTryUnlockMusic(); if (!svSheetOpen) resumeStory(); });
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('storyViewer').classList.contains('show')) return;
+      if (svSheetOpen) { if (e.key === 'Escape') closeAllSvSheets(); return; }
+      if (e.key === 'ArrowRight') nextStory();
+      else if (e.key === 'ArrowLeft') prevStory();
+      else if (e.key === 'Escape') closeStoryViewer();
+      else if (e.key === ' ') { svPaused ? resumeStory() : pauseStory(); e.preventDefault(); }
+      else if (e.key === 'm' || e.key === 'M') toggleStoryMute();
+    });
+
+    // Emoji picker close
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.cm-emoji-toggle') && !e.target.closest('.cm-emoji-picker'))
+        document.getElementById('cmEmojiPicker').classList.remove('show');
+    });
+
+    // Reel observer — global so new reels can be observed
+    window._reelObserver = _makeReelObserver();
+    document.querySelectorAll('.reel-video-wrap').forEach(wrap => {
+      wrap.dataset.observed = '1';
+      window._reelObserver.observe(wrap);
+    });
+
+    // Unlock audio on first user interaction
+    let _audioUnlocked = false;
+    function _unlockReelAudio() {
+  if (_audioUnlocked) return;
+  _audioUnlocked = true;
+  ReelAudioMgr._userInteracted = true;
+  // If a reel is already playing, try to start its audio now
+  if (_reelActive) {
+    const activeEl = document.getElementById('rvw-' + _reelActive);
+    const audioUrl = activeEl ? activeEl.dataset.audioUrl : null;
+    if (audioUrl) {
+      ReelAudioMgr.play(_reelActive, audioUrl, 0.8);
+    } else {
+      const activeVid = document.getElementById('rvid-' + _reelActive);
+      if (activeVid) activeVid.muted = false;
+    }
+  }
+}
+    document.addEventListener('scroll', _unlockReelAudio, { passive: true, once: true });
+    document.addEventListener('click', _unlockReelAudio, { once: true });
+    document.addEventListener('touchstart', _unlockReelAudio, { passive: true, once: true });
+
+    // Inject animation CSS
+    const s = document.createElement('style');
+    s.textContent = '@keyframes floatUp{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-90px)}}@keyframes heartBurst{0%{transform:scale(0) rotate(-20deg);opacity:1}50%{transform:scale(1.4) rotate(10deg);opacity:1}100%{transform:scale(1);opacity:0}}';
+    document.head.appendChild(s);
+  });
+</script>
+{% endblock %}

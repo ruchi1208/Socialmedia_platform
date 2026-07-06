@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BuddyUp{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='style/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    /* ══════════════════════════════════════════
+       RESET & ROOT VARIABLES
+    ══════════════════════════════════════════ */
+    *, *::before, *::after {
+      margin: 0; padding: 0; box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --white:     #ffffff;
+      --bg:        #fafafa;
+      --border:    #dbdbdb;
+      --text:      #262626;
+      --muted:     #8e8e8e;
+      --accent:    #0095f6;
+      --accent-dk: #0074cc;
+      --red:       #ed4956;
+      --ig:        linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+
+      --nav-w:     245px;
+      --nav-sm:    72px;
+      --hdr-h:     56px;
+      --bot-h:     49px;
+
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    a:hover { color: inherit; }
+    button { font-family: var(--font); }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ══════════════════════════════════════════
+       SIDEBAR
+    ══════════════════════════════════════════ */
+    .sb {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: var(--nav-w);
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 0 12px 20px;
+      z-index: 900;
+      overflow: hidden;
+    }
+
+    .sb-logo {
+      padding: 28px 12px 16px;
+      flex-shrink: 0;
+    }
+    .sb-logo a {
+      display: flex;
+      align-items: center;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      height: 36px;
+    }
+    .sb-logo .logo-icon { display: none; font-size: 28px; line-height: 1; }
+    .sb-logo .logo-text { display: inline; }
+
+    .sb-nav {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .sb-nav::-webkit-scrollbar { display: none; }
+
+    .sb-item {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+      transition: background .12s;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .sb-item:hover,
+    .sb-item:focus {
+      background: #f0f0f0;
+      color: var(--text);
+      text-decoration: none;
+      outline: none;
+    }
+    .sb-item.active { font-weight: 700; }
+
+    .sb-icon {
+      width: 26px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; position: relative;
+    }
+    .sb-icon svg {
+      width: 26px; height: 26px;
+      stroke: var(--text); fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round; stroke-linejoin: round;
+      display: block;
+    }
+    .sb-icon i { font-size: 20px; line-height: 1; }
+
+    .sb-item.active .sb-icon svg { stroke-width: 2.5; }
+    .sb-item.active .sb-icon svg.fill-on-active  { fill: var(--text); }
+    .sb-item.active .sb-icon svg.no-fill-active  { fill: none; }
+
+    .sb-label {
+      font-size: 16px;
+      font-weight: inherit;
+      display: block;
+      overflow: hidden;
+    }
+
+    .sb-avatar {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: var(--ig);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: #fff;
+      flex-shrink: 0; overflow: hidden;
+    }
+    .sb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sb-item.active .sb-avatar {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    /* ── Notification badge on icon ── */
+    .sb-badge {
+      position: absolute; top: -3px; right: -4px;
+      min-width: 16px; height: 16px;
+      background: var(--red); border-radius: 50%;
+      font-size: 10px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 4px; border: 2px solid var(--white);
+    }
+
+    /* ── Live unread dot (no number, just pulse) ── */
+    .notif-live-dot {
+      position: absolute; top: 0px; right: -2px;
+      width: 8px; height: 8px;
+      background: var(--red); border-radius: 50%;
+      border: 2px solid var(--white);
+      display: none;
+    }
+    .notif-live-dot.show { display: block; }
+
+    .sb-more {
+      margin-top: auto;
+      padding-top: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ══════════════════════════════════════════
+       SIDEBAR COLLAPSED (768–1263px)
+    ══════════════════════════════════════════ */
+    @media (min-width: 768px) and (max-width: 1263px) {
+      .sb {
+        width: var(--nav-sm);
+        padding: 0 0 20px;
+        align-items: center;
+      }
+      .sb-logo {
+        padding: 28px 0 16px;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+      .sb-logo .logo-text { display: none; }
+      .sb-logo .logo-icon { display: block; }
+
+      .sb-nav { width: 100%; align-items: center; gap: 4px; }
+      .sb-item {
+        justify-content: center;
+        padding: 12px 10px;
+        gap: 0;
+        width: 100%;
+      }
+      .sb-label { display: none; }
+      .sb-more { width: 100%; }
+      .sb-more .sb-item { justify-content: center; }
+    }
+
+    /* ══════════════════════════════════════════
+       MAIN CONTENT WRAP
+    ══════════════════════════════════════════ */
+    .main-wrap {
+      margin-left: var(--nav-w);
+      min-height: 100vh;
+    }
+    @media (min-width: 768px) and (max-width: 1263px) {
+      .main-wrap { margin-left: var(--nav-sm); }
+    }
+
+    /* ══════════════════════════════════════════
+       RIGHT PANEL
+    ══════════════════════════════════════════ */
+    .right-panel {
+      position: sticky;
+      top: 20px;
+      padding: 20px 16px;
+    }
+    .rp-user {
+      display: flex; align-items: center;
+      gap: 12px; margin-bottom: 22px;
+    }
+    .rp-av {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: var(--ig);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; color: #fff;
+      flex-shrink: 0; overflow: hidden; cursor: pointer;
+    }
+    .rp-av img { width: 100%; height: 100%; object-fit: cover; }
+    .rp-name { font-size: 14px; font-weight: 700; line-height: 1.3; }
+    .rp-full { font-size: 12px; color: var(--muted); }
+    .rp-switch {
+      margin-left: auto; background: none; border: none;
+      color: var(--accent); font-size: 13px; font-weight: 700;
+      cursor: pointer; font-family: var(--font); white-space: nowrap;
+    }
+    .rp-switch:hover { color: var(--accent-dk); }
+    .rp-sec-title {
+      font-size: 13px; font-weight: 700; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .rp-see-all {
+      color: var(--text); font-size: 12px; font-weight: 600;
+      text-decoration: none;
+    }
+    .rp-see-all:hover { color: var(--muted); }
+    .rp-suggest {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+    }
+    .rp-sug-av {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--ig);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: #fff;
+      flex-shrink: 0; overflow: hidden;
+    }
+    .rp-sug-av img { width: 100%; height: 100%; object-fit: cover; }
+    .rp-sug-name { font-size: 13px; font-weight: 600; }
+    .rp-sug-sub { font-size: 11px; color: var(--muted); }
+    .rp-follow {
+      margin-left: auto; background: none; border: none;
+      color: var(--accent); font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: var(--font); white-space: nowrap;
+    }
+    .rp-follow:hover { color: var(--accent-dk); }
+    .rp-footer {
+      margin-top: 22px; font-size: 11px;
+      color: var(--muted); line-height: 2;
+    }
+
+    /* ══════════════════════════════════════════
+       MORE MENU POPUP
+    ══════════════════════════════════════════ */
+    .more-menu {
+      position: fixed;
+      bottom: 80px; left: 12px;
+      width: 230px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.14);
+      z-index: 1000;
+      display: none;
+      overflow: hidden;
+      animation: popIn .15s ease;
+    }
+    .more-menu.show { display: block; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (min-width: 768px) and (max-width: 1263px) {
+      .more-menu { left: var(--nav-sm); bottom: 20px; }
+    }
+
+    .mm-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+      font-size: 14px; color: var(--text);
+      cursor: pointer; text-decoration: none;
+      transition: background .1s;
+    }
+    .mm-item:hover { background: var(--bg); color: var(--text); }
+    .mm-item svg {
+      width: 18px; height: 18px;
+      stroke: var(--text); fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .mm-item.danger { color: var(--red); }
+    .mm-item.danger svg { stroke: var(--red); }
+    .mm-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* ══════════════════════════════════════════
+       OVERLAY
+    ══════════════════════════════════════════ */
+    .nav-overlay {
+      position: fixed; inset: 0; z-index: 750; display: none;
+    }
+    .nav-overlay.show { display: block; }
+
+    /* ══════════════════════════════════════════
+       MOBILE TOP HEADER
+    ══════════════════════════════════════════ */
+    .top-hdr {
+      display: none;
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--hdr-h);
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      align-items: center; justify-content: space-between;
+      padding: 0 16px;
+      z-index: 920;
+    }
+    .th-logo {
+      font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
+      color: var(--text); text-decoration: none;
+    }
+    .th-actions { display: flex; gap: 4px; }
+    .th-btn {
+      background: none; border: none; cursor: pointer;
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text); position: relative;
+      transition: background .12s;
+    }
+    .th-btn:hover { background: var(--bg); }
+    .th-btn svg, .th-btn i {
+      width: 24px; height: 24px; font-size: 22px;
+      stroke: currentColor; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    /* ══════════════════════════════════════════
+       PAGE-SPECIFIC OVERRIDES
+    ══════════════════════════════════════════ */
+    body.is-reels {
+      background: #000;
+      overflow: hidden;
+    }
+    body.is-reels .sb {
+      width: var(--nav-sm);
+      padding: 0 0 20px;
+      align-items: center;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+    }
+    body.is-reels .sb .sb-item:hover { background: #f0f0f0; }
+    body.is-reels .sb .sb-icon svg { stroke: var(--text); }
+    body.is-reels .sb .sb-logo {
+      padding: 28px 0 16px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+    body.is-reels .sb .sb-logo .logo-text { display: none; }
+    body.is-reels .sb .sb-logo .logo-icon { display: block; }
+    body.is-reels .sb .sb-item {
+      justify-content: center;
+      padding: 12px 10px;
+      gap: 0;
+    }
+    body.is-reels .sb .sb-label { display: none; }
+    body.is-reels .sb .sb-more { width: 100%; }
+    body.is-reels .sb .sb-more .sb-item { justify-content: center; }
+    body.is-reels .main-wrap {
+      margin-left: var(--nav-sm);
+      height: 100vh;
+      overflow: hidden;
+      padding: 0 !important;
+      width: calc(100% - var(--nav-sm));
+    }
+    body.is-reels .main-wrap .container-fluid,
+    body.is-reels .main-wrap .container-fluid .row,
+    body.is-reels .main-wrap .container-fluid .row > main {
+      padding: 0 !important; margin: 0 !important;
+      max-width: 100% !important; height: 100%;
+    }
+    body.is-reels .right-panel { display: none !important; }
+
+    body.is-create-reel { background: #fff; }
+    body.is-create-reel .main-wrap {
+      margin-left: var(--nav-w);
+      min-height: 100vh;
+      background: #fff;
+      padding: 0 !important;
+    }
+    body.is-create-reel .right-panel { display: none !important; }
+    body.is-create-reel .main-wrap main {
+      max-width: 100% !important;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+      padding: 0 !important;
+    }
+    @media (min-width: 768px) and (max-width: 1263px) {
+      body.is-create-reel .main-wrap { margin-left: var(--nav-sm); }
+    }
+
+    body.is-settings .right-panel { display: none !important; }
+    body.is-settings .main-wrap .container-fluid > .row > main {
+      max-width: 100% !important;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+    }
+
+    body.is-chat .top-hdr  { display: none !important; }
+    body.is-chat .right-panel { display: none !important; }
+    body.is-chat .main-wrap {
+      margin-left: var(--nav-w);
+      padding: 0 !important;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    body.is-chat .main-wrap .container-fluid,
+    body.is-chat .main-wrap .container-fluid > .row,
+    body.is-chat .main-wrap .container-fluid > .row > main {
+      height: 100% !important;
+      padding: 0 !important; margin: 0 !important;
+      max-width: 100% !important;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+    }
+    @media (min-width: 768px) and (max-width: 1263px) {
+      body.is-chat .main-wrap { margin-left: var(--nav-sm); }
+    }
+
+    body.is-profile .right-panel { display: none !important; }
+    body.is-profile .main-wrap .container-fluid > .row > main {
+      max-width: 935px !important;
+      margin: 0 auto !important;
+    }
+
+    /* ── Notifications page: full width, no right panel ── */
+    body.is-notifications .right-panel { display: none !important; }
+    body.is-notifications .main-wrap .container-fluid > .row > main {
+      max-width: 680px !important;
+      margin: 0 auto !important;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+    }
+
+    body.is-explore .right-panel { display: none !important; }
+    body.is-explore .main-wrap .container-fluid > .row > main {
+      max-width: 100% !important;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+    }
+
+    /* ══════════════════════════════════════════
+       MOBILE ≤ 767px
+    ══════════════════════════════════════════ */
+    @media (max-width: 767px) {
+
+      body.is-chat .ig-root {
+        height: calc(100dvh - var(--bot-h)) !important;
+      }
+
+      .top-hdr { display: flex; }
+      body.is-chat .top-hdr { display: none !important; }
+
+      .sb {
+        display: flex !important;
+        flex-direction: row !important;
+        position: fixed !important;
+        bottom: 0 !important; top: auto !important;
+        left: 0 !important; right: 0 !important;
+        width: 100% !important;
+        height: var(--bot-h) !important;
+        border-right: none !important;
+        border-top: 1px solid var(--border) !important;
+        padding: 0 !important;
+        z-index: 950 !important;
+        overflow: hidden !important;
+        align-items: center !important;
+        background: var(--white) !important;
+      }
+
+      .sb .sb-logo { display: none !important; }
+      .sb .sb-more { display: none !important; }
+
+      .sb .sb-nav {
+        display: flex !important;
+        flex-direction: row !important;
+        flex: 1 !important;
+        width: 100% !important;
+        gap: 0 !important;
+        align-items: center !important;
+        justify-content: space-around !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+
+      .sb .sb-item {
+        flex: 1 !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        border-radius: 0 !important;
+        height: var(--bot-h) !important;
+        min-width: 0 !important;
+        width: auto !important;
+        background: none !important;
+      }
+      .sb .sb-item:hover { background: none !important; }
+      .sb .sb-label { display: none !important; }
+      .sb .sb-icon { width: 26px !important; height: 26px !important; }
+      .sb .sb-icon svg { width: 26px !important; height: 26px !important; }
+      .sb .sb-avatar { width: 26px !important; height: 26px !important; font-size: 10px !important; }
+
+      /* Hide settings, notifications, and chat from mobile bottom bar */
+      .sb .sb-item[data-nav="settings"] { display: none !important; }
+      .sb .sb-item[data-nav="notifications"] { display: none !important; }
+      .sb .sb-item[data-nav="chat"] { display: none !important; }
+
+      .main-wrap {
+        margin-left: 0 !important;
+        padding-top: var(--hdr-h) !important;
+        padding-bottom: var(--bot-h) !important;
+        min-height: 100dvh;
+      }
+
+      .more-menu {
+        left: 8px !important;
+        bottom: calc(var(--bot-h) + 8px) !important;
+        width: calc(100% - 16px) !important;
+      }
+
+      body.is-chat .main-wrap {
+        margin-left: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: var(--bot-h) !important;
+        height: 100dvh !important;
+        overflow: hidden !important;
+      }
+
+      body.is-reels .sb {
+        background: var(--white) !important;
+        border-top: 1px solid var(--border) !important;
+        z-index: 1001 !important;
+      }
+      body.is-reels .sb .sb-icon svg { stroke: var(--text) !important; }
+      body.is-reels .top-hdr { display: none !important; }
+      body.is-reels .main-wrap {
+        margin-left: 0 !important;
+        padding: 0 0 var(--bot-h) 0 !important;
+        width: 100% !important;
+        height: 100dvh !important;
+      }
+
+      body.is-create-reel .main-wrap {
+        margin-left: 0 !important;
+        padding-top: var(--hdr-h) !important;
+        padding-bottom: var(--bot-h) !important;
+      }
+
+      body.is-settings .main-wrap {
+        padding-top: var(--hdr-h) !important;
+        padding-bottom: var(--bot-h) !important;
+      }
+
+      body.is-profile .main-wrap {
+        padding-top: var(--hdr-h) !important;
+        padding-bottom: var(--bot-h) !important;
+      }
+      body.is-profile .main-wrap .container-fluid > .row > main {
+        max-width: 100% !important;
+      }
+
+      body.is-explore .main-wrap {
+        padding-top: var(--hdr-h) !important;
+        padding-bottom: var(--bot-h) !important;
+      }
+
+      body.is-notifications .main-wrap {
+        padding-top: var(--hdr-h) !important;
+        padding-bottom: var(--bot-h) !important;
+      }
+      body.is-notifications .main-wrap .container-fluid > .row > main {
+        max-width: 100% !important;
+      }
+    }
+
+     /* ── Splash Screen ───────────────────────────────── */
+  #buddyup-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    transition: opacity 0.5s ease;
+    pointer-events: all;
+  }
+ 
+  /* Dark mode: black background */
+  @media (prefers-color-scheme: dark) {
+    #buddyup-splash {
+      background: #000000;
+    }
+  }
+ 
+  #buddyup-splash img {
+    width: 160px;
+    height: 160px;
+    object-fit: contain;
+    opacity: 0;
+    animation: splashFadeIn 0.8s ease forwards;
+    /* Dark mode ma logo white background hatavi ne proper dikhse */
+    border-radius: 24px;
+  }
+ 
+  /* Dark mode ma logo ni background hatavva (agar logo white bg hoy to) */
+  @media (prefers-color-scheme: dark) {
+    #buddyup-splash img {
+      /* BuddyUp logo colored chhe teto dark mode ma sari rite dikhse */
+      filter: drop-shadow(0 0 20px rgba(255,255,255,0.05));
+    }
+  }
+ 
+  @keyframes splashFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+ 
+  /* Splash hide thay tyare */
+  #buddyup-splash.splash-hiding {
+    opacity: 0;
+    pointer-events: none;
+  }
+ 
+  /* Splash completely gone pachhi main content dikhse */
+  body.splash-done #buddyup-splash {
+    display: none;
+  }
+  /* ── End Splash Screen ───────────────────────────── */
+
+
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <div id="buddyup-splash" role="img" aria-label="BuddyUp loading">
+  <img
+    src="{{ url_for('static', path='image/logo.png') }}"
+    alt="BuddyUp"
+    draggable="false">
+</div>
+
+<div class="nav-overlay" id="navOverlay" onclick="closeAllPanels()"></div>
+
+<!-- ════════════════════════════════════════
+     SIDEBAR / BOTTOM TAB BAR
+════════════════════════════════════════ -->
+<nav class="sb" id="sidebar">
+
+  <div class="sb-logo">
+    <a href="{{ request.url_for('home') }}">
+      <span class="logo-text">BuddyUp</span>
+      <span class="logo-icon">🤝</span>
+    </a>
+  </div>
+
+  <div class="sb-nav">
+
+    <!-- Home -->
+    <a class="sb-item" href="{{ request.url_for('home') }}" data-nav="home">
+      <span class="sb-icon">
+        <i class="fa-regular fa-house"></i>
+      </span>
+      <span class="sb-label">Home</span>
+    </a>
+
+    <!-- Search -->
+    <a class="sb-item" href="{{ request.url_for('search_page') }}" data-nav="search">
+      <span class="sb-icon">
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </span>
+      <span class="sb-label">Search</span>
+    </a>
+
+    <!-- Reels -->
+    <a class="sb-item" href="/reels" data-nav="reels">
+      <span class="sb-icon">
+        <i class="fa-solid fa-circle-play"></i>
+      </span>
+      <span class="sb-label">Reels</span>
+    </a>
+
+    <!-- ── NOTIFICATIONS ── -->
+    <a class="sb-item" href="/notifications" data-nav="notifications">
+      <span class="sb-icon" style="position:relative;">
+        <i class="fa-regular fa-bell" id="notifBellIcon"></i>
+        <!-- Badge: shown when unread_count > 0 -->
+        {% if unread_count is defined and unread_count > 0 %}
+        <span class="sb-badge" id="notifBadge">
+          {{ unread_count if unread_count < 100 else '99+' }}
+        </span>
+        {% else %}
+        <span class="sb-badge" id="notifBadge" style="display:none;">0</span>
+        {% endif %}
+      </span>
+      <span class="sb-label">Notifications</span>
+    </a>
+
+    <!-- Create -->
+    <a class="sb-item" href="#" onclick="openCreateModal();return false;">
+      <span class="sb-icon">
+        <i class="fa-solid fa-circle-plus"></i>
+      </span>
+      <span class="sb-label">Create</span>
+    </a>
+
+    <!-- ── MESSAGES (visible on desktop sidebar) ── -->
+    <a class="sb-item {% block nav_chat %}{% endblock %}" href="/chat" data-nav="chat">
+      <span class="sb-icon" style="position:relative;">
+        <svg viewBox="0 0 24 24" class="fill-on-active">
+          <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+        </svg>
+        <span class="sb-badge" id="chatBadge" style="display:none;">0</span>
+      </span>
+      <span class="sb-label">Messages</span>
+    </a>
+
+    <!-- Profile -->
+    {% if user %}
+    <a class="sb-item" href="{{ url_for('view_profile', username=user.username) }}" data-nav="profile">
+      <span class="sb-icon">
+        <span class="sb-avatar">
+          {% if user.profile and user.profile.avatar %}
+            <img src="{{ user.profile.avatar }}" alt="{{ user.username }}">
+          {% else %}
+            {{ user.username[0]|upper }}
+          {% endif %}
+        </span>
+      </span>
+      <span class="sb-label">Profile</span>
+    </a>
+    {% endif %}
+
+    <!-- Settings (desktop only) -->
+    <a class="sb-item d-none d-md-flex" href="/settings" data-nav="settings">
+      <span class="sb-icon">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06
+            a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09
+            A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06
+            A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09
+            A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06
+            A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09
+            a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06
+            A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09
+            a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+      </span>
+      <span class="sb-label">Settings</span>
+    </a>
+
+  </div>
+
+  <!-- More button (desktop only) -->
+  <div class="sb-more d-none d-md-block">
+    <a class="sb-item" href="#" onclick="toggleMore();return false;" id="nav-more">
+      <span class="sb-icon">
+        <svg viewBox="0 0 24 24">
+          <line x1="3" y1="6"  x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </span>
+      <span class="sb-label">More</span>
+    </a>
+  </div>
+
+</nav>
+
+<!-- ════════════════════════════════════════
+     MORE MENU POPUP
+════════════════════════════════════════ -->
+<div class="more-menu" id="moreMenu">
+  <a href="/saved" class="mm-item">
+    <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+    Saved
+  </a>
+  <a href="/activity" class="mm-item">
+    <svg viewBox="0 0 24 24">
+      <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+    Your Activity
+  </a>
+  <a href="/settings" class="mm-item">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06
+        a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09
+        A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06
+        A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09
+        A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06
+        A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09
+        a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06
+        A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09
+        a1.65 1.65 0 00-1.51 1z"/>
+    </svg>
+    Settings
+  </a>
+  <div class="mm-divider"></div>
+  <a href="/auth/logout" class="mm-item danger">
+    <svg viewBox="0 0 24 24">
+      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+      <polyline points="16 17 21 12 16 7"/>
+      <line x1="21" y1="12" x2="9" y2="12"/>
+    </svg>
+    Log Out
+  </a>
+</div>
+
+<!-- ════════════════════════════════════════
+     MOBILE TOP HEADER
+════════════════════════════════════════ -->
+<header class="top-hdr">
+  <a href="{{ request.url_for('home') }}" class="th-logo">BuddyUp</a>
+  <div class="th-actions">
+
+    <!-- Notifications button (mobile header) -->
+    <button class="th-btn" onclick="location.href='/notifications'" style="position:relative" title="Notifications">
+      <i class="fa-regular fa-bell" style="font-size:22px;"></i>
+      {% if unread_count is defined and unread_count > 0 %}
+        <span class="sb-badge" style="top:4px;right:4px;">
+          {{ unread_count if unread_count < 100 else '99+' }}
+        </span>
+      {% endif %}
+    </button>
+
+    <!-- Messages button (mobile header) -->
+    <button class="th-btn" onclick="location.href='/chat'" title="Messages">
+      <svg viewBox="0 0 24 24">
+        <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+      </svg>
+      <span class="sb-badge" id="chatBadgeHdr" style="display:none;top:4px;right:4px;">0</span>
+    </button>
+
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════ -->
+<div class="main-wrap">
+  <div class="container-fluid">
+    <div class="row">
+
+      <main class="col-12 col-xl-7 col-lg-8 py-4 px-3 px-md-4">
+        {% block content %}{% endblock %}
+      </main>
+
+      <aside class="col-xl-3 col-lg-4 d-none d-lg-block right-panel pt-4">
+        {% if user %}
+        <div class="rp-user">
+          <div class="rp-av"
+               onclick="location.href='{{ url_for('view_profile', username=user.username) }}'">
+            {% if user.profile and user.profile.avatar %}
+              <img src="{{ user.profile.avatar }}" alt="{{ user.username }}">
+            {% else %}
+              {{ user.username[0]|upper }}
+            {% endif %}
+          </div>
+          <div>
+            <div class="rp-name">{{ user.username }}</div>
+            <div class="rp-full">
+              {{ user.profile.full_name if user.profile and user.profile.full_name else '' }}
+            </div>
+          </div>
+          <button class="rp-switch">Switch</button>
+        </div>
+        {% endif %}
+
+        {% if suggestions %}
+        <div class="rp-sec-title">
+          Suggested for you
+          <a href="#" class="rp-see-all">See all</a>
+        </div>
+        {% for s in suggestions %}
+        <div class="rp-suggest">
+          <a href="/profile/{{ s.username }}"
+             style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;
+                    text-decoration:none;color:inherit;">
+            <div class="rp-sug-av">
+              {% if s.profile and s.profile.avatar %}
+                <img src="{{ s.profile.avatar }}" alt="{{ s.username }}">
+              {% else %}
+                {{ s.username[0]|upper }}
+              {% endif %}
+            </div>
+            <div style="min-width:0;">
+              <div class="rp-sug-name">{{ s.username }}</div>
+              <div class="rp-sug-sub">Suggested for you</div>
+            </div>
+          </a>
+          <form action="/follow/{{ s.id }}" method="post" style="margin:0">
+            <button type="submit" class="rp-follow">Follow</button>
+          </form>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <div class="rp-footer">
+          About · Help · Press · API · Jobs · Privacy · Terms<br>
+          Cookies · More · © 2025 BuddyUp
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     CREATE MODAL
+════════════════════════════════════════ -->
+<div class="modal fade" id="createModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content"
+         style="border-radius:16px;border:1px solid var(--border);overflow:hidden;
+                box-shadow:0 8px 30px rgba(0,0,0,.12);">
+      <div class="modal-header"
+           style="border-bottom:1px solid var(--border);padding:16px 20px;">
+        <h5 style="font-size:16px;font-weight:700;margin:0;">Create new</h5>
+        <button class="btn-close" data-bs-dismiss="modal"
+                style="font-size:12px;"></button>
+      </div>
+      <div class="modal-body p-0">
+        <a href="{{ url_for('create_post') }}" class="cm-option">
+          <svg viewBox="0 0 24 24" stroke="#0095f6">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <div class="cm-option-info">
+            <span class="cm-option-title">Post</span>
+            <span class="cm-option-sub">Share a photo or video</span>
+          </div>
+        </a>
+        <a href="/reels/create" class="cm-option">
+          <i class="fa-solid fa-circle-play"></i>
+          <div class="cm-option-info">
+            <span class="cm-option-title">Reel</span>
+            <span class="cm-option-sub">Create a short video</span>
+          </div>
+        </a>
+        <a href="/stories/create" class="cm-option">
+          <svg viewBox="0 0 24 24" stroke="#ff9f0a">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 8v4l3 3"/>
+          </svg>
+          <div class="cm-option-info">
+            <span class="cm-option-title">Story</span>
+            <span class="cm-option-sub">Share a photo or video story</span>
+          </div>
+        </a>
+        <a href="#" class="cm-option" style="border-bottom:none;">
+          <svg viewBox="0 0 24 24" stroke="#1dbf73">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <div class="cm-option-info">
+            <span class="cm-option-title">Live</span>
+            <span class="cm-option-sub">Go live with your followers</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     CM-OPTION CSS (inline so it works anywhere)
+════════════════════════════════════════ -->
+<style>
+  .cm-option {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 20px;
+    text-decoration: none; color: var(--text);
+    font-size: 15px; cursor: pointer;
+    transition: background .1s;
+    border-bottom: 1px solid var(--border);
+  }
+  .cm-option:last-child { border-bottom: none; }
+  .cm-option:hover { background: var(--bg); color: var(--text); }
+  .cm-option svg, .cm-option i {
+    width: 22px; height: 22px; flex-shrink: 0;
+    fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round;
+    font-size: 22px;
+  }
+  .cm-option-info { display: flex; flex-direction: column; gap: 2px; }
+  .cm-option-title { font-weight: 600; }
+  .cm-option-sub { font-size: 12px; color: var(--muted); }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ── Auto body class from URL ── */
+(function () {
+  var p = window.location.pathname;
+  var pageMap = [
+    { prefix: '/reels/create',    exact: true,  cls: 'is-create-reel'    },
+    { prefix: '/reels',           exact: false, cls: 'is-reels'          },
+    { prefix: '/settings',        exact: false, cls: 'is-settings'       },
+    { prefix: '/chat',            exact: false, cls: 'is-chat'           },
+    { prefix: '/profile',         exact: false, cls: 'is-profile'        },
+    { prefix: '/user',            exact: false, cls: 'is-profile'        },
+    { prefix: '/notifications',   exact: false, cls: 'is-notifications'  },
+    { prefix: '/search',          exact: false, cls: 'is-explore'        },
+    { prefix: '/explore',         exact: false, cls: 'is-explore'        },
+  ];
+  for (var i = 0; i < pageMap.length; i++) {
+    var m = pageMap[i];
+    var hit = m.exact
+      ? (p === m.prefix)
+      : (p === m.prefix || p.startsWith(m.prefix + '/'));
+    if (hit) { document.body.classList.add(m.cls); break; }
+  }
+})();
+
+/* ── Active nav item ── */
+(function () {
+  var p = window.location.pathname;
+  var rules = [
+    { prefix: '/',              exact: true,  nav: 'home'          },
+    { prefix: '/home',          exact: false, nav: 'home'          },
+    { prefix: '/search',        exact: false, nav: 'search'        },
+    { prefix: '/explore',       exact: false, nav: 'search'        },
+    { prefix: '/reels',         exact: false, nav: 'reels'         },
+    { prefix: '/notifications', exact: false, nav: 'notifications' },
+    { prefix: '/chat',          exact: false, nav: 'chat'          },
+    { prefix: '/settings',      exact: false, nav: 'settings'      },
+    { prefix: '/profile',       exact: false, nav: 'profile'       },
+    { prefix: '/user',          exact: false, nav: 'profile'       },
+  ];
+  var active = null;
+  for (var i = 0; i < rules.length; i++) {
+    var r = rules[i];
+    var hit = r.exact
+      ? (p === r.prefix)
+      : (p === r.prefix || p.startsWith(r.prefix + '/'));
+    if (hit) { active = r.nav; break; }
+  }
+  if (!active) {
+    document.querySelectorAll('.sb-item[data-nav]').forEach(function (el) {
+      try {
+        var href = new URL(el.href, location.origin).pathname;
+        if (href && p === href) active = el.dataset.nav;
+      } catch (e) {}
+    });
+  }
+  if (active) {
+    var el = document.querySelector('.sb-item[data-nav="' + active + '"]');
+    if (el) el.classList.add('active');
+  }
+})();
+
+/* ── Panel helpers ── */
+function closeAllPanels() {
+  document.getElementById('moreMenu').classList.remove('show');
+  document.getElementById('navOverlay').classList.remove('show');
+}
+
+function toggleMore() {
+  document.getElementById('moreMenu').classList.toggle('show');
+}
+
+function openCreateModal() {
+  closeAllPanels();
+  new bootstrap.Modal(document.getElementById('createModal')).show();
+}
+
+document.addEventListener('click', function (e) {
+  var mm = document.getElementById('moreMenu');
+  var mb = document.getElementById('nav-more');
+  if (mm && mb && !mm.contains(e.target) && !mb.contains(e.target)) {
+    mm.classList.remove('show');
+  }
+});
+
+/* ── Live unread badge polling (every 30s) ── */
+(function () {
+  {% if user %}
+
+  function updateBadge(id, count) {
+    var b = document.getElementById(id);
+    if (!b) return;
+    if (count > 0) { b.textContent = count < 100 ? count : '99+'; b.style.display = 'flex'; }
+    else { b.style.display = 'none'; }
+  }
+
+  function refreshNotifBadge() {
+    fetch('/unread-count')
+      .then(function(r) { return r.json(); })
+      .then(function(d) { updateBadge('notifBadge', d.count || 0); })
+      .catch(function() {});
+  }
+
+  function refreshChatBadge() {
+    if (document.body.classList.contains('is-chat')) return;
+    fetch('/api/chat/unread-counts?current_user_id={{ user.id }}')
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var total = 0;
+        Object.values(d).forEach(function(c) { total += c; });
+        /* Update both sidebar badge (desktop) and header badge (mobile) */
+        updateBadge('chatBadge', total);
+        updateBadge('chatBadgeHdr', total);
+      })
+      .catch(function() {});
+  }
+
+  refreshNotifBadge();
+  refreshChatBadge();
+  setInterval(refreshNotifBadge, 30000);
+  setInterval(refreshChatBadge, 30000);
+  
+  {% endif %}
+
+
+})(); 
+
+/* ── Splash screen (all users) ── */
+(function() {
+  var splash = document.getElementById('buddyup-splash');
+  if (!splash) return;
+  var hidden = false;
+  var startTime = performance.now();
+
+  function hideSplash() {
+    if (hidden) return;
+    hidden = true;
+    splash.classList.add('splash-hiding');
+    setTimeout(function() {
+      document.body.classList.add('splash-done');
+    }, 500);
+  }
+
+  window.addEventListener('load', function() {
+    var elapsed = performance.now() - startTime;
+    var remaining = Math.max(0, 800 - elapsed);
+    setTimeout(hideSplash, remaining);
+  });
+
+  setTimeout(hideSplash, 8000); // fallback
+})();
+
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

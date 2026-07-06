@@ -1,0 +1,907 @@
+{% extends "base.html" %}
+{% block title %}New Post — BuddyUp{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f0ede8;--surface:#fff;--surface2:#faf9f7;--border:#e0ddd8;--border2:#ccc9c3;
+  --text:#18181a;--text2:#6b6965;--text3:#a09d98;
+  --accent:#1a1a2e;--accent-h:#16213e;--blue:#3b82f6;
+  --red:#ef4444;--green:#22c55e;--yellow:#f59e0b;
+  --shadow:0 1px 8px rgba(0,0,0,.06);--shadow-lg:0 12px 48px rgba(0,0,0,.12);
+  --font:'DM Sans',sans-serif;--font-h:'Syne',sans-serif;--r:16px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── Shell wraps the card, accounts for sidebar ── */
+.cp-shell {
+  /* Desktop: sidebar is ~240px wide in base.html, so offset accordingly */
+  min-height:100vh;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding:28px 20px 60px;
+}
+
+.cp-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  box-shadow:var(--shadow-lg);
+  width:100%;
+  max-width:980px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ── Header ── */
+.cp-hdr {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 24px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.cp-title {
+  font-family:var(--font-h);
+  font-size:17px;
+  font-weight:700;
+  letter-spacing:-.02em;
+}
+.btn-back {
+  display:flex;align-items:center;gap:6px;
+  padding:7px 14px;
+  border:1.5px solid var(--border);
+  border-radius:9px;
+  font-size:13px;font-weight:600;
+  color:var(--text2);
+  text-decoration:none;
+  background:var(--bg);
+  transition:all .18s;
+}
+.btn-back:hover{color:var(--text);border-color:var(--border2);background:#fff}
+
+/* ── Body: ALWAYS horizontal on desktop ── */
+.cp-body {
+  display:flex;
+  flex-direction:row;        /* ← key fix */
+  min-height:580px;
+  flex:1;
+}
+
+/* ══ LEFT: image panel ══ */
+.img-panel {
+  width:420px;
+  min-width:320px;
+  flex-shrink:0;
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  background:#111;
+}
+
+.stage {
+  position:relative;
+  flex:1;
+  min-height:320px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  cursor:pointer;
+}
+
+.empty-hint {
+  display:flex;flex-direction:column;align-items:center;
+  gap:12px;padding:40px 20px;user-select:none;
+}
+.empty-hint.gone{display:none}
+.eh-icon {
+  width:68px;height:68px;border-radius:50%;
+  border:2px dashed rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;transition:transform .2s;
+}
+.stage:hover .eh-icon{transform:scale(1.08)}
+.eh-lbl{font-size:14px;font-weight:600;color:rgba(255,255,255,.5)}
+.eh-sub{font-size:12px;color:rgba(255,255,255,.25);text-align:center;line-height:1.6}
+
+.main-img {
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  object-fit:contain;
+  display:none;
+}
+.main-img.show{display:block}
+
+.drag-ov {
+  display:none;position:absolute;inset:4px;
+  border:2.5px dashed var(--blue);border-radius:12px;
+  background:rgba(59,130,246,.12);
+  align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;color:var(--blue);
+  pointer-events:none;
+}
+.drag-ov.show{display:flex}
+
+.nav-btn {
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:32px;height:32px;border-radius:50%;border:none;
+  background:rgba(0,0,0,.55);color:#fff;font-size:17px;cursor:pointer;
+  display:none;align-items:center;justify-content:center;
+  transition:background .15s;z-index:5;backdrop-filter:blur(4px);
+}
+.nav-btn.show{display:flex}
+.nav-btn:hover{background:rgba(0,0,0,.8)}
+#prevBtn{left:10px}#nextBtn{right:10px}
+
+.img-ctr {
+  position:absolute;top:10px;right:10px;z-index:5;
+  background:rgba(0,0,0,.6);color:#fff;border-radius:20px;
+  padding:3px 10px;font-size:11px;font-weight:700;
+  display:none;backdrop-filter:blur(4px);
+}
+.img-ctr.show{display:block}
+
+/* aspect bar */
+.asp-bar {
+  display:none;gap:6px;
+  padding:9px 12px;
+  background:#1a1a1a;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.asp-bar.show{display:flex}
+.asp-btn {
+  flex:1;padding:5px 4px;text-align:center;
+  border-radius:7px;border:1.5px solid rgba(255,255,255,.1);
+  font-size:11px;font-weight:700;color:rgba(255,255,255,.35);
+  cursor:pointer;background:transparent;transition:all .18s;
+  font-family:var(--font);
+}
+.asp-btn.active{border-color:var(--blue);color:var(--blue);background:rgba(59,130,246,.12)}
+
+/* thumbnails */
+.thumb-strip {
+  display:flex;gap:8px;
+  padding:10px 12px;
+  overflow-x:auto;
+  background:#161616;
+  border-top:1px solid rgba(255,255,255,.06);
+  min-height:76px;
+  align-items:center;
+  scrollbar-width:none;
+  flex-shrink:0;
+}
+.thumb-strip::-webkit-scrollbar{display:none}
+.thumb {
+  position:relative;width:52px;height:52px;
+  flex-shrink:0;border-radius:8px;overflow:hidden;
+  cursor:pointer;border:2.5px solid transparent;
+  transition:border-color .2s;
+}
+.thumb.active{border-color:var(--blue)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-del {
+  position:absolute;top:2px;right:2px;
+  width:16px;height:16px;
+  background:rgba(0,0,0,.75);border:none;border-radius:50%;
+  color:#fff;font-size:9px;font-weight:900;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .15s;
+}
+.thumb:hover .thumb-del{opacity:1}
+.thumb-add {
+  width:52px;height:52px;flex-shrink:0;border-radius:8px;
+  border:1.5px dashed rgba(255,255,255,.2);background:transparent;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;cursor:pointer;gap:3px;
+  font-size:9px;font-weight:700;color:rgba(255,255,255,.3);
+  transition:all .18s;
+}
+.thumb-add:hover{border-color:var(--blue);color:var(--blue);background:rgba(59,130,246,.08)}
+.thumb-add span{font-size:19px;line-height:1}
+
+#fileInput{display:none}
+
+/* ══ RIGHT: form panel ══ */
+.form-panel {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  padding:20px 24px;
+  gap:16px;
+  overflow-y:auto;
+  max-height:680px;
+  min-width:0;
+}
+
+/* Scrollbar for form panel */
+.form-panel::-webkit-scrollbar{width:4px}
+.form-panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.user-row{display:flex;align-items:center;gap:10px}
+.uav {
+  width:38px;height:38px;border-radius:50%;overflow:hidden;
+  background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;color:#fff;flex-shrink:0;
+}
+.uav img{width:100%;height:100%;object-fit:cover}
+.u-name{font-family:var(--font-h);font-size:14px;font-weight:700}
+.u-badge {
+  font-size:10px;font-weight:700;color:var(--text3);
+  background:var(--bg);padding:2px 8px;
+  border-radius:20px;border:1px solid var(--border);
+  text-transform:uppercase;letter-spacing:.04em;
+}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.flbl{font-size:10px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.08em}
+
+/* caption */
+.cap-wrap{position:relative}
+.cap-in {
+  width:100%;
+  border:1.5px solid var(--border);border-radius:11px;
+  padding:10px 12px 28px;
+  font-size:14px;line-height:1.6;font-family:var(--font);color:var(--text);
+  resize:none;background:var(--surface2);
+  transition:border-color .18s,background .18s;outline:none;
+  min-height:96px;
+}
+.cap-in:focus{border-color:var(--accent);background:#fff}
+.cap-ctr{position:absolute;bottom:8px;right:10px;font-size:10px;font-weight:700;color:var(--text3)}
+.cap-ctr.warn{color:var(--yellow)}
+.cap-ctr.over{color:var(--red)}
+
+/* shared dropdown */
+.dd {
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:12px;box-shadow:var(--shadow-lg);
+  max-height:200px;overflow-y:auto;display:none;
+}
+.dd.open{display:block}
+.dd-row {
+  display:flex;align-items:center;padding:9px 12px;
+  cursor:pointer;border-bottom:1px solid var(--border);
+  transition:background .1s;font-size:13px;
+}
+.dd-row:last-child{border-bottom:none}
+.dd-row:hover{background:var(--surface2)}
+.dd-empty{padding:10px 12px;font-size:13px;color:var(--text3)}
+.ht-name{font-weight:700;color:var(--blue)}
+.ht-cnt{font-size:11px;color:var(--text3);margin-left:auto}
+
+.tag-av {
+  width:32px;height:32px;border-radius:50%;overflow:hidden;flex-shrink:0;
+  background:linear-gradient(135deg,#f09433,#dc2743);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:#fff;margin-right:10px;
+}
+.tag-av img{width:100%;height:100%;object-fit:cover}
+.tag-un{font-size:13px;font-weight:700}
+.tag-fn{font-size:11px;color:var(--text3)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.chip {
+  display:flex;align-items:center;gap:5px;
+  background:#eff6ff;border:1.5px solid #bfdbfe;
+  border-radius:20px;padding:3px 9px;
+  font-size:12px;font-weight:700;color:#1d4ed8;
+}
+.chip-x{cursor:pointer;opacity:.5;font-size:14px;line-height:1;transition:opacity .15s}
+.chip-x:hover{opacity:1}
+
+.txt-in {
+  width:100%;border:1.5px solid var(--border);border-radius:10px;
+  padding:9px 12px;font-size:14px;font-family:var(--font);color:var(--text);
+  background:var(--surface2);transition:border-color .18s,background .18s;outline:none;
+}
+.txt-in:focus{border-color:var(--accent);background:#fff}
+
+/* ── Music ── */
+.song-wrap{position:relative}
+.song-in-wrap{position:relative}
+.song-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none}
+.song-in {
+  width:100%;border:1.5px solid var(--border);border-radius:10px;
+  padding:9px 12px 9px 34px;font-size:14px;font-family:var(--font);color:var(--text);
+  background:var(--surface2);transition:border-color .18s,background .18s;outline:none;
+}
+.song-in:focus{border-color:var(--accent);background:#fff}
+.song-dd {
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:12px;box-shadow:var(--shadow-lg);
+  max-height:220px;overflow-y:auto;display:none;
+}
+.song-dd.open{display:block}
+.song-row {
+  display:flex;align-items:center;gap:10px;padding:9px 12px;
+  cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s;
+}
+.song-row:last-child{border-bottom:none}
+.song-row:hover{background:var(--surface2)}
+.song-art{width:40px;height:40px;border-radius:7px;object-fit:cover;flex-shrink:0;background:var(--bg)}
+.s-info{flex:1;min-width:0}
+.s-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-artist{font-size:11px;color:var(--text3)}
+.s-dur{font-size:11px;color:var(--text3);flex-shrink:0}
+.s-loading{padding:12px;font-size:13px;color:var(--text3);text-align:center}
+
+.sel-song {
+  display:none;align-items:center;gap:10px;margin-top:7px;
+  background:#f0fdf4;border:1.5px solid #bbf7d0;
+  border-radius:11px;padding:9px 12px;
+}
+.sel-song.show{display:flex}
+.ss-art{width:36px;height:36px;border-radius:6px;object-fit:cover;flex-shrink:0;background:var(--bg)}
+.ss-info{flex:1;min-width:0}
+.ss-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-artist{font-size:11px;color:var(--text2)}
+.ss-rm{background:none;border:none;cursor:pointer;color:var(--text3);font-size:17px;padding:2px;transition:color .15s;flex-shrink:0}
+.ss-rm:hover{color:var(--red)}
+
+.ap-wrap{display:none;margin-top:7px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px 11px;align-items:center;gap:9px}
+.ap-wrap.show{display:flex}
+.ap-btn{width:28px;height:28px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+.ap-btn:hover{background:var(--accent-h)}
+.ap-bar{flex:1;position:relative;height:4px;background:var(--border);border-radius:2px;cursor:pointer}
+.ap-fill{height:100%;background:var(--accent);border-radius:2px;width:0%}
+.ap-time{font-size:11px;color:var(--text3);flex-shrink:0}
+
+/* visibility */
+.vis-row{display:flex;gap:7px}
+.vis-opt {
+  flex:1;padding:9px 5px;border-radius:10px;
+  border:1.5px solid var(--border);cursor:pointer;
+  text-align:center;background:var(--surface2);transition:all .18s;
+}
+.vis-opt.active{border-color:var(--accent);background:#f0f0f8}
+.vis-icon{font-size:17px;display:block;margin-bottom:3px}
+.vis-lbl{font-size:11px;font-weight:700;color:var(--text2)}
+.vis-opt.active .vis-lbl{color:var(--accent)}
+
+/* Advanced */
+.adv-toggle{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;user-select:none;padding:2px 0}
+.adv-toggle:hover{color:var(--text)}
+.adv-chev{font-size:11px;transition:transform .2s;margin-left:auto}
+.adv-chev.open{transform:rotate(180deg)}
+.adv-opts{display:none;flex-direction:column;gap:12px;padding-top:4px}
+.adv-opts.open{display:flex}
+.tgl-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)}
+.tgl-row:last-child{border-bottom:none}
+.tgl-lbl{font-size:13px;font-weight:600}
+.tgl-sub{font-size:11px;color:var(--text3)}
+.tgl{position:relative;width:38px;height:21px;flex-shrink:0}
+.tgl input{opacity:0;width:0;height:0;position:absolute}
+.tgl-knob{position:absolute;inset:0;background:var(--border);border-radius:22px;cursor:pointer;transition:background .2s}
+.tgl-knob::before{content:'';position:absolute;width:15px;height:15px;background:#fff;border-radius:50%;left:3px;bottom:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.tgl input:checked+.tgl-knob{background:var(--accent)}
+.tgl input:checked+.tgl-knob::before{transform:translateX(17px)}
+
+/* Submit */
+.submit-area{margin-top:auto;padding-top:4px;display:flex;flex-direction:column;gap:7px}
+.btn-post{
+  width:100%;padding:13px;
+  background:var(--accent);color:#fff;border:none;border-radius:12px;
+  font-size:15px;font-family:var(--font-h);font-weight:700;letter-spacing:-.01em;
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-post:hover:not(:disabled){background:var(--accent-h);transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.btn-post:active:not(:disabled){transform:translateY(0)}
+.btn-post:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-spin{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.btn-post.loading .btn-spin{display:block}
+.btn-post.loading .btn-txt{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fmsg{padding:9px 12px;border-radius:8px;font-size:13px;text-align:center;display:none;font-weight:600}
+.fmsg.err{display:block;background:#fef2f2;border:1px solid #fecaca;color:var(--red)}
+.fmsg.ok{display:block;background:#f0fdf4;border:1px solid #bbf7d0;color:var(--green)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:700px){
+  .cp-body{flex-direction:column}
+  .img-panel{width:100%;min-width:unset;border-right:none;border-bottom:1px solid rgba(255,255,255,.06)}
+  .form-panel{max-height:none;padding:16px}
+  .stage{min-height:260px}
+  .cp-shell{padding:0 0 60px}
+  .cp-card{border-radius:0;border:none}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cp-shell">
+ <div class="cp-card">
+
+  <div class="cp-hdr">
+   <span class="cp-title">Create post</span>
+   <a href="/posts/" class="btn-back">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    Back
+   </a>
+  </div>
+
+  <div class="cp-body">
+
+   <!-- ══ LEFT: Image Panel ══ -->
+   <div class="img-panel">
+    <div class="stage" id="stage"
+      ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)"
+      onclick="handleStageClick()">
+
+     <div class="empty-hint" id="emptyHint">
+      <div class="eh-icon">🖼️</div>
+      <div class="eh-lbl">Drop images or click to browse</div>
+      <div class="eh-sub">JPG · PNG · WEBP · GIF<br>Max 10MB · Up to 10 images</div>
+     </div>
+
+     <img class="main-img" id="mainImg" alt="">
+     <div class="drag-ov" id="dragOv">+ Drop to add</div>
+     <button type="button" class="nav-btn" id="prevBtn" onclick="event.stopPropagation();prevImg()">‹</button>
+     <button type="button" class="nav-btn" id="nextBtn" onclick="event.stopPropagation();nextImg()">›</button>
+     <div class="img-ctr" id="imgCtr">1/1</div>
+    </div>
+
+    <div class="asp-bar" id="aspBar">
+     <button type="button" class="asp-btn active" data-r="original" onclick="setAspect('original',this)">Original</button>
+     <button type="button" class="asp-btn" data-r="1:1" onclick="setAspect('1:1',this)">1:1</button>
+     <button type="button" class="asp-btn" data-r="4:5" onclick="setAspect('4:5',this)">4:5</button>
+     <button type="button" class="asp-btn" data-r="16:9" onclick="setAspect('16:9',this)">16:9</button>
+    </div>
+
+    <div class="thumb-strip" id="thumbStrip">
+     <div class="thumb-add" id="thumbAdd" onclick="triggerFile()"><span>＋</span>Add</div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+   </div>
+
+   <!-- ══ RIGHT: Form Panel ══ -->
+   <div class="form-panel">
+    <form id="postForm" onsubmit="submitPost(event)">
+
+     <input type="hidden" name="csrf_token"    value="{{ request.session.get('csrf_token','') }}">
+     <input type="hidden" name="aspect_ratio"  id="aspInput"   value="original">
+     <input type="hidden" name="visibility"    id="visInput"   value="everyone">
+     <input type="hidden" name="music_title"   id="mTitleIn"   value="">
+     <input type="hidden" name="music_artist"  id="mArtistIn"  value="">
+     <input type="hidden" name="music_url"     id="mUrlIn"     value="">
+     <div id="taggedInputs"></div>
+
+     <!-- User row -->
+     <div class="user-row">
+      <div class="uav">
+       {% if user.profile and user.profile.avatar %}
+        <img src="{{ user.profile.avatar }}" alt="">
+       {% else %}{{ user.username[0]|upper }}{% endif %}
+      </div>
+      <div>
+       <div class="u-name">{{ user.username }}</div>
+       <div class="u-badge">New post</div>
+      </div>
+     </div>
+
+     <!-- Caption -->
+     <div class="field">
+      <label class="flbl">Caption</label>
+      <div class="cap-wrap" style="position:relative">
+       <textarea class="cap-in" name="content" id="capEl"
+         placeholder="Write a caption… #hashtags help reach more people"
+         oninput="onCaption(this)" maxlength="2200" rows="4"></textarea>
+       <span class="cap-ctr" id="capCtr">0 / 2200</span>
+       <div class="dd" id="htDd"></div>
+      </div>
+     </div>
+
+     <!-- Location -->
+     <div class="field">
+      <label class="flbl">Location</label>
+      <input class="txt-in" type="text" name="location" placeholder="📍 Add a location…">
+     </div>
+
+     <!-- Tag people -->
+     <div class="field">
+      <label class="flbl">Tag people</label>
+      <div style="position:relative">
+       <input class="txt-in" type="text" id="tagEl"
+         placeholder="🔍 Search by username…"
+         oninput="searchUsers(this.value)" autocomplete="off">
+       <div class="dd" id="tagDd"></div>
+      </div>
+      <div class="chips" id="chips"></div>
+     </div>
+
+     <!-- Music -->
+     <div class="field">
+      <label class="flbl">🎵 Add music</label>
+      <div class="song-wrap">
+       <div class="song-in-wrap">
+        <span class="song-icon">🎵</span>
+        <input class="song-in" type="text" id="songEl"
+          placeholder="Search song or artist…"
+          oninput="searchSongs(this.value)" autocomplete="off">
+       </div>
+       <div class="song-dd" id="songDd"></div>
+      </div>
+      <div class="sel-song" id="selSong">
+       <img class="ss-art" id="ssArt" src="" alt="">
+       <div class="ss-info">
+        <div class="ss-title" id="ssTitle"></div>
+        <div class="ss-artist" id="ssArtist"></div>
+       </div>
+       <button type="button" class="ss-rm" onclick="removeSong()">✕</button>
+      </div>
+      <div class="ap-wrap" id="apWrap">
+       <button type="button" class="ap-btn" id="apBtn" onclick="toggleAudio()">▶</button>
+       <div class="ap-bar" id="apBar" onclick="seekAudio(event)">
+        <div class="ap-fill" id="apFill"></div>
+       </div>
+       <span class="ap-time" id="apTime">0:00</span>
+      </div>
+     </div>
+
+     <!-- Audience -->
+     <div class="field">
+      <label class="flbl">Audience</label>
+      <div class="vis-row">
+       <div class="vis-opt active" onclick="setVis('everyone',this)">
+        <span class="vis-icon">🌍</span><span class="vis-lbl">Everyone</span>
+       </div>
+       <div class="vis-opt" onclick="setVis('followers',this)">
+        <span class="vis-icon">👥</span><span class="vis-lbl">Followers</span>
+       </div>
+       <div class="vis-opt" onclick="setVis('only_me',this)">
+        <span class="vis-icon">🔒</span><span class="vis-lbl">Only me</span>
+       </div>
+      </div>
+     </div>
+
+     <!-- Advanced options -->
+     <div>
+      <div class="adv-toggle" onclick="toggleAdv()">
+       <span>⚙️</span> Advanced options
+       <span class="adv-chev" id="advChev">▼</span>
+      </div>
+      <div class="adv-opts" id="advOpts">
+       <div class="tgl-row">
+        <div>
+         <div class="tgl-lbl">Hide like count</div>
+         <div class="tgl-sub">Only you can see total likes</div>
+        </div>
+        <label class="tgl">
+         <input type="checkbox" name="hide_like_count" id="hideLikeCheck">
+         <span class="tgl-knob"></span>
+        </label>
+       </div>
+       <div class="tgl-row">
+        <div>
+         <div class="tgl-lbl">Turn off comments</div>
+         <div class="tgl-sub">Nobody can comment on this post</div>
+        </div>
+        <label class="tgl">
+         <input type="checkbox" name="disable_comments" id="disableCommentsCheck">
+         <span class="tgl-knob"></span>
+        </label>
+       </div>
+       <div class="field" style="padding-top:4px">
+        <label class="flbl">Alt text</label>
+        <input class="txt-in" type="text" name="alt_text"
+          placeholder="Describe your image for accessibility…">
+       </div>
+      </div>
+     </div>
+
+     <!-- Submit -->
+     <div class="submit-area">
+      <div class="fmsg" id="fmsg"></div>
+      <button type="submit" class="btn-post" id="postBtn">
+       <div class="btn-spin"></div>
+       <span class="btn-txt">Share post →</span>
+      </button>
+     </div>
+
+    </form>
+   </div><!-- /form-panel -->
+  </div><!-- /cp-body -->
+ </div><!-- /cp-card -->
+</div><!-- /cp-shell -->
+
+<script>
+'use strict';
+
+const MAX_FILES = 10;
+const MAX_BYTES = 10 * 1024 * 1024;
+const OK_TYPES  = ['image/jpeg','image/png','image/webp','image/gif'];
+let files       = [];
+let activeIdx   = 0;
+
+function handleStageClick() { if (!files.length) triggerFile(); }
+function triggerFile() { document.getElementById('fileInput').click(); }
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  [...e.target.files].forEach(addFile);
+  e.target.value = '';
+});
+
+function onDragOver(e) { e.preventDefault(); document.getElementById('dragOv').classList.add('show'); }
+function onDragLeave()  { document.getElementById('dragOv').classList.remove('show'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dragOv').classList.remove('show');
+  [...e.dataTransfer.files].filter(f => OK_TYPES.includes(f.type)).forEach(addFile);
+}
+
+function addFile(file) {
+  if (files.length >= MAX_FILES) return showMsg('Max ' + MAX_FILES + ' images allowed', 'err');
+  if (!OK_TYPES.includes(file.type)) return showMsg('Invalid file type', 'err');
+  if (file.size > MAX_BYTES) return showMsg(file.name + ' too large (max 10MB)', 'err');
+  const r = new FileReader();
+  r.onload = e => {
+    files.push({ file, url: e.target.result });
+    document.getElementById('emptyHint').classList.add('gone');
+    document.getElementById('aspBar').classList.add('show');
+    renderThumbs();
+    setActive(files.length - 1);
+  };
+  r.readAsDataURL(file);
+}
+
+function removeFile(idx) {
+  files.splice(idx, 1);
+  if (!files.length) {
+    document.getElementById('emptyHint').classList.remove('gone');
+    document.getElementById('mainImg').classList.remove('show');
+    document.getElementById('aspBar').classList.remove('show');
+    ['prevBtn','nextBtn'].forEach(id => document.getElementById(id).classList.remove('show'));
+    document.getElementById('imgCtr').classList.remove('show');
+    activeIdx = 0;
+  } else {
+    setActive(Math.min(idx, files.length - 1));
+  }
+  renderThumbs();
+}
+
+function renderThumbs() {
+  const strip = document.getElementById('thumbStrip');
+  strip.innerHTML = '';
+  files.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'thumb' + (i === activeIdx ? ' active' : '');
+    d.onclick = () => setActive(i);
+    d.innerHTML = `<img src="${f.url}" alt=""><button type="button" class="thumb-del" onclick="event.stopPropagation();removeFile(${i})">✕</button>`;
+    strip.appendChild(d);
+  });
+  const a = document.createElement('div');
+  a.className = 'thumb-add';
+  a.onclick = triggerFile;
+  a.innerHTML = '<span>＋</span>Add';
+  strip.appendChild(a);
+}
+
+function setActive(idx) {
+  activeIdx = idx;
+  const img = document.getElementById('mainImg');
+  img.src = files[idx].url;
+  img.classList.add('show');
+  const multi = files.length > 1;
+  document.getElementById('prevBtn').classList.toggle('show', multi && idx > 0);
+  document.getElementById('nextBtn').classList.toggle('show', multi && idx < files.length - 1);
+  document.getElementById('imgCtr').classList.toggle('show', multi);
+  document.getElementById('imgCtr').textContent = (idx + 1) + '/' + files.length;
+  renderThumbs();
+}
+
+function prevImg() { if (activeIdx > 0) setActive(activeIdx - 1); }
+function nextImg() { if (activeIdx < files.length - 1) setActive(activeIdx + 1); }
+
+function setAspect(r, btn) {
+  document.getElementById('aspInput').value = r;
+  document.querySelectorAll('.asp-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* Caption + hashtag */
+let htTimer = null;
+function onCaption(el) {
+  const len = el.value.length;
+  const ctr = document.getElementById('capCtr');
+  ctr.textContent = len + ' / 2200';
+  ctr.className = 'cap-ctr' + (len > 2200 ? ' over' : len > 1800 ? ' warn' : '');
+  const cur = el.selectionStart;
+  const text = el.value.substring(0, cur);
+  const m = text.match(/#(\w*)$/);
+  if (m) { clearTimeout(htTimer); htTimer = setTimeout(() => fetchHashtags(m[1]), 240); }
+  else closeHt();
+}
+async function fetchHashtags(q) {
+  const dd = document.getElementById('htDd');
+  try {
+    const res = await fetch('/api/hashtags/search?q=' + encodeURIComponent(q) + '&limit=8');
+    const data = await res.json();
+    if (!data.length) { dd.innerHTML = `<div class="dd-empty">No tags yet</div>`; dd.classList.add('open'); return; }
+    dd.innerHTML = data.map(h =>
+      `<div class="dd-row" onclick="insertTag('${escH(h.tag)}')">
+        <span class="ht-name">#${escH(h.tag)}</span>
+        <span class="ht-cnt">${fmtN(h.use_count || 0)} posts</span>
+       </div>`).join('');
+    dd.classList.add('open');
+  } catch { closeHt(); }
+}
+function insertTag(tag) {
+  const el = document.getElementById('capEl');
+  const cur = el.selectionStart;
+  const pre = el.value.substring(0, cur).replace(/#\w*$/, '#' + tag + ' ');
+  el.value = pre + el.value.substring(cur);
+  el.focus(); el.setSelectionRange(pre.length, pre.length);
+  closeHt(); onCaption(el);
+}
+function closeHt() { document.getElementById('htDd').classList.remove('open'); }
+
+/* Tag users */
+let tagged = {}, tagTimer = null;
+async function searchUsers(q) {
+  clearTimeout(tagTimer);
+  const dd = document.getElementById('tagDd');
+  if (!q.trim()) { dd.classList.remove('open'); return; }
+  tagTimer = setTimeout(async () => {
+    try {
+      const res = await fetch('/api/users/search?q=' + encodeURIComponent(q) + '&limit=7');
+      const data = await res.json();
+      if (!data.length) { dd.classList.remove('open'); return; }
+      dd.innerHTML = data.map(u =>
+        `<div class="dd-row" onclick="addTag('${escH(String(u.id))}','${escH(u.username)}','${escH(u.avatar||'')}')">
+          <div class="tag-av">${u.avatar ? `<img src="${escH(u.avatar)}" alt="">` : u.username[0].toUpperCase()}</div>
+          <div><div class="tag-un">@${escH(u.username)}</div>${u.full_name ? `<div class="tag-fn">${escH(u.full_name)}</div>` : ''}</div>
+         </div>`).join('');
+      dd.classList.add('open');
+    } catch { dd.classList.remove('open'); }
+  }, 240);
+}
+function addTag(id, uname, avatar) {
+  if (tagged[id]) return;
+  tagged[id] = { username: uname, avatar };
+  document.getElementById('tagEl').value = '';
+  document.getElementById('tagDd').classList.remove('open');
+  renderChips();
+}
+function removeTag(id) { delete tagged[id]; renderChips(); }
+function renderChips() {
+  document.getElementById('chips').innerHTML = Object.entries(tagged)
+    .map(([id, u]) => `<div class="chip">@${escH(u.username)}<span class="chip-x" onclick="removeTag('${id}')">×</span></div>`).join('');
+  document.getElementById('taggedInputs').innerHTML = Object.keys(tagged)
+    .map(id => `<input type="hidden" name="tagged_users" value="${id}">`).join('');
+}
+
+/* Music */
+let songTimer = null, audioEl = null, selSong = null;
+async function searchSongs(q) {
+  clearTimeout(songTimer);
+  const dd = document.getElementById('songDd');
+  if (!q.trim()) { dd.classList.remove('open'); return; }
+  dd.innerHTML = '<div class="s-loading">Searching…</div>'; dd.classList.add('open');
+  songTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=8`);
+      const data = await res.json();
+      if (!data.results?.length) { dd.innerHTML = '<div class="s-loading">No results</div>'; return; }
+      dd.innerHTML = data.results.map(s => {
+        const dur = s.trackTimeMillis ? fmtDur(s.trackTimeMillis) : '';
+        const thumb = (s.artworkUrl60 || '').replace('60x60', '100x100');
+        const song = { name: s.trackName, artist: s.artistName, thumb, preview: s.previewUrl || '', dur };
+        return `<div class="song-row" onclick='pickSong(${JSON.stringify(song).replace(/'/g,"&#39;")})'>
+          ${thumb ? `<img class="song-art" src="${escH(thumb)}" alt="">` : '<div class="song-art"></div>'}
+          <div class="s-info"><div class="s-title">${escH(s.trackName)}</div><div class="s-artist">${escH(s.artistName)}</div></div>
+          <div class="s-dur">${dur}</div></div>`;
+      }).join('');
+    } catch { dd.innerHTML = '<div class="s-loading">Could not load</div>'; }
+  }, 380);
+}
+function pickSong(song) {
+  if (typeof song === 'string') song = JSON.parse(song);
+  selSong = song;
+  document.getElementById('mTitleIn').value = song.name;
+  document.getElementById('mArtistIn').value = song.artist;
+  document.getElementById('mUrlIn').value = song.preview;
+  document.getElementById('ssTitle').textContent = song.name;
+  document.getElementById('ssArtist').textContent = song.artist;
+  const art = document.getElementById('ssArt');
+  if (song.thumb) { art.src = song.thumb; art.style.display = 'block'; } else art.style.display = 'none';
+  document.getElementById('selSong').classList.add('show');
+  document.getElementById('songEl').value = '';
+  document.getElementById('songDd').classList.remove('open');
+  if (song.preview) {
+    document.getElementById('apWrap').classList.add('show');
+    if (audioEl) { audioEl.pause(); audioEl = null; }
+    audioEl = new Audio(song.preview);
+    audioEl.ontimeupdate = updateAP;
+    audioEl.onended = () => { document.getElementById('apBtn').textContent = '▶'; document.getElementById('apFill').style.width = '0%'; document.getElementById('apTime').textContent = '0:00'; };
+  } else { document.getElementById('apWrap').classList.remove('show'); }
+}
+function removeSong() {
+  selSong = null;
+  if (audioEl) { audioEl.pause(); audioEl = null; }
+  ['mTitleIn','mArtistIn','mUrlIn'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('selSong').classList.remove('show');
+  document.getElementById('apWrap').classList.remove('show');
+  document.getElementById('apBtn').textContent = '▶';
+}
+function toggleAudio() {
+  if (!audioEl) return;
+  if (audioEl.paused) { audioEl.play().catch(() => {}); document.getElementById('apBtn').textContent = '⏸'; }
+  else { audioEl.pause(); document.getElementById('apBtn').textContent = '▶'; }
+}
+function updateAP() {
+  if (!audioEl || !audioEl.duration) return;
+  document.getElementById('apFill').style.width = (audioEl.currentTime / audioEl.duration * 100) + '%';
+  document.getElementById('apTime').textContent = fmtSec(audioEl.currentTime);
+}
+function seekAudio(e) {
+  if (!audioEl || !audioEl.duration) return;
+  audioEl.currentTime = (e.offsetX / document.getElementById('apBar').offsetWidth) * audioEl.duration;
+}
+
+/* Visibility & Advanced */
+function setVis(val, el) {
+  document.getElementById('visInput').value = val;
+  document.querySelectorAll('.vis-opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+}
+function toggleAdv() {
+  document.getElementById('advOpts').classList.toggle('open');
+  document.getElementById('advChev').classList.toggle('open');
+}
+
+/* Submit */
+async function submitPost(e) {
+  e.preventDefault();
+  if (!files.length) return showMsg('Please add at least one image', 'err');
+  const btn = document.getElementById('postBtn');
+  btn.classList.add('loading'); btn.disabled = true;
+  showMsg('', '');
+  if (audioEl) audioEl.pause();
+  const fd = new FormData(document.getElementById('postForm'));
+  files.forEach(f => fd.append('images', f.file, f.file.name));
+  try {
+    const res = await fetch('/posts/create', { method: 'POST', body: fd });
+    if (res.ok || res.redirected) {
+      showMsg('✓ Shared! Redirecting…', 'ok');
+      setTimeout(() => window.location.href = '/posts/', 1100);
+    } else {
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.detail || 'Failed');
+    }
+  } catch(err) {
+    showMsg('⚠️ ' + err.message, 'err');
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+/* Close dropdowns */
+document.addEventListener('click', e => {
+  if (!e.target.closest('.cap-wrap')) closeHt();
+  if (!e.target.closest('#tagEl') && !e.target.closest('#tagDd'))
+    document.getElementById('tagDd').classList.remove('open');
+  if (!e.target.closest('.song-wrap'))
+    document.getElementById('songDd').classList.remove('open');
+});
+
+/* Helpers */
+function showMsg(msg, type) {
+  const el = document.getElementById('fmsg');
+  el.className = 'fmsg' + (type ? ' ' + type : '');
+  el.textContent = msg;
+}
+function escH(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function fmtDur(ms) { const s = Math.floor(ms/1000); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function fmtSec(s) { return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
+function fmtN(n) { return n >= 1000 ? (n/1000).toFixed(1) + 'k' : String(n); }
+</script>
+{% endblock %}

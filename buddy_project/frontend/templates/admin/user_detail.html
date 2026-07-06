@@ -1,0 +1,359 @@
+{% extends "admin/base.html" %}
+
+{% block title %}@{{ user.username }} — BuddyUp Admin{% endblock %}
+
+{% block extra_styles %}
+/* ── Layout ── */
+.detail-grid{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+@media(max-width:1000px){.detail-grid{grid-template-columns:1fr}}
+
+/* ── Profile card ── */
+.profile-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.profile-cover{height:80px;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));position:relative}
+.profile-cover-inner{position:absolute;inset:0;opacity:0.15;background:repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(255,255,255,0.1) 8px,rgba(255,255,255,0.1) 16px)}
+.profile-body{padding:0 20px 20px}
+.profile-av-wrap{margin-top:-28px;margin-bottom:12px}
+.profile-av{width:56px;height:56px;border-radius:50%;border:3px solid var(--surface);object-fit:cover}
+.profile-av-ph{width:56px;height:56px;border-radius:50%;border:3px solid var(--surface);background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff}
+.profile-name{font-size:16px;font-weight:700;letter-spacing:-0.3px;line-height:1.2}
+.profile-handle{font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:2px}
+.profile-bio{font-size:12.5px;color:var(--text2);margin:10px 0;line-height:1.6}
+.profile-meta{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.meta-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2)}
+.meta-row .meta-icon{font-size:13px;width:16px;text-align:center;color:var(--text3);flex-shrink:0}
+.meta-row a{color:var(--accent);text-decoration:none}
+.meta-row a:hover{text-decoration:underline}
+
+.stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:16px 0}
+.strip-stat{background:var(--surface2);padding:12px 8px;text-align:center}
+.strip-val{font-size:17px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-0.5px}
+.strip-lbl{font-size:10px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:0.6px;margin-top:2px}
+
+.profile-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+
+/* ── Flags ── */
+.flags-row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+
+/* ── Settings grid ── */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border)}
+.setting-label{font-size:12px;color:var(--text2)}
+.setting-val{font-size:11px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.setting-val.on{color:var(--success)}
+.setting-val.off{color:var(--text3)}
+
+/* ── Posts grid ── */
+.posts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.post-thumb{border-radius:var(--radius-sm);overflow:hidden;position:relative;aspect-ratio:1;background:var(--surface2);border:1px solid var(--border);cursor:pointer;group:true}
+.post-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.post-thumb-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--text3)}
+.post-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;gap:12px;opacity:0;transition:opacity 0.18s;font-size:12px;font-weight:600;color:#fff;font-family:'JetBrains Mono',monospace}
+.post-thumb:hover .post-overlay{opacity:1}
+.post-stat{display:flex;align-items:center;gap:4px}
+
+/* ── Reports table ── */
+.report-row-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.report-row-item:last-child{border-bottom:none}
+.report-icon{width:30px;height:30px;border-radius:var(--radius-sm);background:rgba(255,71,87,0.1);border:1px solid rgba(255,71,87,0.2);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px}
+.report-body{flex:1;min-width:0}
+.report-reason{font-size:13px;font-weight:600;line-height:1.3}
+.report-meta{font-size:11.5px;color:var(--text3);margin-top:3px;font-family:'JetBrains Mono',monospace}
+
+/* ── Section head ── */
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title-sm{font-size:13px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px}
+
+/* ── Back btn ── */
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text3);text-decoration:none;margin-bottom:20px;transition:color 0.15s}
+.back-btn:hover{color:var(--text)}
+{% endblock %}
+
+{% block page_title %}User Profile{% endblock %}
+
+{% block topbar_actions %}
+<a href="/admin/users" class="btn btn-ghost btn-sm">‹ Back to Users</a>
+{% endblock %}
+
+{% block content %}
+
+<a class="back-btn" href="/admin/users">← All Users</a>
+
+<div class="detail-grid">
+
+  <!-- ── LEFT: Profile card ── -->
+  <div>
+    <div class="profile-card">
+      <div class="profile-cover"><div class="profile-cover-inner"></div></div>
+      <div class="profile-body">
+        <div class="profile-av-wrap">
+          {% if user.avatar %}
+          <img class="profile-av" src="{{ user.avatar }}" alt="{{ user.username }}" />
+          {% else %}
+          <div class="profile-av-ph">{{ (user.username or '?')[0] | upper }}</div>
+          {% endif %}
+        </div>
+
+        <div class="profile-name">{{ user.full_name or user.username }}</div>
+        <div class="profile-handle">@{{ user.username }}</div>
+
+        {% if user.bio %}
+        <div class="profile-bio">{{ user.bio }}</div>
+        {% endif %}
+
+        <!-- Flags -->
+        <div class="flags-row">
+          {% if user.is_private %}
+          <span class="badge badge-purple">🔒 Private</span>
+          {% else %}
+          <span class="badge badge-green">🌍 Public</span>
+          {% endif %}
+          {% if user.gender %}
+          <span class="badge badge-gray">{{ user.gender }}</span>
+          {% endif %}
+        </div>
+
+        <!-- Stats strip -->
+        <div class="stats-strip">
+          <div class="strip-stat">
+            <div class="strip-val">{{ user.post_count or 0 }}</div>
+            <div class="strip-lbl">Posts</div>
+          </div>
+          <div class="strip-stat">
+            <div class="strip-val">{{ user.followers or 0 }}</div>
+            <div class="strip-lbl">Followers</div>
+          </div>
+          <div class="strip-stat">
+            <div class="strip-val">{{ user.following or 0 }}</div>
+            <div class="strip-lbl">Following</div>
+          </div>
+        </div>
+
+        <!-- Meta -->
+        <div class="profile-meta">
+          {% if user.email %}
+          <div class="meta-row"><span class="meta-icon">✉</span>{{ user.email }}</div>
+          {% endif %}
+          {% if user.phone %}
+          <div class="meta-row"><span class="meta-icon">📱</span>{{ user.phone }}</div>
+          {% endif %}
+          {% if user.website %}
+          <div class="meta-row"><span class="meta-icon">🔗</span><a href="{{ user.website }}" target="_blank">{{ user.website }}</a></div>
+          {% endif %}
+          <div class="meta-row"><span class="meta-icon">🎬</span>{{ user.reel_count or 0 }} Reels &nbsp;·&nbsp; {{ user.story_count or 0 }} Stories</div>
+          <div class="meta-row" style="margin-top:2px">
+            <span class="meta-icon" style="font-size:10px">ID</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)">{{ user.id }}</span>
+          </div>
+        </div>
+
+        <!-- Account settings -->
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div class="section-title-sm" style="margin-bottom:8px">Account Settings</div>
+          <div class="settings-grid">
+            <div class="setting-row">
+              <span class="setting-label">Likes notif.</span>
+              <span class="setting-val {% if user.notif_likes %}on{% else %}off{% endif %}">
+                {{ 'ON' if user.notif_likes else 'OFF' }}
+              </span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Comment notif.</span>
+              <span class="setting-val {% if user.notif_comments %}on{% else %}off{% endif %}">
+                {{ 'ON' if user.notif_comments else 'OFF' }}
+              </span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">DM notif.</span>
+              <span class="setting-val {% if user.notif_dms %}on{% else %}off{% endif %}">
+                {{ 'ON' if user.notif_dms else 'OFF' }}
+              </span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Allow comments</span>
+              <span class="setting-val {% if user.allow_comments %}on{% else %}off{% endif %}">
+                {{ 'ON' if user.allow_comments else 'OFF' }}
+              </span>
+            </div>
+            <div class="setting-row" style="grid-column:1/-1">
+              <span class="setting-label">Sensitive filter</span>
+              <span class="setting-val {% if user.sensitive_filter %}on{% else %}off{% endif %}">
+                {{ 'ON' if user.sensitive_filter else 'OFF' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="profile-actions">
+          <button
+            class="btn btn-ghost"
+            style="width:100%;justify-content:center;border-color:rgba(255,167,2,0.3);color:var(--warning)"
+            onclick="banUserDetail('{{ user.id }}','{{ user.username }}')"
+            id="ban-btn"
+          >⊘ Ban User</button>
+          <button
+            class="btn btn-danger"
+            style="width:100%;justify-content:center"
+            onclick="deleteUserDetail('{{ user.id }}','{{ user.username }}')"
+          >✕ Delete User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Content + Reports ── -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- Recent Posts -->
+    <div class="card">
+      <div class="section-head">
+        <span class="card-title">Recent Posts</span>
+        <span class="badge badge-gray">{{ user.post_count or 0 }} total</span>
+      </div>
+
+      {% if recent_posts %}
+      <div class="posts-grid">
+        {% for post in recent_posts %}
+        <div class="post-thumb">
+          {% if post.image %}
+          <img src="{{ post.image }}" alt="Post {{ post.id }}" loading="lazy" />
+          {% else %}
+          <div class="post-thumb-ph">📝</div>
+          {% endif %}
+          <div class="post-overlay">
+            <span class="post-stat">♥ {{ post.likes or 0 }}</span>
+            <span class="post-stat">💬 {{ post.comments or 0 }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if recent_posts | length == 6 and user.post_count > 6 %}
+      <div style="margin-top:14px;text-align:center">
+        <a href="/admin/content?user={{ user.id }}" class="btn btn-ghost btn-sm">View all {{ user.post_count }} posts →</a>
+      </div>
+      {% endif %}
+
+      {% else %}
+      <div style="text-align:center;padding:30px;color:var(--text3)">
+        <div style="font-size:28px;opacity:0.3;margin-bottom:8px">🖼️</div>
+        <p style="font-size:13px">No posts yet</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Reports against this user -->
+    <div class="card">
+      <div class="section-head">
+        <span class="card-title">Reports Against User</span>
+        {% if reports_against %}
+        <span class="badge badge-red">{{ reports_against | length }}</span>
+        {% else %}
+        <span class="badge badge-green">Clean</span>
+        {% endif %}
+      </div>
+
+      {% if reports_against %}
+      {% for rep in reports_against %}
+      <div class="report-row-item">
+        <div class="report-icon">⚑</div>
+        <div class="report-body">
+          <div class="report-reason">{{ rep.reason | capitalize }}</div>
+          <div class="report-meta">
+            by @{{ rep.reporter_username }}
+            &nbsp;·&nbsp;
+            {% if rep.status == 'pending' %}
+            <span style="color:var(--warning)">⏳ Pending</span>
+            {% elif rep.status == 'resolved' %}
+            <span style="color:var(--success)">✓ Resolved</span>
+            {% else %}
+            <span>{{ rep.status }}</span>
+            {% endif %}
+            &nbsp;·&nbsp;
+            {{ rep.created_at.strftime('%d %b %Y') if rep.created_at else '—' }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div style="text-align:center;padding:24px;color:var(--text3)">
+        <div style="font-size:24px;opacity:0.3;margin-bottom:8px">✅</div>
+        <p style="font-size:13px">No reports filed against this user</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function banUserDetail(uid, username) {
+  openModal(
+    'Ban User',
+    `Ban @${username}? They will immediately lose access to their account.`,
+    async () => {
+      const r = await fetch(`/admin/users/${uid}/ban`, { method: 'POST' });
+      const d = await r.json();
+      if (d.success) {
+        showToast(`@${username} has been banned`, 'success');
+        const btn = document.getElementById('ban-btn');
+        if (btn) {
+          btn.textContent = '✓ Unban User';
+          btn.style.borderColor = 'rgba(46,213,115,0.3)';
+          btn.style.color = 'var(--success)';
+          btn.setAttribute('onclick', `unbanUserDetail('${uid}','${username}')`);
+        }
+      } else {
+        showToast('Action failed', 'error');
+      }
+    },
+    true
+  );
+}
+
+function unbanUserDetail(uid, username) {
+  openModal(
+    'Unban User',
+    `Restore access for @${username}?`,
+    async () => {
+      const r = await fetch(`/admin/users/${uid}/unban`, { method: 'POST' });
+      const d = await r.json();
+      if (d.success) {
+        showToast(`@${username} has been unbanned`, 'success');
+        const btn = document.getElementById('ban-btn');
+        if (btn) {
+          btn.textContent = '⊘ Ban User';
+          btn.style.borderColor = 'rgba(255,167,2,0.3)';
+          btn.style.color = 'var(--warning)';
+          btn.setAttribute('onclick', `banUserDetail('${uid}','${username}')`);
+        }
+      } else {
+        showToast('Action failed', 'error');
+      }
+    },
+    false
+  );
+}
+
+function deleteUserDetail(uid, username) {
+  openModal(
+    'Delete User',
+    `Permanently delete @${username}? All personal info will be wiped. This cannot be undone.`,
+    async () => {
+      const r = await fetch(`/admin/users/${uid}`, { method: 'DELETE' });
+      const d = await r.json();
+      if (d.success) {
+        showToast(`@${username} deleted`, 'success');
+        setTimeout(() => { window.location.href = '/admin/users'; }, 1200);
+      } else {
+        showToast('Delete failed', 'error');
+      }
+    },
+    true
+  );
+}
+</script>
+{% endblock %}

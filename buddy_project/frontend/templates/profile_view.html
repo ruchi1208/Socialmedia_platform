@@ -1,0 +1,1236 @@
+{% extends "base.html" %}
+{% block title %}{{ profile_user.username }} • BuddyUp{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ─────────────────────────────────────────────
+   PROFILE ROOT
+───────────────────────────────────────────── */
+.pr {
+  max-width: 935px;
+  margin: 0 auto;
+  padding: 20px 16px 80px;
+}
+@media (min-width: 736px) {
+  .pr { padding: 30px 20px 60px; }
+}
+
+/* ─────────────────────────────────────────────
+   HEADER
+───────────────────────────────────────────── */
+.pr-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+@media (min-width: 736px) {
+  .pr-header { gap: 80px; margin-bottom: 24px; }
+}
+
+/* ── Avatar ── */
+.pr-av-col { flex-shrink: 0; }
+
+.pr-av-wrap {
+  position: relative;
+  width: 86px; height: 86px;
+}
+@media (min-width: 736px) {
+  .pr-av-wrap { width: 150px; height: 150px; }
+}
+
+.pr-av-ring {
+  position: absolute; inset: -3px;
+  border-radius: 50%;
+  background: var(--ig, linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888));
+  padding: 3px;
+  display: flex; align-items: center; justify-content: center;
+}
+.pr-av-ring.no-story {
+  background: none;
+  border: 1px solid var(--border, #dbdbdb);
+  padding: 2px;
+}
+
+.pr-av-inner {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: var(--white, #fff);
+  border: 3px solid var(--white, #fff);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.pr-av-ring.no-story .pr-av-inner { border: 2px solid var(--white, #fff); }
+
+.pr-av-inner img {
+  width: 100%; height: 100%;
+  object-fit: cover; border-radius: 50%;
+}
+
+.pr-av-letter {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px; font-weight: 300;
+  color: var(--text, #262626);
+  background: #efefef;
+}
+@media (min-width: 736px) { .pr-av-letter { font-size: 54px; } }
+
+/* avatar action buttons */
+.pr-av-cam {
+  position: absolute; bottom: 2px; right: 2px;
+  width: 26px; height: 26px;
+  background: #0095f6;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  border: 2px solid var(--white, #fff);
+  transition: background 0.15s;
+  z-index: 2;
+}
+@media (min-width: 736px) {
+  .pr-av-cam { width: 32px; height: 32px; bottom: 4px; right: 4px; }
+}
+.pr-av-cam:hover { background: #0074cc; }
+.pr-av-cam i { color: #fff; font-size: 10px; }
+@media (min-width: 736px) { .pr-av-cam i { font-size: 12px; } }
+
+.pr-av-del {
+  position: absolute; top: 2px; right: 2px;
+  width: 20px; height: 20px;
+  background: #ed4956;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  border: 2px solid var(--white, #fff);
+  z-index: 2;
+}
+.pr-av-del i { color: #fff; font-size: 8px; }
+
+/* ── Info column ── */
+.pr-info {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+/* row 1 — username + buttons */
+.pr-row1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+@media (min-width: 736px) {
+  .pr-row1 { margin-bottom: 20px; }
+}
+
+.pr-username {
+  font-size: 20px;
+  font-weight: 300;
+  color: var(--text, #262626);
+  line-height: 1.2;
+}
+@media (max-width: 735px) { .pr-username { font-size: 17px; } }
+
+/* buttons */
+.pr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter 0.1s, opacity 0.1s, background 0.15s;
+  line-height: 1.4;
+  font-family: var(--font, -apple-system, sans-serif);
+}
+@media (max-width: 735px) {
+  .pr-btn { font-size: 12px; padding: 5px 12px; }
+}
+.pr-btn:active { opacity: 0.75; }
+
+.pr-btn-primary {
+  background: #0095f6;
+  color: #fff;
+  border-color: #0095f6;
+}
+.pr-btn-primary:hover { background: #1877f2; border-color: #1877f2; color: #fff; }
+
+.pr-btn-ghost {
+  background: transparent;
+  color: var(--text, #262626);
+  border: 1px solid #dbdbdb;
+}
+.pr-btn-ghost:hover { background: #f5f5f5; color: var(--text, #262626); }
+
+.pr-btn-following {
+  background: transparent;
+  color: var(--text, #262626);
+  border: 1px solid #dbdbdb;
+}
+.pr-btn-following:hover { background: #fff0f0; border-color: #ffcdd2; color: #ed4956; }
+
+.pr-btn-icon {
+  background: none;
+  border: none;
+  padding: 6px 6px;
+  color: var(--text, #262626);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex; align-items: center;
+}
+.pr-btn-icon:hover { opacity: 0.6; }
+
+/* Mobile action row */
+.pr-mobile-actions {
+  display: none;
+  gap: 6px;
+  padding: 0 0 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 735px) {
+  .pr-mobile-actions { display: flex; }
+  /* Hide buttons from pr-row1 on mobile if own profile */
+  .pr-info .pr-btn-ghost,
+  .pr-info .pr-btn-icon { display: none; }
+}
+
+/* row 2 — stats (desktop only) */
+.pr-stats {
+  display: none;
+}
+@media (min-width: 736px) {
+  .pr-stats {
+    display: flex;
+    gap: 0;
+    margin-bottom: 20px;
+  }
+}
+
+.pr-stat {
+  font-size: 16px;
+  color: var(--text, #262626);
+  text-decoration: none;
+  margin-right: 40px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  cursor: pointer;
+}
+.pr-stat strong { font-weight: 700; font-size: 16px; }
+.pr-stat span   { font-weight: 400; color: var(--text, #262626); font-size: 16px; }
+.pr-stat:hover span { opacity: 0.7; }
+
+/* row 3 — bio (desktop only) */
+.pr-bio-block {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text, #262626);
+  display: none;
+}
+@media (min-width: 736px) { .pr-bio-block { display: block; } }
+
+.pr-bio-name  { font-weight: 700; display: block; margin-bottom: 2px; }
+.pr-bio-text  { display: block; white-space: pre-wrap; }
+.pr-bio-link  {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 14px; font-weight: 600;
+  color: #00376b;
+  text-decoration: none; margin-top: 4px;
+}
+.pr-bio-link:hover { text-decoration: underline; }
+
+/* ── Mobile bio block (below header) ── */
+.pr-mobile-bio {
+  padding: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text, #262626);
+}
+@media (min-width: 736px) { .pr-mobile-bio { display: none; } }
+
+.pr-mobile-bio strong {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+/* ── Mobile stats strip ── */
+.pr-stats-mobile {
+  border-top: 1px solid var(--border, #dbdbdb);
+  border-bottom: 1px solid var(--border, #dbdbdb);
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  padding: 12px 0;
+  margin-bottom: 0;
+}
+@media (min-width: 736px) { .pr-stats-mobile { display: none; } }
+
+.pr-sm-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.3;
+  flex: 1;
+  cursor: pointer;
+}
+.pr-sm-stat + .pr-sm-stat {
+  border-left: 1px solid var(--border, #dbdbdb);
+}
+.pr-sm-stat strong { font-size: 15px; font-weight: 700; color: var(--text, #262626); }
+.pr-sm-stat span   { font-size: 12px; color: #737373; }
+
+/* ─────────────────────────────────────────────
+   STORY HIGHLIGHTS
+───────────────────────────────────────────── */
+.pr-highlights {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  padding: 16px 0 16px;
+  scrollbar-width: none;
+}
+@media (min-width: 736px) {
+  .pr-highlights { gap: 28px; padding: 16px 0 20px; border-top: 1px solid var(--border, #dbdbdb); }
+}
+.pr-highlights::-webkit-scrollbar { display: none; }
+
+.pr-hl-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.pr-hl-ring {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  border: 1px solid #dbdbdb;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  background: var(--white, #fff);
+  transition: opacity 0.15s;
+}
+@media (min-width: 736px) {
+  .pr-hl-ring { width: 77px; height: 77px; }
+}
+.pr-hl-ring:hover { opacity: 0.85; }
+.pr-hl-ring.pr-hl-new {
+  border: 1px solid #dbdbdb;
+  color: var(--text, #262626);
+  background: var(--white, #fff);
+}
+.pr-hl-ring img { width: 100%; height: 100%; object-fit: cover; }
+
+.pr-hl-label {
+  font-size: 11px;
+  color: var(--text, #262626);
+  text-align: center;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 736px) { .pr-hl-label { max-width: 77px; font-size: 12px; } }
+
+.pr-hl-del {
+  position: absolute; top: -2px; right: -2px;
+  width: 18px; height: 18px;
+  background: #ed4956; color: #fff;
+  border-radius: 50%; border: 2px solid var(--white, #fff);
+  display: none; align-items: center; justify-content: center;
+  font-size: 8px; cursor: pointer; z-index: 2;
+}
+.pr-hl-item:hover .pr-hl-del { display: flex; }
+
+.pr-hl-count {
+  position: absolute; bottom: 18px; right: -4px;
+  width: 18px; height: 18px;
+  background: #0095f6; color: #fff;
+  border-radius: 50%; border: 2px solid var(--white, #fff);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 800;
+}
+
+/* ─────────────────────────────────────────────
+   HIGHLIGHT VIEWER MODAL
+───────────────────────────────────────────── */
+.hl-modal-bg {
+  position: fixed; inset: 0; z-index: 3000;
+  background: rgba(0,0,0,.85);
+  display: none; align-items: center; justify-content: center;
+}
+.hl-modal-bg.show { display: flex; }
+
+.hl-viewer {
+  position: relative;
+  width: 100%; max-width: 400px;
+  height: 87dvh;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,.8);
+}
+@media (max-width: 480px) {
+  .hl-viewer { max-width: 100%; height: 100dvh; border-radius: 0; }
+  .hl-modal-bg { align-items: flex-end; }
+}
+
+.hl-prog {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; gap: 2px; padding: 8px 8px 0; z-index: 10;
+}
+.hl-pb      { flex: 1; height: 2px; background: rgba(255,255,255,.35); border-radius: 1px; overflow: hidden; }
+.hl-pb-fill { height: 100%; background: #fff; width: 0%; }
+.hl-pb.done .hl-pb-fill { width: 100%; }
+
+.hl-hdr {
+  position: absolute; top: 18px; left: 0; right: 0;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 12px; z-index: 10;
+}
+.hl-hdr-av {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.5);
+  overflow: hidden; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  background: linear-gradient(45deg,#f09433,#dc2743);
+}
+.hl-hdr-av img { width: 100%; height: 100%; object-fit: cover; }
+.hl-hdr-name { color: #fff; font-size: 13px; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hl-hdr-time { color: rgba(255,255,255,.6); font-size: 12px; margin-right: 4px; }
+.hl-hdr-close {
+  background: none; border: none; color: #fff; font-size: 20px;
+  cursor: pointer; padding: 4px; line-height: 1; opacity: 0.9;
+}
+.hl-hdr-close:hover { opacity: 1; }
+
+.hl-media { position: absolute; inset: 0; }
+.hl-media img, .hl-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.hl-tap-l, .hl-tap-r { position: absolute; top: 0; bottom: 0; width: 35%; z-index: 5; cursor: pointer; }
+.hl-tap-l { left: 0; } .hl-tap-r { right: 0; }
+
+.hl-footer {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 60px 16px 24px;
+  background: linear-gradient(transparent, rgba(0,0,0,.55));
+  z-index: 10;
+}
+.hl-caption { color: #fff; font-size: 14px; line-height: 1.5; margin-bottom: 10px; }
+.hl-badge {
+  background: rgba(255,255,255,.2);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  padding: 6px 18px; border-radius: 50px;
+  font-size: 13px; font-weight: 700;
+  display: inline-block;
+}
+
+/* ─────────────────────────────────────────────
+   NEW HIGHLIGHT SHEET
+───────────────────────────────────────────── */
+.hl-sheet-bg {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 3050; display: none;
+}
+.hl-sheet-bg.show { display: block; }
+
+.hl-sheet {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--white, #fff);
+  border-radius: 16px 16px 0 0;
+  padding: 6px 16px 36px;
+  z-index: 3100;
+  max-width: 468px; margin: 0 auto;
+  transform: translateY(100%);
+  transition: transform 0.28s cubic-bezier(.32,0,.2,1);
+}
+.hl-sheet.open { transform: translateY(0); }
+
+.hl-sheet-drag {
+  width: 32px; height: 3px;
+  background: #dbdbdb; border-radius: 2px;
+  margin: 10px auto 18px;
+}
+.hl-sheet h3 {
+  font-size: 16px; font-weight: 700;
+  text-align: center; margin-bottom: 18px; color: var(--text, #262626);
+}
+.hl-sheet-input {
+  width: 100%;
+  border: none; border-bottom: 1px solid var(--border, #dbdbdb);
+  padding: 10px 2px; font-size: 16px;
+  color: var(--text, #262626);
+  outline: none; background: none; margin-bottom: 20px;
+}
+.hl-sheet-input:focus { border-color: var(--text, #262626); }
+.hl-sheet-input::placeholder { color: #737373; }
+
+.hl-sheet-btns { display: flex; gap: 8px; }
+.hl-sheet-cancel {
+  flex: 1; padding: 12px;
+  background: #efefef; color: var(--text, #262626);
+  border: none; border-radius: 8px;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+}
+.hl-sheet-cancel:hover { background: #dbdbdb; }
+.hl-sheet-create {
+  flex: 1; padding: 12px;
+  background: #0095f6; color: #fff;
+  border: none; border-radius: 8px;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+}
+.hl-sheet-create:hover { background: #0074cc; }
+.hl-sheet-create:disabled { opacity: 0.55; cursor: default; }
+
+/* ─────────────────────────────────────────────
+   TABS
+───────────────────────────────────────────── */
+.pr-tabs {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--border, #dbdbdb);
+  gap: 0;
+}
+
+.pr-tab {
+  display: flex; align-items: center; gap: 6px;
+  padding: 14px 24px;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 1.2px; text-transform: uppercase;
+  color: #737373;
+  cursor: pointer;
+  border-top: 1px solid transparent;
+  margin-top: -1px;
+  transition: color 0.15s;
+  user-select: none;
+}
+.pr-tab:hover { color: var(--text, #262626); }
+.pr-tab.active { color: var(--text, #262626); border-top-color: var(--text, #262626); }
+.pr-tab i { font-size: 12px; }
+
+@media (max-width: 735px) {
+  .pr-tab { padding: 12px 0; flex: 1; justify-content: center; }
+  .pr-tab span { display: none; }
+  .pr-tab i { font-size: 22px; }
+}
+
+/* ─────────────────────────────────────────────
+   TAB PANELS
+───────────────────────────────────────────── */
+.pr-panel { display: none; }
+.pr-panel.active { display: block; }
+
+/* ─────────────────────────────────────────────
+   GRIDS
+───────────────────────────────────────────── */
+.pr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+
+/* Post thumb */
+.pr-thumb {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fafafa;
+  display: block;
+}
+.pr-thumb img, .pr-thumb video {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+  transition: transform 0.3s ease;
+}
+.pr-thumb:hover img, .pr-thumb:hover video { transform: scale(1.03); }
+
+.pr-thumb-ov {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,.3);
+  display: flex; align-items: center; justify-content: center;
+  gap: 24px;
+  opacity: 0; transition: opacity 0.2s;
+}
+.pr-thumb:hover .pr-thumb-ov { opacity: 1; }
+
+.pr-ov-stat {
+  display: flex; align-items: center; gap: 6px;
+  color: #fff; font-size: 15px; font-weight: 700;
+}
+.pr-ov-stat i { font-size: 18px; }
+
+/* Reel thumb */
+.pr-reel-thumb {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  cursor: pointer;
+  background: #111;
+}
+.pr-reel-thumb img, .pr-reel-thumb video {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+  transition: transform 0.3s ease;
+}
+.pr-reel-thumb:hover img, .pr-reel-thumb:hover video { transform: scale(1.03); }
+.pr-reel-thumb .pr-thumb-ov { gap: 16px; font-size: 13px; }
+.pr-reel-play {
+  position: absolute; top: 8px; right: 8px;
+  color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.7));
+}
+
+/* Saved thumb */
+.pr-saved-thumb {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fafafa;
+}
+.pr-saved-thumb img { width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s; }
+.pr-saved-thumb:hover img { transform: scale(1.03); }
+.pr-saved-ov {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,.3);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+  padding: 12px; gap: 8px;
+  opacity: 0; transition: opacity 0.2s;
+}
+.pr-saved-thumb:hover .pr-saved-ov { opacity: 1; }
+.pr-saved-no-img {
+  width:100%;height:100%;
+  background: linear-gradient(135deg,#667eea,#764ba2);
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;text-align:center;
+}
+.pr-saved-no-img p { color:#fff;font-size:13px;font-weight:600;line-height:1.4; }
+.pr-unsave-btn {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.4);
+  color: #fff; border-radius: 6px;
+  padding: 4px 14px; font-size: 12px; font-weight: 700;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 4px;
+}
+.pr-unsave-btn:hover { background: rgba(237,73,86,.6); border-color: transparent; }
+
+/* Skeletons */
+.pr-skel {
+  background: linear-gradient(90deg, #f2f2f2 25%, #e8e8e8 50%, #f2f2f2 75%);
+  background-size: 400% 100%;
+  animation: pr-shimmer 1.4s ease infinite;
+}
+.pr-skel-square { aspect-ratio: 1/1; }
+.pr-skel-tall   { aspect-ratio: 9/16; }
+@keyframes pr-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* Empty / private states */
+.pr-empty {
+  grid-column: 1 / -1;
+  padding: 80px 20px;
+  text-align: center;
+}
+.pr-empty-icon {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border, #dbdbdb);
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-bottom: 16px;
+}
+.pr-empty-icon i { font-size: 28px; color: var(--text, #262626); }
+.pr-empty h4 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.pr-empty p  { color: #737373; font-size: 14px; }
+.pr-empty a  {
+  display: inline-block; margin-top: 14px;
+  background: #0095f6; color: #fff;
+  padding: 9px 24px; border-radius: 8px;
+  font-size: 14px; font-weight: 700; text-decoration: none;
+}
+.pr-empty a:hover { background: #0074cc; color: #fff; }
+
+.pr-private {
+  padding: 80px 20px; text-align: center;
+}
+.pr-private i { font-size: 48px; color: var(--text, #262626); display: block; margin-bottom: 16px; }
+.pr-private h4 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.pr-private p  { color: #737373; font-size: 14px; }
+
+/* ─────────────────────────────────────────────
+   TOAST
+───────────────────────────────────────────── */
+.pr-toast {
+  position: fixed; bottom: 80px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: #333; color: #fff;
+  padding: 10px 22px; border-radius: 6px;
+  font-size: 14px; font-weight: 500;
+  z-index: 9999; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  white-space: nowrap;
+}
+@media (min-width: 736px) {
+  .pr-toast { bottom: 24px; }
+}
+.pr-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pr">
+
+  <!-- ═══════════════ HEADER ═══════════════ -->
+  <div class="pr-header">
+
+    <!-- Avatar -->
+    <div class="pr-av-col">
+      <div class="pr-av-wrap">
+        <div class="pr-av-ring {% if not profile or not profile.avatar %}no-story{% endif %}">
+          <div class="pr-av-inner">
+            {% if profile and profile.avatar %}
+              <img src="{{ profile.avatar }}" alt="{{ profile_user.username }}">
+            {% else %}
+              <div class="pr-av-letter">{{ profile_user.username[0]|upper }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if user.id == profile_user.id %}
+          {% if profile and profile.avatar %}
+            <form action="/profile/delete-avatar" method="POST" style="display:contents">
+              <button type="submit" class="pr-av-del" title="Remove photo">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </form>
+          {% endif %}
+          <form action="/profile/upload-avatar" method="POST" enctype="multipart/form-data" style="display:contents">
+            <label class="pr-av-cam" for="av-file" title="Change photo">
+              <i class="bi bi-camera-fill"></i>
+            </label>
+            <input type="file" id="av-file" name="avatar" onchange="this.form.submit()" hidden>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Info -->
+    <div class="pr-info">
+
+      <!-- Row 1: username + buttons -->
+      <div class="pr-row1">
+        <span class="pr-username">{{ profile_user.username }}</span>
+
+        {% if user.id == profile_user.id %}
+          <a href="/users/create-profile" class="pr-btn pr-btn-ghost">Edit profile</a>
+          <a href="/stories/close-friends" class="pr-btn pr-btn-ghost">View archive</a>
+          <button class="pr-btn pr-btn-icon" title="Options">
+            <i class="bi bi-gear"></i>
+          </button>
+        {% else %}
+          <form action="/follow/{{ profile_user.id }}" method="POST" style="display:contents">
+            {% if is_following %}
+              <button type="submit" class="pr-btn pr-btn-following">Following</button>
+            {% else %}
+              <button type="submit" class="pr-btn pr-btn-primary">Follow</button>
+            {% endif %}
+          </form>
+          <a href="/chat?user={{ profile_user.id }}" class="pr-btn pr-btn-ghost">Message</a>
+          <button class="pr-btn pr-btn-icon">
+            <i class="bi bi-three-dots"></i>
+          </button>
+        {% endif %}
+      </div>
+
+      <!-- Row 2: stats (desktop only) -->
+      <div class="pr-stats">
+        <div class="pr-stat">
+          <strong>{{ posts|length }}</strong>
+          <span>posts</span>
+        </div>
+        <a href="/api/profile/{{ profile_user.username }}/connections#followers" class="pr-stat">
+          <strong>{{ followers_count }}</strong>
+          <span>followers</span>
+        </a>
+        <a href="/api/profile/{{ profile_user.username }}/connections#following" class="pr-stat">
+          <strong>{{ following_count }}</strong>
+          <span>following</span>
+        </a>
+      </div>
+
+      <!-- Row 3: bio (desktop only) -->
+      <div class="pr-bio-block">
+        {% if profile and profile.bio %}
+          <strong class="pr-bio-name">{{ profile_user.username }}</strong>
+          <span class="pr-bio-text">{{ profile.bio }}</span>
+        {% endif %}
+        {% if profile and profile.website %}
+          <a href="{{ profile.website }}" target="_blank" class="pr-bio-link">
+            <i class="bi bi-link-45deg"></i>{{ profile.website }}
+          </a>
+        {% endif %}
+      </div>
+
+    </div>
+  </div><!-- /pr-header -->
+
+  <!-- ── Mobile only: bio block ── -->
+  <div class="pr-mobile-bio">
+    {% if profile and profile.bio %}
+      <strong>{{ profile_user.username }}</strong>
+      {{ profile.bio }}<br>
+    {% endif %}
+    {% if profile and profile.website %}
+      <a href="{{ profile.website }}" target="_blank" class="pr-bio-link">
+        <i class="bi bi-link-45deg"></i>{{ profile.website }}
+      </a>
+    {% endif %}
+    <!-- <a href="/settings/edit-profile" class="pr-btn pr-btn-icon" title="Settings">
+  <i class="bi bi-gear"></i>
+</a> -->
+  </div>
+
+  <!-- ── Mobile only: action buttons row ── -->
+  {% if user.id == profile_user.id %}
+<div class="pr-mobile-actions">
+  <a href="/users/create-profile" class="pr-btn pr-btn-ghost" style="flex:1;justify-content:center;">Edit profile</a>
+  <a href="/stories/close-friends" class="pr-btn pr-btn-ghost" style="flex:1;justify-content:center;">View archive</a>
+  <a href="/settings/edit-profile" class="pr-btn pr-btn-ghost pr-btn-icon" title="Discover people" style="padding:5px 12px;">
+    <i class="bi bi-person-add" style="font-size:16px;"></i>
+  </a>
+  <a href="/settings/edit-profile" class="pr-btn pr-btn-ghost pr-btn-icon" title="Settings" style="padding:5px 12px;">
+    <i class="bi bi-gear" style="font-size:16px;"></i>
+  </a>
+</div>
+{% endif %}
+
+  <!-- ── Mobile stats strip ── -->
+  <div class="pr-stats-mobile">
+    <div class="pr-sm-stat">
+      <strong>{{ posts|length }}</strong>
+      <span>posts</span>
+    </div>
+    <div class="pr-sm-stat">
+      <strong>{{ followers_count }}</strong>
+      <span>followers</span>
+    </div>
+    <div class="pr-sm-stat">
+      <strong>{{ following_count }}</strong>
+      <span>following</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════ HIGHLIGHTS ═══════════════ -->
+  <div class="pr-highlights" id="prHighlights">
+    {% if user.id == profile_user.id %}
+    <div class="pr-hl-item" onclick="openHlSheet()">
+      <div class="pr-hl-ring pr-hl-new">
+        <i class="bi bi-plus" style="font-size:28px;"></i>
+      </div>
+      <span class="pr-hl-label">New</span>
+    </div>
+    {% endif %}
+    <div id="hlItems" style="display:contents"></div>
+  </div>
+
+  <!-- ═══════════════ TABS ═══════════════ -->
+  <div class="pr-tabs">
+    <div class="pr-tab active" data-panel="posts">
+      <i class="bi bi-grid-3x3"></i><span>Posts</span>
+    </div>
+    <div class="pr-tab" data-panel="reels">
+      <i class="bi bi-camera-reels"></i><span>Reels</span>
+    </div>
+    <div class="pr-tab" data-panel="saved">
+      <i class="bi bi-bookmark"></i><span>Saved</span>
+    </div>
+    <div class="pr-tab" data-panel="tagged">
+      <i class="bi bi-person-square"></i><span>Tagged</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════ POSTS ═══════════════ -->
+  <div class="pr-panel active" id="panel-posts">
+    <div class="pr-grid">
+      {% for post in posts %}
+        {% if post.image %}
+          <div class="pr-thumb" onclick="openPost('{{ post.id }}')">
+            <img src="{{ post.image }}" alt="post" loading="lazy">
+            <div class="pr-thumb-ov">
+              <span class="pr-ov-stat"><i class="bi bi-heart-fill"></i>{{ post.likes_count|default(0) }}</span>
+              <span class="pr-ov-stat"><i class="bi bi-chat-fill"></i>{{ post.comments_count|default(0) }}</span>
+            </div>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="pr-empty">
+          <div class="pr-empty-icon"><i class="bi bi-camera"></i></div>
+          <h4>No Posts Yet</h4>
+          {% if user.id == profile_user.id %}
+            <p>Start sharing your moments.</p>
+          {% else %}
+            <p>When {{ profile_user.username }} posts, you'll see their photos here.</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ═══════════════ REELS ═══════════════ -->
+  <div class="pr-panel" id="panel-reels">
+    <div class="pr-grid" id="reelsGrid">
+      <div class="pr-skel pr-skel-tall"></div>
+      <div class="pr-skel pr-skel-tall"></div>
+      <div class="pr-skel pr-skel-tall"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SAVED ═══════════════ -->
+  <div class="pr-panel" id="panel-saved">
+    {% if user.id == profile_user.id %}
+      <div class="pr-grid" id="savedGrid">
+        <div class="pr-skel pr-skel-square"></div>
+        <div class="pr-skel pr-skel-square"></div>
+        <div class="pr-skel pr-skel-square"></div>
+        <div class="pr-skel pr-skel-square"></div>
+        <div class="pr-skel pr-skel-square"></div>
+        <div class="pr-skel pr-skel-square"></div>
+      </div>
+    {% else %}
+      <div class="pr-private">
+        <i class="bi bi-lock"></i>
+        <h4>Only {{ profile_user.username }} can see what they've saved</h4>
+        <p>Posts you save will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ═══════════════ TAGGED ═══════════════ -->
+  <div class="pr-panel" id="panel-tagged">
+    <div class="pr-empty">
+      <div class="pr-empty-icon"><i class="bi bi-person-square"></i></div>
+      <h4>Photos of you</h4>
+      <p>When people tag you in photos, they'll appear here.</p>
+    </div>
+  </div>
+
+</div><!-- /pr -->
+
+<!-- ═══════════════ HIGHLIGHT VIEWER ═══════════════ -->
+<div class="hl-modal-bg" id="hlModalBg">
+  <div class="hl-viewer">
+    <div class="hl-prog" id="hlProg"></div>
+    <div class="hl-hdr">
+      <div class="hl-hdr-av" id="hlAv"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="hl-hdr-name" id="hlName"></div>
+      </div>
+      <span class="hl-hdr-time" id="hlTime"></span>
+      <button class="hl-hdr-close" onclick="closeHlViewer()">✕</button>
+    </div>
+    <div class="hl-media" id="hlMedia"></div>
+    <div class="hl-tap-l" onclick="hlPrev()"></div>
+    <div class="hl-tap-r" onclick="hlNext()"></div>
+    <div class="hl-footer">
+      <div class="hl-caption" id="hlCaption"></div>
+      <span class="hl-badge" id="hlBadge"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ NEW HIGHLIGHT SHEET ═══════════════ -->
+<div class="hl-sheet-bg" id="hlSheetBg" onclick="closeHlSheet()"></div>
+<div class="hl-sheet" id="hlSheet">
+  <div class="hl-sheet-drag"></div>
+  <h3 id="hlSheetTitle">New Highlight</h3>
+  <input class="hl-sheet-input" id="hlNameInput"
+         placeholder="Highlight name…" maxlength="30"
+         onkeydown="if(event.key==='Enter')saveHighlight()">
+  <div class="hl-sheet-btns">
+    <button class="hl-sheet-cancel" onclick="closeHlSheet()">Cancel</button>
+    <button class="hl-sheet-create" id="hlCreateBtn" onclick="saveHighlight()">Add</button>
+  </div>
+</div>
+
+<div class="pr-toast" id="prToast"></div>
+
+<script>
+'use strict';
+const PROF_UN  = "{{ profile_user.username }}";
+const PROF_UID = "{{ profile_user.id }}";
+const CUR_UID  = "{{ user.id }}";
+const IS_OWN   = CUR_UID === PROF_UID;
+
+let reelsLoaded = false, savedLoaded = false;
+
+/* ── Tabs ── */
+document.querySelectorAll('.pr-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.pr-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.pr-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel)?.classList.add('active');
+    if (tab.dataset.panel === 'reels' && !reelsLoaded) loadReels();
+    if (tab.dataset.panel === 'saved' && !savedLoaded && IS_OWN) loadSaved();
+  });
+});
+
+/* ──────────── HIGHLIGHTS ──────────── */
+let _hls=[], _stories=[], _idx=0, _timer=null, _dur=5000, _curHl=null;
+
+async function loadHighlights() {
+  try {
+    const r = await fetch(`/stories/highlights/user/${PROF_UID}`);
+    _hls = await r.json();
+    renderHls();
+  } catch(e) { console.error(e); }
+}
+
+function renderHls() {
+  const c = document.getElementById('hlItems');
+  if (!c) return;
+  c.innerHTML = '';
+  _hls.forEach(hl => {
+    const d = document.createElement('div');
+    d.className = 'pr-hl-item';
+    const img = hl.cover_url
+      ? `<img src="${x(hl.cover_url)}" alt="${x(hl.name)}">`
+      : `<i class="bi bi-star-fill" style="font-size:24px;color:#f09433;"></i>`;
+    const badge = hl.story_count > 1 ? `<div class="pr-hl-count">${hl.story_count}</div>` : '';
+    const del   = IS_OWN ? `<div class="pr-hl-del">✕</div>` : '';
+    d.innerHTML = `<div class="pr-hl-ring">${img}</div><span class="pr-hl-label">${x(hl.name)}</span>${badge}${del}`;
+    d.querySelector('.pr-hl-ring').onclick = () => openHlViewer(hl.id);
+    d.querySelector('.pr-hl-label').onclick = () => openHlViewer(hl.id);
+    const db = d.querySelector('.pr-hl-del');
+    if (db) db.onclick = e => { e.stopPropagation(); deleteHl(hl.id, hl.name); };
+    c.appendChild(d);
+  });
+}
+
+async function openHlViewer(id) {
+  _curHl = id;
+  const hl = _hls.find(h => h.id === id); if (!hl) return;
+  try { const r = await fetch(`/stories/highlights/${id}/stories`); _stories = await r.json(); }
+  catch { toast('Failed to load'); return; }
+  if (!_stories.length) { toast('No stories yet'); return; }
+  document.getElementById('hlProg').innerHTML = _stories.map((_,i) =>
+    `<div class="hl-pb" id="pb${i}"><div class="hl-pb-fill" id="pbf${i}"></div></div>`).join('');
+  document.getElementById('hlBadge').textContent = hl.name;
+  document.getElementById('hlModalBg').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  showStory(0);
+}
+
+function showStory(idx) {
+  clearTimer();
+  if (idx < 0 || idx >= _stories.length) { closeHlViewer(); return; }
+  _idx = idx;
+  const s = _stories[idx];
+  const av = document.getElementById('hlAv');
+  av.innerHTML = s.author?.avatar ? `<img src="${x(s.author.avatar)}">` : (s.author?.username?.[0]||'?').toUpperCase();
+  document.getElementById('hlName').textContent = s.author?.username || '';
+  document.getElementById('hlTime').textContent = ago(s.created_at);
+  document.getElementById('hlCaption').textContent = s.caption || '';
+  const m = document.getElementById('hlMedia'); m.innerHTML = '';
+  if (s.media_type === 'video') {
+    const v = document.createElement('video');
+    v.src=s.media_url; v.autoplay=true; v.muted=true; v.playsInline=true;
+    v.onloadedmetadata = () => { _dur = (v.duration*1000)||15000; };
+    _dur = 15000; m.appendChild(v);
+  } else {
+    const img = document.createElement('img'); img.src=s.media_url; _dur=5000; m.appendChild(img);
+  }
+  document.querySelectorAll('.hl-pb').forEach((pb,i)=>{
+    pb.classList.remove('done');
+    const f=document.getElementById(`pbf${i}`); if(!f)return;
+    f.style.transition='none'; f.style.width = i<idx?'100%':'0%';
+    if(i<idx) pb.classList.add('done');
+  });
+  setTimeout(()=>{
+    const f=document.getElementById(`pbf${idx}`);
+    if(f){f.style.transition=`width ${_dur}ms linear`;f.style.width='100%';}
+  },50);
+  _timer = setTimeout(()=>hlNext(), _dur);
+}
+
+function hlNext(){ clearTimer(); showStory(_idx+1); }
+function hlPrev(){ clearTimer(); showStory(_idx>0?_idx-1:0); }
+
+function clearTimer(){
+  if(_timer){clearTimeout(_timer);_timer=null;}
+  const f=document.getElementById(`pbf${_idx}`);
+  if(f){const w=getComputedStyle(f).width;f.style.transition='none';f.style.width=w;}
+}
+
+function closeHlViewer(){
+  clearTimer();
+  document.getElementById('hlModalBg').classList.remove('show');
+  document.body.style.overflow='';
+  const v=document.querySelector('#hlMedia video');
+  if(v){v.pause();v.src='';}
+}
+
+document.getElementById('hlModalBg').addEventListener('click',e=>{
+  if(e.target===document.getElementById('hlModalBg')) closeHlViewer();
+});
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('hlModalBg').classList.contains('show'))return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') hlNext();
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp') hlPrev();
+  else if(e.key==='Escape') closeHlViewer();
+});
+
+/* Sheet */
+function openHlSheet(){
+  document.getElementById('hlSheetTitle').textContent='New Highlight';
+  document.getElementById('hlCreateBtn').textContent='Add';
+  document.getElementById('hlCreateBtn').disabled=false;
+  document.getElementById('hlNameInput').value='';
+  document.getElementById('hlSheetBg').classList.add('show');
+  document.getElementById('hlSheet').classList.add('open');
+  setTimeout(()=>document.getElementById('hlNameInput').focus(),280);
+}
+function closeHlSheet(){
+  document.getElementById('hlSheet').classList.remove('open');
+  document.getElementById('hlSheetBg').classList.remove('show');
+}
+async function saveHighlight(){
+  const name=document.getElementById('hlNameInput').value.trim();
+  if(!name){document.getElementById('hlNameInput').focus();return;}
+  const btn=document.getElementById('hlCreateBtn');
+  btn.textContent='…';btn.disabled=true;
+  try{
+    const r=await fetch('/stories/highlights/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    if(!r.ok) throw new Error();
+    closeHlSheet(); toast(`"${name}" added`); await loadHighlights();
+  }catch{toast('Failed');btn.textContent='Add';btn.disabled=false;}
+}
+async function deleteHl(id,name){
+  if(!confirm(`Delete "${name}"?`))return;
+  try{
+    const r=await fetch(`/stories/highlights/${id}`,{method:'DELETE'});
+    if(!r.ok)throw new Error();
+    toast('Highlight deleted'); await loadHighlights();
+  }catch{toast('Failed to delete');}
+}
+
+/* ──────────── REELS ──────────── */
+async function loadReels(page=1){
+  const g=document.getElementById('reelsGrid');
+  try{
+    const r=await fetch(`/api/reels/user/${PROF_UN}?page=${page}&limit=12`);
+    const data=await r.json();
+    if(page===1) g.innerHTML='';
+    if(!data.length&&page===1){
+      g.innerHTML=`<div class="pr-empty"><div class="pr-empty-icon"><i class="bi bi-camera-reels"></i></div><h4>No Reels Yet</h4>${IS_OWN?`<p>Share your moments.</p><a href="/reels/create">Create Reel</a>`:`<p>When ${x(PROF_UN)} shares reels, they'll appear here.</p>`}</div>`;
+      return;
+    }
+    data.forEach(r=>g.appendChild(buildReel(r)));
+    reelsLoaded=true;
+  }catch{
+    g.innerHTML='<div class="pr-empty"><div class="pr-empty-icon"><i class="bi bi-exclamation-circle"></i></div><h4>Failed to load</h4></div>';
+  }
+}
+
+function buildReel(r){
+  const d=document.createElement('div');
+  d.className='pr-reel-thumb';
+  d.onclick=()=>{window.location.href=`/reels?open=${r.id}`;};
+  const media=r.video_url
+    ?`<video src="${x(r.video_url)}" muted preload="metadata" style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video>`
+    :r.thumbnail_url?`<img src="${x(r.thumbnail_url)}" alt="">`
+    :`<div style="width:100%;height:100%;background:#222;display:flex;align-items:center;justify-content:center;font-size:32px;">🎬</div>`;
+  d.innerHTML=`${media}<div class="pr-thumb-ov"><span class="pr-ov-stat">❤️ ${fmt(r.likes_count)}</span><span class="pr-ov-stat">💬 ${fmt(r.comments_count)}</span></div><div class="pr-reel-play"><svg width="18" height="18" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg></div>`;
+  return d;
+}
+
+/* ──────────── SAVED ──────────── */
+async function loadSaved(){
+  const g=document.getElementById('savedGrid');if(!g)return;
+  try{
+    const r=await fetch('/posts/saved');
+    const data=await r.json();
+    g.innerHTML='';
+    if(!data.length){
+      g.innerHTML='<div class="pr-empty"><div class="pr-empty-icon"><i class="bi bi-bookmark"></i></div><h4>No Saved Posts</h4><p>Save posts to see them here.</p></div>';
+      return;
+    }
+    data.forEach(p=>g.appendChild(buildSaved(p)));
+    savedLoaded=true;
+  }catch{
+    g.innerHTML='<div class="pr-empty"><div class="pr-empty-icon"><i class="bi bi-exclamation-circle"></i></div><h4>Failed to load</h4></div>';
+  }
+}
+
+function buildSaved(post){
+  const d=document.createElement('div');
+  d.className='pr-saved-thumb';d.id=`sc-${post.id}`;
+  const img=post.image?`<img src="${x(post.image)}" loading="lazy">`:`<div class="pr-saved-no-img"><p>${x((post.content||'').slice(0,100))}</p></div>`;
+  d.innerHTML=`${img}<div class="pr-saved-ov"><div style="display:flex;gap:14px;margin-bottom:6px;"><span class="pr-ov-stat" style="font-size:13px;"><i class="bi bi-heart-fill"></i>${fmt(post.likes_count)}</span><span class="pr-ov-stat" style="font-size:13px;"><i class="bi bi-chat-fill"></i>${fmt(post.comments_count)}</span></div><button class="pr-unsave-btn" onclick="unsave(${post.id},this,event)"><i class="bi bi-bookmark-x-fill"></i> Remove</button></div>`;
+  d.addEventListener('click',e=>{if(e.target.closest('.pr-unsave-btn'))return;if(typeof showPostModal==='function')showPostModal(post.id);});
+  return d;
+}
+
+async function unsave(id,btn,e){
+  e.stopPropagation();btn.disabled=true;btn.textContent='…';
+  try{
+    const r=await fetch(`/posts/save/${id}`,{method:'POST'});
+    const data=await r.json();
+    if(data.action==='unsaved'){
+      const c=document.getElementById(`sc-${id}`);
+      if(c){c.style.transition='opacity .2s,transform .2s';c.style.opacity='0';c.style.transform='scale(.9)';
+        setTimeout(()=>{c.remove();const g=document.getElementById('savedGrid');if(g&&!g.querySelector('.pr-saved-thumb'))g.innerHTML='<div class="pr-empty"><div class="pr-empty-icon"><i class="bi bi-bookmark"></i></div><h4>No Saved Posts</h4><p>Save posts to see them here.</p></div>';},260);}
+      toast('Removed from saved');
+    }
+  }catch{btn.disabled=false;btn.innerHTML='<i class="bi bi-bookmark-x-fill"></i> Remove';toast('Failed');}
+}
+
+/* ──────────── Helpers ──────────── */
+function openPost(id) {
+  window.location.href = `/profile/posts/${id}`;
+}
+function ago(iso){
+  if(!iso)return'';
+  const d=Math.floor((Date.now()-new Date(iso))/1000);
+  if(d<60)return d+'s';if(d<3600)return Math.floor(d/60)+'m';
+  if(d<86400)return Math.floor(d/3600)+'h';if(d<604800)return Math.floor(d/86400)+'d';
+  return Math.floor(d/604800)+'w';
+}
+function fmt(n){
+  if(!n&&n!==0)return'0';
+  if(n>=1e6)return(n/1e6).toFixed(1).replace('.0','')+'M';
+  if(n>=1e3)return(n/1e3).toFixed(1).replace('.0','')+'K';
+  return String(n);
+}
+function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+let _tt=null;
+function toast(msg){
+  const t=document.getElementById('prToast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+document.addEventListener('DOMContentLoaded',()=>loadHighlights());
+</script>
+{% endblock %}

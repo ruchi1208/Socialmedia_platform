@@ -1,0 +1,882 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<div class="notif-wrapper" id="notifWrapper">
+
+    <!-- Sticky Header -->
+    <div class="notif-header">
+        <div class="header-left">
+            <h2 class="notif-title">Notifications</h2>
+            {% if unread_count > 0 %}
+            <span class="unread-badge">{{ unread_count }}</span>
+            {% endif %}
+        </div>
+        <div class="header-actions">
+            {% if unread_count > 0 %}
+            <button class="icon-btn" id="markAllRead" title="Mark all read">
+                <i class="bi bi-check2-all"></i>
+            </button>
+            {% endif %}
+            <button class="icon-btn" id="prefToggle" title="Preferences">
+                <i class="bi bi-sliders"></i>
+            </button>
+            <button class="icon-btn" id="clearAllBtn" title="Clear all">
+                <i class="bi bi-trash3"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Preferences Panel -->
+    <div class="pref-panel" id="prefPanel">
+        <div class="pref-header">
+            <span class="pref-title">Notification preferences</span>
+            <button class="pref-close" id="prefClose"><i class="bi bi-x"></i></button>
+        </div>
+        <div class="pref-grid">
+            <label class="pref-row">
+                <span class="pref-label"><i class="bi bi-heart-fill pref-icon like-icon"></i> Likes</span>
+                <input type="checkbox" class="pref-toggle" data-type="like" checked>
+            </label>
+            <label class="pref-row">
+                <span class="pref-label"><i class="bi bi-chat-fill pref-icon comment-icon"></i> Comments</span>
+                <input type="checkbox" class="pref-toggle" data-type="comment" checked>
+            </label>
+            <label class="pref-row">
+                <span class="pref-label"><i class="bi bi-person-plus-fill pref-icon follow-icon"></i> Follows</span>
+                <input type="checkbox" class="pref-toggle" data-type="follow" checked>
+            </label>
+            <label class="pref-row">
+                <span class="pref-label"><i class="bi bi-at pref-icon mention-icon"></i> Mentions</span>
+                <input type="checkbox" class="pref-toggle" data-type="mention" checked>
+            </label>
+            <label class="pref-row">
+                <span class="pref-label"><i class="bi bi-camera-video-fill pref-icon story-icon"></i> Story reactions</span>
+                <input type="checkbox" class="pref-toggle" data-type="story" checked>
+            </label>
+        </div>
+    </div>
+
+    <!-- Notification Feed -->
+    <div id="notifFeed">
+    {% if grouped_notifications %}
+    {% for group, items in grouped_notifications.items() %}
+    {% if items %}
+    <div class="notif-section" data-group="{{ group }}">
+        <div class="section-label">{{ group }}</div>
+
+        {% for n in items %}
+        {% set sender = n.sender %}
+        <div class="notif-item-wrap
+            {% if n.type == 'like' %}type-like
+            {% elif n.type == 'comment' %}type-comment
+            {% elif n.type in ['follow','follow_request'] %}type-follow
+            {% elif n.type in ['mention_request','mention_accepted','mention_declined','mention_back'] %}type-mention
+            {% elif n.type in ['story_reply','story_reaction'] %}type-story
+            {% else %}type-default{% endif %}"
+            data-type="{{ n.type }}"
+            data-id="{{ n.id }}">
+
+            <a href="{{ n.post_url or n.story_url or '#' }}" class="notif-link">
+                <div class="notif-item {% if not n.is_read %}unread{% endif %}">
+
+                    <!-- Avatar -->
+                    <div class="avatar-wrap">
+                        {% if sender and sender.profile and sender.profile.avatar %}
+                        <img src="{{ sender.profile.avatar }}" class="avatar-img" alt="{{ sender.username }}" loading="lazy">
+                        {% else %}
+                        <div class="avatar-fallback">
+                            {{ sender.username[0]|upper if sender and sender.username else "?" }}
+                        </div>
+                        {% endif %}
+
+                        <div class="type-badge
+                            {% if n.type == 'like' %}badge-like
+                            {% elif n.type == 'comment' %}badge-comment
+                            {% elif n.type in ['follow','follow_request'] %}badge-follow
+                            {% elif n.type in ['mention_request','mention_accepted','mention_declined','mention_back'] %}badge-mention
+                            {% elif n.type in ['story_reply','story_reaction'] %}badge-story
+                            {% else %}badge-default{% endif %}">
+                            {% if n.type == 'like' %}<i class="bi bi-heart-fill"></i>
+                            {% elif n.type == 'comment' %}<i class="bi bi-chat-fill"></i>
+                            {% elif n.type in ['follow','follow_request'] %}<i class="bi bi-person-plus-fill"></i>
+                            {% elif n.type in ['mention_request','mention_accepted','mention_declined','mention_back'] %}<i class="bi bi-at"></i>
+                            {% elif n.type in ['story_reply','story_reaction'] %}<i class="bi bi-camera-video-fill"></i>
+                            {% else %}<i class="bi bi-bell-fill"></i>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Text -->
+                    <div class="notif-body">
+                        <p class="notif-text">
+                            {% if sender %}
+                            <span class="username">{{ sender.username }}</span>
+                            {% if n.type == "follow_request" %}sent you a follow request.
+                            {% elif n.type == "follow" %}started following you.
+                            {% elif n.type == "mention_request" %}mentioned you in their story. Accept to get tagged!
+                            {% elif n.type == "mention_accepted" %}accepted your mention — you're now tagged. 🏷️
+                            {% elif n.type == "mention_declined" %}declined your mention request.
+                            {% elif n.type == "mention_back" %}mentioned you back in their story.
+                            {% elif n.type == "comment" %}commented on your post.
+                            {% elif n.type == "like" %}liked your photo.
+                            {% elif n.type == "story_reply" %}replied to your story.
+                            {% elif n.type == "story_reaction" %}reacted to your story.
+                            {% else %}{{ n.content or "sent you a notification." }}{% endif %}
+                            {% else %}{{ n.content or "You have a new notification." }}{% endif %}
+                        </p>
+                        <span class="notif-time" data-ts="{{ n.created_at.isoformat() if n.created_at else '' }}">
+                            {% if n.created_at %}{{ n.created_at.strftime("%b %d · %I:%M %p") }}{% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Right -->
+                    <div class="notif-right">
+                        {% if n.type == "follow_request" %}
+                            {% if n.status == "pending" %}
+                            <div class="follow-request-actions">
+                                <button class="accept-btn" onclick="event.preventDefault(); handleFollowRequest({{ n.id }}, 'accept', this)">Accept</button>
+                                <button class="decline-btn" onclick="event.preventDefault(); handleFollowRequest({{ n.id }}, 'reject', this)">Decline</button>
+                            </div>
+                            {% elif n.status == "accepted" %}
+                            <span class="req-status accepted">✓ Accepted</span>
+                            {% elif n.status == "rejected" %}
+                            <span class="req-status rejected">Declined</span>
+                            {% endif %}
+
+                        {% elif n.type == "follow" %}
+                            <button class="follow-btn {% if n.sender and n.sender.is_followed_by_current_user %}followed{% endif %}"
+                                data-sender-id="{{ n.sender.id if n.sender else '' }}"
+                                onclick="event.preventDefault(); toggleFollow(this)">
+                                {% if n.sender and n.sender.is_followed_by_current_user %}Following{% else %}Follow{% endif %}
+                            </button>
+
+                        {% elif n.type == "mention_request" %}
+                            {% if n.status == "pending" %}
+                            <div class="follow-request-actions">
+                                <button class="accept-btn" onclick="event.preventDefault(); handleMentionRequest({{ n.id }}, 'accept', this)">Add Tag</button>
+                                <button class="decline-btn" onclick="event.preventDefault(); handleMentionRequest({{ n.id }}, 'reject', this)">Decline</button>
+                            </div>
+                            {% elif n.status == "accepted" %}
+                            <span class="req-status accepted">✓ Tagged</span>
+                            {% elif n.status in ["rejected","declined"] %}
+                            <span class="req-status rejected">Declined</span>
+                            {% endif %}
+
+                        {% elif n.type == "mention_accepted" %}
+                            <span class="req-status accepted">🏷️ Tagged</span>
+
+                        {% elif n.type == "mention_declined" %}
+                            <span class="req-status rejected">Declined</span>
+
+                        {% elif n.post_thumbnail %}
+                            <img src="{{ n.post_thumbnail }}" class="post-thumb" alt="post" loading="lazy">
+
+                        {% elif n.story_thumbnail %}
+                            <div class="story-thumb-wrap">
+                                <img src="{{ n.story_thumbnail }}" class="post-thumb story-ring" alt="story" loading="lazy">
+                            </div>
+
+                        {% else %}
+                            {% if not n.is_read %}<div class="unread-dot"></div>{% endif %}
+                        {% endif %}
+
+                        <!-- Delete button -->
+                        <button class="delete-notif-btn" title="Remove"
+                            onclick="event.preventDefault(); deleteNotification({{ n.id }}, this)">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <!-- Load More -->
+    <div class="load-more-wrap" id="loadMoreWrap">
+        <button class="load-more-btn" id="loadMoreBtn" data-offset="{{ total_count }}" onclick="loadMore()">
+            <i class="bi bi-arrow-down-circle"></i> Load more
+        </button>
+    </div>
+
+    {% else %}
+    <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><i class="bi bi-bell"></i></div>
+        <h3>All caught up</h3>
+        <p>When people interact with your posts, you'll see it here.</p>
+    </div>
+    {% endif %}
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-container" id="toastContainer"></div>
+
+</div>
+
+<style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+        --bg:           #f7f7f5;
+        --surface:      #ffffff;
+        --surface2:     #f0efec;
+        --border:       #e8e5e0;
+        --text-primary: #1a1816;
+        --text-secondary: #6b6560;
+        --text-muted:   #a09890;
+        --blue:         #2563eb;
+        --blue-light:   #eff6ff;
+        --green:        #16a34a;
+        --green-light:  #f0fdf4;
+        --red:          #dc2626;
+        --red-light:    #fef2f2;
+        --amber:        #d97706;
+        --amber-light:  #fffbeb;
+        --purple:       #7c3aed;
+        --purple-light: #f5f3ff;
+        --unread-bg:    #eff6ff;
+        --unread-hover: #dbeafe;
+        --radius:       14px;
+        --shadow:       0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+    }
+
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text-primary); }
+
+    /* ── Wrapper ── */
+    .notif-wrapper {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 0 0 100px;
+    }
+
+    /* ── Header ── */
+    .notif-header {
+        position: sticky; top: 0; z-index: 200;
+        background: rgba(247,247,245,.93);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px 20px 14px;
+        border-bottom: 1px solid var(--border);
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .notif-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 22px; font-weight: 800;
+        letter-spacing: -0.6px; color: var(--text-primary);
+    }
+    .unread-badge {
+        background: var(--blue); color: #fff;
+        font-size: 11px; font-weight: 700;
+        padding: 2px 7px; border-radius: 20px;
+        font-family: 'DM Sans', sans-serif;
+    }
+    .header-actions { display: flex; gap: 4px; }
+    .icon-btn {
+        width: 36px; height: 36px; border-radius: 10px;
+        border: none; background: transparent; cursor: pointer;
+        color: var(--text-secondary); font-size: 16px;
+        display: flex; align-items: center; justify-content: center;
+        transition: background .15s, color .15s;
+    }
+    .icon-btn:hover { background: var(--surface2); color: var(--text-primary); }
+
+    /* ── Preferences Panel ── */
+    .pref-panel {
+        overflow: hidden; max-height: 0;
+        transition: max-height .35s cubic-bezier(.4,0,.2,1), opacity .25s;
+        opacity: 0; background: var(--surface);
+        border-bottom: 1px solid var(--border);
+    }
+    .pref-panel.open { max-height: 400px; opacity: 1; }
+    .pref-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px 20px 10px;
+    }
+    .pref-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); }
+    .pref-close { background: none; border: none; cursor: pointer; font-size: 18px; color: var(--text-muted); padding: 2px 6px; border-radius: 6px; }
+    .pref-close:hover { background: var(--surface2); }
+    .pref-grid { padding: 0 20px 18px; display: flex; flex-direction: column; gap: 2px; }
+    .pref-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 11px 14px; border-radius: 10px; cursor: pointer;
+        transition: background .12s;
+    }
+    .pref-row:hover { background: var(--surface2); }
+    .pref-label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; }
+    .pref-icon { font-size: 14px; }
+    .like-icon    { color: var(--red); }
+    .comment-icon { color: var(--blue); }
+    .follow-icon  { color: var(--green); }
+    .mention-icon { color: var(--amber); }
+    .story-icon   { color: var(--purple); }
+
+    /* Toggle switch */
+    .pref-toggle { appearance: none; width: 40px; height: 22px; border-radius: 11px; background: var(--border); cursor: pointer; transition: background .2s; position: relative; flex-shrink: 0; }
+    .pref-toggle::before { content:''; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: transform .2s; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+    .pref-toggle:checked { background: var(--blue); }
+    .pref-toggle:checked::before { transform: translateX(18px); }
+
+    /* ── Sections ── */
+    .notif-section { padding-bottom: 4px; }
+    .section-label {
+        font-family: 'Syne', sans-serif;
+        font-size: 11px; font-weight: 700; color: var(--text-muted);
+        letter-spacing: .8px; text-transform: uppercase;
+        padding: 20px 20px 8px;
+    }
+
+    /* ── Item ── */
+    .notif-item-wrap { position: relative; }
+    .notif-item-wrap.hidden { display: none; }
+    .notif-link { text-decoration: none; color: inherit; display: block; }
+
+    .notif-item {
+        display: flex; align-items: center; gap: 13px;
+        padding: 11px 20px; transition: background .15s;
+        cursor: pointer; position: relative;
+    }
+    .notif-item:hover { background: var(--surface2); }
+    .notif-item.unread { background: var(--unread-bg); }
+    .notif-item.unread:hover { background: var(--unread-hover); }
+
+    /* Slide-in animation */
+    .notif-item-wrap {
+        animation: slideIn .28s ease both;
+    }
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Staggered delays for first 10 */
+    .notif-item-wrap:nth-child(1)  { animation-delay: .02s; }
+    .notif-item-wrap:nth-child(2)  { animation-delay: .04s; }
+    .notif-item-wrap:nth-child(3)  { animation-delay: .06s; }
+    .notif-item-wrap:nth-child(4)  { animation-delay: .08s; }
+    .notif-item-wrap:nth-child(5)  { animation-delay: .10s; }
+    .notif-item-wrap:nth-child(6)  { animation-delay: .12s; }
+    .notif-item-wrap:nth-child(7)  { animation-delay: .14s; }
+    .notif-item-wrap:nth-child(8)  { animation-delay: .16s; }
+    .notif-item-wrap:nth-child(9)  { animation-delay: .18s; }
+    .notif-item-wrap:nth-child(10) { animation-delay: .20s; }
+
+    /* Leaving animation */
+    .notif-item-wrap.removing {
+        animation: slideOut .25s ease forwards;
+    }
+    @keyframes slideOut {
+        to { opacity: 0; transform: translateX(20px); max-height: 0; padding: 0; overflow: hidden; }
+    }
+
+    /* ── Avatar ── */
+    .avatar-wrap { position: relative; flex-shrink: 0; }
+    .avatar-img, .avatar-fallback {
+        width: 46px; height: 46px; border-radius: 50%; object-fit: cover;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-fallback {
+        background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+        color: #fff; font-size: 18px; font-weight: 700;
+        font-family: 'Syne', sans-serif;
+    }
+
+    /* ── Type badge ── */
+    .type-badge {
+        position: absolute; bottom: -3px; right: -5px;
+        width: 20px; height: 20px; border-radius: 50%;
+        border: 2px solid var(--bg);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 8px; color: #fff;
+    }
+    .badge-like    { background: var(--red); }
+    .badge-comment { background: var(--blue); }
+    .badge-follow  { background: var(--green); }
+    .badge-mention { background: var(--amber); }
+    .badge-story   { background: var(--purple); }
+    .badge-default { background: var(--text-muted); }
+    .notif-item.unread .type-badge { border-color: var(--unread-bg); }
+    .notif-item.unread:hover .type-badge { border-color: var(--unread-hover); }
+
+    /* ── Body ── */
+    .notif-body { flex: 1; min-width: 0; }
+    .notif-text { font-size: 14px; line-height: 1.45; color: var(--text-primary); margin: 0; }
+    .username { font-weight: 700; }
+    .notif-time { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; display: block; }
+
+    /* ── Right ── */
+    .notif-right {
+        flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+    }
+    .post-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+    .story-ring { border: 2px solid var(--purple); }
+
+    /* Buttons */
+    .follow-btn {
+        font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+        color: #fff; background: var(--blue); border: none; border-radius: 10px;
+        padding: 7px 16px; cursor: pointer; transition: background .15s, transform .1s;
+        white-space: nowrap;
+    }
+    .follow-btn:hover { background: #1d4ed8; transform: scale(0.98); }
+    .follow-btn.followed { background: var(--surface2); color: var(--text-primary); }
+    .follow-btn.followed:hover { background: var(--red-light); color: var(--red); }
+
+    .follow-request-actions { display: flex; gap: 7px; }
+    .accept-btn {
+        font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+        color: #fff; background: var(--blue); border: none; border-radius: 10px;
+        padding: 7px 13px; cursor: pointer; transition: background .15s; white-space: nowrap;
+    }
+    .accept-btn:hover { background: #1d4ed8; }
+    .decline-btn {
+        font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+        color: var(--text-primary); background: var(--surface2); border: none; border-radius: 10px;
+        padding: 7px 13px; cursor: pointer; transition: background .15s; white-space: nowrap;
+    }
+    .decline-btn:hover { background: var(--border); }
+
+    .req-status { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; white-space: nowrap; }
+    .req-status.accepted { color: var(--green); background: var(--green-light); }
+    .req-status.rejected { color: var(--text-muted); background: var(--surface2); }
+
+    .unread-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+
+    /* Delete button */
+    .delete-notif-btn {
+        width: 28px; height: 28px; border-radius: 8px;
+        border: none; background: transparent; cursor: pointer;
+        color: var(--text-muted); font-size: 15px;
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; transition: opacity .15s, background .15s, color .15s;
+        flex-shrink: 0;
+    }
+    .notif-item:hover .delete-notif-btn { opacity: 1; }
+    .delete-notif-btn:hover { background: var(--red-light); color: var(--red); }
+
+    /* ── Load More ── */
+    .load-more-wrap { padding: 24px 20px; display: flex; justify-content: center; }
+    .load-more-btn {
+        font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+        color: var(--blue); background: var(--blue-light); border: none;
+        border-radius: 12px; padding: 10px 22px; cursor: pointer;
+        display: flex; align-items: center; gap: 7px;
+        transition: background .15s, transform .1s;
+    }
+    .load-more-btn:hover { background: #dbeafe; transform: scale(.98); }
+    .load-more-btn:disabled { opacity: .5; pointer-events: none; }
+
+    /* ── Empty state ── */
+    .empty-state {
+        display: flex; flex-direction: column; align-items: center;
+        justify-content: center; padding: 80px 24px; text-align: center;
+    }
+    .empty-icon {
+        width: 72px; height: 72px; border-radius: 50%;
+        background: var(--surface2); border: 2px solid var(--border);
+        display: flex; align-items: center; justify-content: center;
+        margin-bottom: 20px; color: var(--text-muted); font-size: 30px;
+    }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .empty-state p { font-size: 14px; color: var(--text-muted); max-width: 240px; }
+
+    /* ── Real-time new notification ribbon ── */
+    .new-notif-ribbon {
+        position: sticky; top: 56px; z-index: 150;
+        margin: 8px 20px 0;
+        background: var(--blue); color: #fff;
+        border-radius: 12px; padding: 10px 16px;
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 13px; font-weight: 600; cursor: pointer;
+        animation: ribbonIn .3s ease;
+        box-shadow: 0 4px 12px rgba(37,99,235,.25);
+    }
+    .new-notif-ribbon.hidden { display: none; }
+    @keyframes ribbonIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Toast ── */
+    .toast-container {
+        position: fixed; bottom: 80px; left: 50%;
+        transform: translateX(-50%);
+        display: flex; flex-direction: column; gap: 8px;
+        z-index: 999; pointer-events: none;
+    }
+    .toast {
+        background: var(--text-primary); color: #fff;
+        font-size: 13px; font-weight: 500;
+        padding: 10px 18px; border-radius: 12px;
+        animation: toastIn .25s ease, toastOut .25s ease 2.5s forwards;
+        pointer-events: auto;
+        box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    }
+    @keyframes toastIn  { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes toastOut { to   { opacity:0; transform:translateY(8px); } }
+
+    /* ── Skeleton loader ── */
+    .skeleton-wrap { padding: 0; }
+    .skeleton-item {
+        display: flex; align-items: center; gap: 13px;
+        padding: 12px 20px;
+    }
+    .skel { background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.4s infinite; border-radius: 8px; }
+    .skel-avatar { width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; }
+    .skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .skel-line { height: 12px; border-radius: 6px; }
+    .skel-line-long  { width: 70%; }
+    .skel-line-short { width: 35%; }
+    .skel-thumb { width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0; }
+    @keyframes shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* ── Section empty hiding ── */
+    .notif-section.all-hidden .section-label { display: none; }
+</style>
+
+<script>
+// ─── Config ───────────────────────────────────────────────────────────────────
+const CURRENT_USER_ID = "{{ request.session.user_id or '' }}";
+const PAGE_SIZE = 20;
+let loadOffset  = {{ notifications_shown | default(0) }};
+let pendingCount = 0;
+
+// ─── Preferences (localStorage-backed) ───────────────────────────────────────
+const PREF_KEY = 'notif_prefs';
+let prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{"like":true,"comment":true,"follow":true,"mention":true,"story":true}');
+
+function getTypeGroup(type) {
+    if (type === 'like') return 'like';
+    if (type === 'comment') return 'comment';
+    if (['follow','follow_request'].includes(type)) return 'follow';
+    if (['mention_request','mention_accepted','mention_declined','mention_back'].includes(type)) return 'mention';
+    if (['story_reply','story_reaction'].includes(type)) return 'story';
+    return null;
+}
+
+function applyPrefs() {
+    document.querySelectorAll('.notif-item-wrap').forEach(wrap => {
+        const type = wrap.dataset.type;
+        const group = getTypeGroup(type);
+        if (group && prefs[group] === false) {
+            wrap.classList.add('hidden');
+        } else {
+            wrap.classList.remove('hidden');
+        }
+    });
+    // Hide empty sections
+    document.querySelectorAll('.notif-section').forEach(section => {
+        const visible = section.querySelectorAll('.notif-item-wrap:not(.hidden)').length;
+        section.classList.toggle('all-hidden', visible === 0);
+    });
+    // Show empty state if everything hidden
+    const totalVisible = document.querySelectorAll('.notif-item-wrap:not(.hidden)').length;
+    let emptyState = document.getElementById('emptyState');
+    if (!emptyState && totalVisible === 0) {
+        const feed = document.getElementById('notifFeed');
+        emptyState = document.createElement('div');
+        emptyState.className = 'empty-state'; emptyState.id = 'emptyState';
+        emptyState.innerHTML = '<div class="empty-icon"><i class="bi bi-bell"></i></div><h3>All caught up</h3><p>No notifications match your current filters.</p>';
+        feed.appendChild(emptyState);
+    } else if (emptyState && totalVisible > 0) {
+        emptyState.remove();
+    }
+}
+
+// ─── Preferences Panel ────────────────────────────────────────────────────────
+document.getElementById('prefToggle').addEventListener('click', () => {
+    document.getElementById('prefPanel').classList.toggle('open');
+});
+document.getElementById('prefClose').addEventListener('click', () => {
+    document.getElementById('prefPanel').classList.remove('open');
+});
+document.querySelectorAll('.pref-toggle').forEach(toggle => {
+    const type = toggle.dataset.type;
+    toggle.checked = prefs[type] !== false;
+    toggle.addEventListener('change', () => {
+        prefs[type] = toggle.checked;
+        localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+        applyPrefs();
+    });
+});
+applyPrefs();
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+    const tc = document.getElementById('toastContainer');
+    const t  = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    tc.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+}
+
+// ─── Mark all read ────────────────────────────────────────────────────────────
+document.getElementById('markAllRead')?.addEventListener('click', function () {
+    this.disabled = true;
+    fetch('/notifications/mark_all_read', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                document.querySelectorAll('.notif-item.unread').forEach(el => {
+                    el.classList.remove('unread');
+                    el.querySelector('.unread-dot')?.remove();
+                });
+                document.querySelector('.unread-badge')?.remove();
+                this.style.display = 'none';
+                showToast('All notifications marked as read');
+            }
+        });
+});
+
+// ─── Mark single read on click ────────────────────────────────────────────────
+document.querySelectorAll('.notif-item.unread').forEach(item => {
+    item.addEventListener('click', () => {
+        const wrap = item.closest('.notif-item-wrap');
+        const id   = wrap?.dataset.id;
+        if (id) {
+            fetch(`/notifications/${id}/mark_read`, { method: 'POST' });
+            item.classList.remove('unread');
+            item.querySelector('.unread-dot')?.remove();
+        }
+    });
+});
+
+// ─── Delete notification ──────────────────────────────────────────────────────
+function deleteNotification(notifId, btn) {
+    const wrap = btn.closest('.notif-item-wrap');
+    wrap.classList.add('removing');
+    fetch(`/notifications/${notifId}/delete`, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                setTimeout(() => {
+                    wrap.remove();
+                    applyPrefs();
+                }, 250);
+                showToast('Notification removed');
+            }
+        })
+        .catch(() => {
+            wrap.classList.remove('removing');
+            showToast('Could not remove. Try again.');
+        });
+}
+
+// ─── Clear all ────────────────────────────────────────────────────────────────
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+    if (!confirm('Clear all notifications?')) return;
+    fetch('/notifications/clear_all', { method: 'DELETE' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                document.getElementById('notifFeed').innerHTML =
+                    '<div class="empty-state" id="emptyState"><div class="empty-icon"><i class="bi bi-bell"></i></div><h3>All caught up</h3><p>When people interact with your posts, you\'ll see it here.</p></div>';
+                showToast('All notifications cleared');
+                document.querySelector('.unread-badge')?.remove();
+            }
+        });
+});
+
+// ─── Follow request ───────────────────────────────────────────────────────────
+function handleFollowRequest(notifId, action, btn) {
+    const container = btn.closest('.follow-request-actions');
+    container.innerHTML = '<span style="color:var(--text-muted);font-size:13px">Processing…</span>';
+    fetch(`/follow/request/${notifId}/${action}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                container.outerHTML = action === 'accept'
+                    ? '<span class="req-status accepted">✓ Accepted</span>'
+                    : '<span class="req-status rejected">Declined</span>';
+            }
+        })
+        .catch(() => { container.innerHTML = '<span style="color:var(--red);font-size:12px">Error. Try again.</span>'; });
+}
+
+// ─── Follow toggle ────────────────────────────────────────────────────────────
+function toggleFollow(btn) {
+    const senderId  = btn.dataset.senderId;
+    if (!senderId) return;
+    const isFollowing = btn.classList.contains('followed');
+    const endpoint    = isFollowing ? `/follow/unfollow/${senderId}` : `/follow/${senderId}`;
+    btn.disabled = true; btn.textContent = '…';
+    fetch(endpoint, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                btn.classList.toggle('followed', !isFollowing);
+                btn.textContent = isFollowing ? 'Follow' : 'Following';
+            }
+        })
+        .catch(() => { btn.textContent = isFollowing ? 'Following' : 'Follow'; })
+        .finally(() => { btn.disabled = false; });
+}
+
+// ─── Mention request ──────────────────────────────────────────────────────────
+function handleMentionRequest(notifId, action, btn) {
+    const container = btn.closest('.follow-request-actions');
+    container.innerHTML = '<span style="color:var(--text-muted);font-size:13px">Processing…</span>';
+    fetch(`/stories/mention/request/${notifId}/${action}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                container.outerHTML = action === 'accept'
+                    ? '<span class="req-status accepted">✓ Tagged</span>'
+                    : '<span class="req-status rejected">Declined</span>';
+            }
+        })
+        .catch(() => { container.innerHTML = '<span style="color:var(--red);font-size:12px">Error. Try again.</span>'; });
+}
+
+// ─── Load More (pagination) ───────────────────────────────────────────────────
+function loadMore() {
+    const btn = document.getElementById('loadMoreBtn');
+    btn.disabled = true; btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Loading…';
+
+    // Inject skeleton
+    const feed = document.getElementById('notifFeed');
+    const skel = document.createElement('div');
+    skel.className = 'skeleton-wrap'; skel.id = 'skelLoader';
+    skel.innerHTML = Array(4).fill(0).map(() => `
+        <div class="skeleton-item">
+            <div class="skel skel-avatar"></div>
+            <div class="skel-lines">
+                <div class="skel skel-line skel-line-long"></div>
+                <div class="skel skel-line skel-line-short"></div>
+            </div>
+            <div class="skel skel-thumb"></div>
+        </div>`).join('');
+    feed.insertBefore(skel, document.getElementById('loadMoreWrap'));
+
+    fetch(`/notifications/paginate?offset=${loadOffset}&limit=${PAGE_SIZE}`)
+        .then(r => r.json())
+        .then(d => {
+            skel.remove();
+            if (d.items && d.items.length) {
+                loadOffset += d.items.length;
+                d.items.forEach(n => {
+                    feed.insertBefore(buildNotifElement(n), document.getElementById('loadMoreWrap'));
+                });
+                applyPrefs();
+                if (!d.has_more) document.getElementById('loadMoreWrap').style.display = 'none';
+                else { btn.disabled = false; btn.innerHTML = '<i class="bi bi-arrow-down-circle"></i> Load more'; }
+            } else {
+                document.getElementById('loadMoreWrap').style.display = 'none';
+            }
+        })
+        .catch(() => {
+            skel.remove();
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-arrow-down-circle"></i> Load more';
+            showToast('Failed to load more. Try again.');
+        });
+}
+
+function buildNotifElement(n) {
+    const wrap = document.createElement('div');
+    const typeGroup = getTypeGroup(n.type) || 'default';
+    wrap.className = `notif-item-wrap type-${typeGroup}`;
+    wrap.dataset.type = n.type;
+    wrap.dataset.id   = n.id;
+    const badgeClass  = { like:'badge-like', comment:'badge-comment', follow:'badge-follow', mention:'badge-mention', story:'badge-story' }[typeGroup] || 'badge-default';
+    const badgeIcon   = { like:'bi-heart-fill', comment:'bi-chat-fill', follow:'bi-person-plus-fill', mention:'bi-at', story:'bi-camera-video-fill' }[typeGroup] || 'bi-bell-fill';
+    const avatarHtml  = n.avatar
+        ? `<img src="${n.avatar}" class="avatar-img" alt="${n.username}" loading="lazy">`
+        : `<div class="avatar-fallback">${(n.username || '?')[0].toUpperCase()}</div>`;
+    wrap.innerHTML = `
+        <a href="${n.post_url || '#'}" class="notif-link">
+            <div class="notif-item${n.is_read ? '' : ' unread'}">
+                <div class="avatar-wrap">
+                    ${avatarHtml}
+                    <div class="type-badge ${badgeClass}"><i class="bi ${badgeIcon}"></i></div>
+                </div>
+                <div class="notif-body">
+                    <p class="notif-text"><span class="username">${n.username || ''}</span> ${n.message || ''}</p>
+                    <span class="notif-time">${n.time_label || ''}</span>
+                </div>
+                <div class="notif-right">
+                    ${n.thumbnail ? `<img src="${n.thumbnail}" class="post-thumb" loading="lazy">` : (n.is_read ? '' : '<div class="unread-dot"></div>')}
+                    <button class="delete-notif-btn" title="Remove" onclick="event.preventDefault(); deleteNotification(${n.id}, this)">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+            </div>
+        </a>`;
+    if (!n.is_read) {
+        wrap.querySelector('.notif-item').addEventListener('click', () => {
+            fetch(`/notifications/${n.id}/mark_read`, { method: 'POST' });
+            wrap.querySelector('.notif-item').classList.remove('unread');
+            wrap.querySelector('.unread-dot')?.remove();
+        });
+    }
+    return wrap;
+}
+
+// ─── WebSocket: real-time without full reload ─────────────────────────────────
+if (CURRENT_USER_ID) {
+    const ws = new WebSocket(`ws://${location.host}/ws/notifications/${CURRENT_USER_ID}`);
+
+    ws.onmessage = (event) => {
+        let data;
+        try { data = JSON.parse(event.data); } catch { return; }
+
+        pendingCount++;
+
+        // Show ribbon instead of page reload
+        let ribbon = document.getElementById('newNotifRibbon');
+        if (!ribbon) {
+            ribbon = document.createElement('div');
+            ribbon.id = 'newNotifRibbon';
+            ribbon.className = 'new-notif-ribbon';
+            ribbon.onclick = () => {
+                pendingCount = 0;
+                ribbon.remove();
+                location.reload();
+            };
+            document.getElementById('notifFeed').prepend(ribbon);
+        }
+        ribbon.innerHTML = `<span><i class="bi bi-arrow-up-circle-fill"></i> ${pendingCount} new notification${pendingCount > 1 ? 's' : ''}</span><span>Tap to refresh</span>`;
+
+        // Update unread badge in header
+        const badge = document.querySelector('.unread-badge');
+        if (badge) {
+            badge.textContent = parseInt(badge.textContent || '0') + 1;
+        } else {
+            const headerLeft = document.querySelector('.header-left');
+            const b = document.createElement('span');
+            b.className = 'unread-badge'; b.textContent = '1';
+            headerLeft.appendChild(b);
+        }
+    };
+
+    ws.onerror = () => {}; // silent fail
+}
+
+// ─── Relative time ────────────────────────────────────────────────────────────
+function relativeTime(isoStr) {
+    if (!isoStr) return '';
+    const diff = (Date.now() - new Date(isoStr)) / 1000;
+    if (diff < 60)     return 'just now';
+    if (diff < 3600)   return `${Math.floor(diff/60)}m ago`;
+    if (diff < 86400)  return `${Math.floor(diff/3600)}h ago`;
+    if (diff < 604800) return `${Math.floor(diff/86400)}d ago`;
+    return new Date(isoStr).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+}
+document.querySelectorAll('.notif-time[data-ts]').forEach(el => {
+    const ts = el.dataset.ts;
+    if (ts) el.textContent = relativeTime(ts);
+});
+</script>
+
+{% endblock %}

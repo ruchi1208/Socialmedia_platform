@@ -1,0 +1,301 @@
+/* ================= GLOBAL ================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #fafafa;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont;
+}
+
+
+/* ================= TOP NAV ================= */
+
+.top-nav {
+    height: 56px;
+    background: #fff;
+    border-bottom: 1px solid #ddd;
+    z-index: 1000;
+}
+
+.nav-icon {
+    font-size: 20px;
+    cursor: pointer;
+}
+
+
+/* ================= MAIN LAYOUT ================= */
+
+.main-layout {
+    margin-top: 56px;
+}
+
+
+/* ================= SIDEBAR ================= */
+
+.sidebar {
+    background: #fff;
+    padding: 20px;
+}
+
+.sidebar a {
+    display: block;
+    padding: 12px;
+    font-weight: 500;
+    color: #000;
+    text-decoration: none;
+    border-radius: 8px;
+}
+
+.sidebar a:hover {
+    background: #f2f2f2;
+}
+
+.sidebar i {
+    margin-right: 10px;
+}
+
+
+/* ================= CENTER FEED ================= */
+
+.feed-area {
+    padding: 20px;
+}
+
+
+/* ================= RIGHT PANEL ================= */
+
+.right-panel {
+    padding: 20px;
+}
+
+
+/* ===== Sticky (Clean Version) ===== */
+
+.sidebar,
+.right-panel {
+    position: sticky;
+    top: 70px; /* navbar height + small spacing */
+}
+
+
+/* ================= SUGGESTIONS ================= */
+
+.suggest-box {
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+.suggest-user {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.follow-btn {
+    font-weight: 600;
+}
+
+
+/* ================= POSTS ================= */
+
+.post {
+    background: #fff;
+    border: 1px solid #ddd;
+    margin-bottom: 20px;
+}
+
+.post-header {
+    padding: 10px 15px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+}
+
+.post-image {
+    width: 100%;
+    max-height: 90vh;
+    object-fit: contain;
+    background: #000;
+}
+
+.post-actions {
+    padding: 10px 15px;
+    font-size: 22px;
+    display: flex;
+    gap: 18px;
+}
+
+.post-caption {
+    padding: 0 15px 15px;
+    font-size: 14px;
+}
+
+
+/* ================= STORIES ================= */
+
+.stories {
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+    overflow-x: auto;
+}
+
+.story {
+    text-align: center;
+    font-size: 12px;
+}
+
+.story-ring {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f0f0;
+}
+
+.story-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+
+/* ================= MOBILE BOTTOM NAV ================= */
+
+.bottom-nav {
+    height: 64px;
+    background: #fff;
+    border-top: 1px solid #ddd;
+}
+
+.bottom-nav a {
+    text-decoration: none;
+    color: #777;
+    font-size: 22px;
+    flex: 1;
+    height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.bottom-nav a.active {
+    color: #000;
+    font-weight: 600;
+}
+
+.bottom-nav small {
+    font-size: 11px;
+    margin-top: -2px;
+}
+
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 768px) {
+
+    .sidebar,
+    .right-panel {
+        display: none;
+    }
+
+    .main-layout {
+        margin-top: 56px;
+        padding-bottom: 70px;
+    }
+
+    .feed-area {
+        padding: 10px;
+    }
+}
+.list-group-item button:hover {
+    background-color: #f5f5f5;
+}
+
+.list-group-item button {
+    transition: background-color 0.2s ease;
+}
+.like-icon {
+    transition: transform 0.2s;
+    cursor: pointer;
+}
+
+.like-icon.bi-heart-fill.text-danger {
+    transform: scale(1.2);
+}
+/* Profile Image */
+.profile-img {
+    width: 160px;
+    height: 160px;
+    object-fit: cover;
+}
+
+/* Stats */
+.profile-stats div {
+    font-size: 16px;
+}
+
+/* Post Grid */
+.post-card {
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.post-card img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+/* Hover Effect */
+.post-card:hover img {
+    transform: scale(1.05);
+}
+
+.post-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    opacity: 0;
+    font-weight: bold;
+    transition: 0.3s ease;
+}
+
+.post-card:hover .post-overlay {
+    opacity: 1;
+}
+.avatar-placeholder {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: #4CAF50; /* green or any theme color */
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+.avatar-img {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+}

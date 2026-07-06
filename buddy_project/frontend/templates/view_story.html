@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Story</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:#000;color:#fff;font-family:'DM Sans',sans-serif;height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.story-wrap{position:relative;width:100%;height:100dvh;max-width:430px;background:#111;overflow:hidden;display:flex;flex-direction:column;}
+.progress-bars{position:absolute;top:0;left:0;right:0;padding:8px 8px 0;z-index:100;display:flex;gap:3px;}
+.pb{flex:1;height:2px;background:rgba(255,255,255,.35);border-radius:2px;overflow:hidden;}
+.pb-fill{height:100%;background:#fff;border-radius:2px;width:0%;transition:none;}
+.pb.done .pb-fill{width:100%;}
+.back-btn{position:absolute;top:20px;left:12px;z-index:110;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;}
+.back-btn:hover{background:rgba(0,0,0,.65);}
+.back-btn svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.story-hdr{position:absolute;top:12px;left:56px;right:0;padding:0 12px;z-index:100;display:flex;align-items:center;gap:10px;margin-top:14px;}
+.av{width:36px;height:36px;border-radius:50%;border:2px solid #fff;object-fit:cover;background:#333;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;overflow:hidden;}
+.av img{width:100%;height:100%;object-fit:cover;}
+.hdr-info{flex:1;min-width:0;}
+.hdr-name{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hdr-time{font-size:11px;color:rgba(255,255,255,.7);}
+/* ── FIX 7: Expiry countdown ── */
+.hdr-expiry{font-size:10px;color:rgba(255,200,100,.85);margin-top:1px;}
+.hdr-btns{display:flex;align-items:center;gap:4px;}
+.hdr-btn{background:none;border:none;color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;}
+.hdr-btn:hover{background:rgba(255,255,255,.15);}
+.story-media{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+.story-media img,.story-media video{width:100%;height:100%;object-fit:cover;}
+.story-overlays{position:absolute;inset:0;z-index:40;pointer-events:none;}
+.sov{position:absolute;pointer-events:all;cursor:pointer;}
+.music-strip{position:absolute;bottom:90px;left:12px;right:12px;display:none;align-items:center;gap:8px;z-index:50;background:rgba(0,0,0,.5);backdrop-filter:blur(14px);border-radius:50px;padding:8px 14px;}
+.music-strip.show{display:flex;}
+.music-note{font-size:16px;animation:mspin 2s linear infinite;}
+@keyframes mspin{to{transform:rotate(360deg);}}
+.ms-info{flex:1;min-width:0;}
+.ms-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ms-artist{font-size:10px;color:rgba(255,255,255,.65);}
+.tap-play-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:28px;height:28px;border-radius:50%;font-size:11px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.tap-prev{position:absolute;left:0;top:0;width:35%;height:100%;z-index:60;cursor:pointer;}
+.tap-next{position:absolute;right:0;top:0;width:35%;height:100%;z-index:60;cursor:pointer;}
+.viewer-bar{position:absolute;bottom:0;left:0;right:0;padding:10px 12px 28px;z-index:80;display:flex;align-items:center;gap:6px;}
+.reply-inp-wrap{flex:1;position:relative;}
+.reply-inp{width:100%;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);border-radius:50px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;padding:11px 18px;outline:none;transition:all .2s;}
+.reply-inp::placeholder{color:rgba(255,255,255,.6);}
+.reply-inp:focus{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6);}
+.react-wrap{position:relative;flex-shrink:0;}
+.react-btn{background:none;border:none;color:#fff;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s, color .15s;position:relative;z-index:2;}
+.react-btn:hover{transform:scale(1.12);}
+.react-btn.has-reaction{color:#ff4d6d;}
+.reaction-badge{position:absolute;top:-7px;right:-7px;width:22px;height:22px;background:rgba(18,18,20,.95);border:1.5px solid rgba(255,255,255,.15);border-radius:50%;font-size:13px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5);line-height:1;}
+.reaction-badge.show{display:flex;}
+.quick-react-bar{position:absolute;bottom:54px;left:50%;transform:translateX(-50%) translateY(8px) scale(.9);background:rgba(20,20,22,.97);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,.1);border-radius:40px;padding:8px 10px;display:flex;align-items:center;gap:3px;z-index:300;opacity:0;pointer-events:none;transition:opacity .2s cubic-bezier(.22,1,.36,1), transform .2s cubic-bezier(.22,1,.36,1);white-space:nowrap;box-shadow:0 10px 48px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.04);}
+.quick-react-bar.show{opacity:1;pointer-events:all;transform:translateX(-50%) translateY(0) scale(1);}
+.qr-emoji{font-size:28px;width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;transition:transform .14s cubic-bezier(.34,1.56,.64,1), background .1s;user-select:none;}
+.qr-emoji:hover{transform:scale(1.5) translateY(-4px);}
+.qr-emoji.active{transform:scale(1.3);filter:drop-shadow(0 0 6px rgba(255,100,100,.6));}
+.qr-divider{width:1px;height:28px;background:rgba(255,255,255,.1);margin:0 2px;flex-shrink:0;}
+.qr-more-btn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);border:none;color:rgba(255,255,255,.7);font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .12s, transform .12s;}
+.qr-more-btn:hover{background:rgba(255,255,255,.2);transform:scale(1.1);}
+.emoji-picker{position:absolute;bottom:80px;left:6px;right:6px;background:rgba(16,16,18,.98);backdrop-filter:blur(32px);border:1px solid rgba(255,255,255,.09);border-radius:26px;z-index:290;display:none;flex-direction:column;overflow:hidden;box-shadow:0 -6px 60px rgba(0,0,0,.8);max-height:320px;}
+.emoji-picker.show{display:flex;}
+.ep-top{padding:12px 14px 6px;flex-shrink:0;position:relative;}
+.ep-search-icon{position:absolute;left:26px;top:50%;transform:translateY(-50%);opacity:.35;pointer-events:none;}
+.ep-search{width:100%;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.1);border-radius:50px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;padding:9px 16px 9px 38px;outline:none;transition:border-color .15s;}
+.ep-search:focus{border-color:rgba(255,255,255,.28);}
+.ep-search::placeholder{color:rgba(255,255,255,.3);}
+.ep-tabs{display:flex;gap:2px;padding:6px 12px 4px;flex-shrink:0;overflow-x:auto;scrollbar-width:none;}
+.ep-tabs::-webkit-scrollbar{display:none;}
+.ep-tab{background:none;border:none;color:rgba(255,255,255,.4);font-size:19px;padding:6px 9px;border-radius:10px;cursor:pointer;flex-shrink:0;transition:all .12s;}
+.ep-tab.active{background:rgba(255,255,255,.11);color:#fff;}
+.ep-tab:hover:not(.active){color:rgba(255,255,255,.7);}
+.ep-body{overflow-y:auto;flex:1;padding:4px 10px 18px;}
+.ep-body::-webkit-scrollbar{width:2px;}
+.ep-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px;}
+.ep-section-label{font-size:10px;font-weight:700;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.7px;padding:8px 6px 4px;display:block;}
+.ep-grid{display:flex;flex-wrap:wrap;gap:1px;}
+.ep-cell{width:40px;height:40px;font-size:24px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;transition:background .1s,transform .1s;user-select:none;}
+.ep-cell:hover{background:rgba(255,255,255,.1);transform:scale(1.22);}
+.ep-cell.active-pick{background:rgba(255,80,100,.18);outline:2px solid rgba(255,80,100,.45);}
+.share-story-btn{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.28);border-radius:50px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;flex-shrink:0;transition:background .15s,transform .12s;white-space:nowrap;}
+.share-story-btn:hover{background:rgba(255,255,255,.24);transform:scale(1.04);}
+.repost-story-btn{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,rgba(0,149,246,.25),rgba(0,149,246,.15));border:1.5px solid rgba(0,149,246,.5);border-radius:50px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;flex-shrink:0;transition:all .2s;white-space:nowrap;}
+.repost-story-btn:hover{background:rgba(0,149,246,.35);transform:scale(1.04);}
+.repost-story-btn.reposted{background:rgba(29,191,115,.2);border-color:rgba(29,191,115,.5);color:#1dbf73;}
+.owner-bar{position:absolute;bottom:0;left:0;right:0;padding:10px 12px 28px;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.viewers-pill{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border-radius:50px;padding:8px 14px;cursor:pointer;transition:background .15s;}
+.viewers-pill:hover{background:rgba(0,0,0,.6);}
+.viewers-count{font-size:13px;font-weight:600;}
+.owner-actions{display:flex;gap:4px;}
+.oa-btn{background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:none;color:#fff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;}
+.oa-btn:hover{background:rgba(0,0,0,.65);}
+.owner-share-btn{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.2);border-radius:50px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;flex-shrink:0;transition:background .15s,transform .12s;white-space:nowrap;}
+.owner-share-btn:hover{background:rgba(0,0,0,.7);transform:scale(1.04);}
+@keyframes flyUp{0%{opacity:1;transform:translateX(var(--ox)) translateY(0) scale(1) rotate(0deg);}50%{opacity:1;transform:translateX(var(--ox)) translateY(-90px) scale(1.35) rotate(var(--rot));}100%{opacity:0;transform:translateX(var(--ox)) translateY(-170px) scale(.7) rotate(var(--rot));}}
+.fly-emoji{position:absolute;bottom:80px;font-size:44px;z-index:999;pointer-events:none;animation:flyUp .95s cubic-bezier(.22,1,.36,1) forwards;}
+.bs-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:400;display:none;backdrop-filter:blur(2px);}
+.bs-bg.show{display:block;}
+.bs{position:fixed;bottom:0;left:0;right:0;background:#1c1c1e;border-radius:20px 20px 0 0;border-top:1px solid rgba(255,255,255,.08);z-index:500;max-height:85dvh;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,0,.22,1);display:flex;flex-direction:column;}
+.bs.open{transform:translateY(0);}
+.bs-handle{width:32px;height:3px;background:rgba(255,255,255,.2);border-radius:2px;margin:12px auto 0;flex-shrink:0;}
+.bs-title{font-size:15px;font-weight:700;color:#fff;padding:14px 18px 10px;flex-shrink:0;}
+.bs-body{overflow-y:auto;flex:1;padding:0 0 40px;}
+.bs-body::-webkit-scrollbar{width:3px;}
+.bs-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);}
+.menu-item{display:flex;align-items:center;gap:14px;padding:15px 20px;cursor:pointer;transition:background .12s;}
+.menu-item:hover{background:rgba(255,255,255,.06);}
+.menu-item-icon{font-size:20px;width:28px;text-align:center;flex-shrink:0;}
+.menu-item-text{font-size:15px;font-weight:500;color:#fff;}
+.menu-item-text.danger{color:#ed4956;}
+.menu-sep{height:1px;background:rgba(255,255,255,.07);margin:4px 0;}
+.viewer-item{display:flex;align-items:center;gap:12px;padding:10px 18px;transition:background .12s;cursor:pointer;}
+.viewer-item:hover{background:rgba(255,255,255,.04);}
+.vav{width:40px;height:40px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;overflow:hidden;flex-shrink:0;}
+.vav img{width:100%;height:100%;object-fit:cover;}
+.vname{font-size:14px;font-weight:600;color:#fff;}
+.vtime{font-size:11px;color:rgba(255,255,255,.45);}
+.vreact{font-size:18px;margin-left:auto;}
+/* FIX 9: Viewer chat button */
+.v-chat-btn{background:rgba(0,149,246,.2);border:1px solid rgba(0,149,246,.4);color:#0095f6;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;margin-left:auto;white-space:nowrap;}
+.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 16px 16px;}
+.share-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:12px;cursor:pointer;transition:background .12s;}
+.share-item:hover{background:rgba(255,255,255,.06);}
+.share-icon{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.share-label{font-size:11px;color:rgba(255,255,255,.65);text-align:center;font-weight:500;}
+.chat-user-item{display:flex;align-items:center;gap:12px;padding:10px 18px;cursor:pointer;transition:background .12s;}
+.chat-user-item:hover{background:rgba(255,255,255,.06);}
+.chat-user-item.selected{background:rgba(0,149,246,.15);}
+.cu-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden;}
+.cu-av img{width:100%;height:100%;object-fit:cover;}
+.cu-name{flex:1;font-size:14px;font-weight:600;color:#fff;}
+.cu-check{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;}
+.cu-check.checked{background:#0095f6;border-color:#0095f6;}
+.send-to-chat-btn{margin:12px 18px 0;padding:14px;background:#0095f6;border:none;color:#fff;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;width:calc(100% - 36px);transition:background .15s;display:none;}
+.send-to-chat-btn.show{display:block;}
+.send-to-chat-btn:hover{background:#0074cc;}
+.poll-option{background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.3);border-radius:50px;padding:10px 18px;margin-bottom:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;text-align:center;}
+.poll-option:hover{background:rgba(255,255,255,.28);}
+.poll-option.voted{background:rgba(0,149,246,.4);border-color:#0095f6;}
+.poll-bar{height:4px;background:rgba(255,255,255,.2);border-radius:2px;margin-top:6px;overflow:hidden;}
+.poll-bar-fill{height:100%;background:#fff;border-radius:2px;transition:width .6s ease;}
+.report-item{display:flex;align-items:center;padding:15px 20px;cursor:pointer;transition:background .12s;border-bottom:1px solid rgba(255,255,255,.06);}
+.report-item:hover{background:rgba(255,255,255,.05);}
+.report-item span{font-size:15px;color:#fff;}
+.loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:200;}
+.spin{width:32px;height:32px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:lspin .7s linear infinite;}
+@keyframes lspin{to{transform:rotate(360deg);}}
+.mention-tag{background:rgba(0,0,0,.55);backdrop-filter:blur(10px);color:#5eb3ff;padding:5px 12px;border-radius:50px;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;display:inline-block;}
+.mention-tag:hover{background:rgba(0,0,0,.75);}
+.confirm-sheet{padding:0 16px 16px;}
+.confirm-text{font-size:14px;color:rgba(255,255,255,.65);padding:8px 4px 16px;line-height:1.6;}
+.confirm-btns{display:flex;flex-direction:column;gap:8px;}
+.cb-danger{background:#ed4956;border:none;color:#fff;padding:14px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;}
+.cb-cancel{background:rgba(255,255,255,.1);border:none;color:#fff;padding:14px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;}
+.hl-input{width:100%;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;padding:13px 16px;outline:none;transition:border-color .15s;margin-bottom:12px;}
+.hl-input:focus{border-color:rgba(255,255,255,.4);}
+.hl-input::placeholder{color:rgba(255,255,255,.35);}
+.hl-btn{width:100%;background:#fff;border:none;color:#000;padding:14px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;}
+.mention-notif{position:fixed;top:16px;left:16px;right:16px;background:rgba(28,28,30,.97);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px;z-index:9999;display:flex;gap:12px;align-items:center;backdrop-filter:blur(20px);box-shadow:0 8px 32px rgba(0,0,0,.5);animation:slideDown .3s ease;}
+@keyframes slideDown{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+.pulse-anim{animation:pulse .3s ease;}
+.reply-sent{position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(38,38,38,.96);color:#fff;padding:9px 18px;border-radius:50px;font-size:13px;font-weight:500;z-index:900;opacity:0;transition:all .25s;white-space:nowrap;pointer-events:none;}
+.reply-sent.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast{position:absolute;bottom:100px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(38,38,38,.97);color:#fff;padding:9px 18px;border-radius:50px;font-size:13px;font-weight:500;z-index:9000;opacity:0;transition:all .25s;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* FIX 8: Close Friends badge */
+.cf-badge{position:absolute;top:12px;right:12px;background:rgba(29,191,115,.85);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;color:#fff;z-index:50;display:none;}
+.cf-badge.show{display:block;}
+@media(min-width:431px){.story-wrap{border-radius:0;box-shadow:0 0 60px rgba(0,0,0,.5);}body{background:#0a0a0a;}}
+</style>
+</head>
+<body>
+<script>
+  const CURRENT_USER_ID  = "{{ current_user_id | default('') }}";
+  const CURRENT_USERNAME = "{{ current_username | default('') }}";
+  const CURRENT_AVATAR   = "{{ current_avatar | default('') }}";
+</script>
+
+<div class="bs-bg" id="bsBg" onclick="closeAllSheets()"></div>
+
+<div class="bs" id="ownerMenu"><div class="bs-handle"></div><div class="bs-body">
+  <div class="menu-item" onclick="openHighlightSheet()"><div class="menu-item-icon">⭐</div><div class="menu-item-text">Add to Highlights</div></div>
+  <div class="menu-item" onclick="openShareSheet()"><div class="menu-item-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div><div class="menu-item-text">Share Story</div></div>
+  <div class="menu-item" onclick="closeAllSheets();setTimeout(()=>openSendToChatSheet(),150)"><div class="menu-item-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div><div class="menu-item-text">Send in Chat</div></div>
+  <div class="menu-item" onclick="archiveStory()"><div class="menu-item-icon">📁</div><div class="menu-item-text">Archive</div></div>
+  <div class="menu-sep"></div>
+  <div class="menu-item" onclick="openDeleteConfirm()"><div class="menu-item-icon">🗑️</div><div class="menu-item-text danger">Delete Story</div></div>
+</div></div>
+
+<div class="bs" id="viewerMenu"><div class="bs-handle"></div><div class="bs-body">
+  <div class="menu-item" onclick="openShareSheet()"><div class="menu-item-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div><div class="menu-item-text">Share</div></div>
+  <div class="menu-item" onclick="closeAllSheets();setTimeout(()=>openSendToChatSheet(),150)"><div class="menu-item-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div><div class="menu-item-text">Send in Chat</div></div>
+  <div class="menu-sep"></div>
+  <div class="menu-item" onclick="openReportSheet()"><div class="menu-item-icon">🚩</div><div class="menu-item-text danger">Report</div></div>
+</div></div>
+
+<div class="bs" id="viewersSheet"><div class="bs-handle"></div><div class="bs-title" id="viewersTitle">Viewers</div><div class="bs-body" id="viewersList"></div></div>
+
+<div class="bs" id="shareSheet"><div class="bs-handle"></div><div class="bs-title">Share Story</div><div class="bs-body">
+  <div class="menu-item" onclick="closeAllSheets();setTimeout(()=>openSendToChatSheet(),150)" style="margin:0 8px 8px;border-radius:12px;background:rgba(0,149,246,.12);border:1.5px solid rgba(0,149,246,.3);">
+    <div class="menu-item-icon"><svg width="20" height="20" fill="none" stroke="#0095f6" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+    <div class="menu-item-text" style="color:#0095f6">Send in Chat</div>
+  </div>
+  <div class="share-grid">
+    <div class="share-item" onclick="shareToApp('whatsapp')"><div class="share-icon" style="background:#25d366">💬</div><div class="share-label">WhatsApp</div></div>
+    <div class="share-item" onclick="shareToApp('twitter')"><div class="share-icon" style="background:#1da1f2">🐦</div><div class="share-label">Twitter</div></div>
+    <div class="share-item" onclick="shareToApp('telegram')"><div class="share-icon" style="background:#2ca5e0">✈️</div><div class="share-label">Telegram</div></div>
+    <div class="share-item" onclick="copyLink()"><div class="share-icon" style="background:#333">🔗</div><div class="share-label">Copy Link</div></div>
+    <div class="share-item" onclick="downloadStory()"><div class="share-icon" style="background:#333">⬇️</div><div class="share-label">Download</div></div>
+    <div class="share-item" onclick="shareNative()"><div class="share-icon" style="background:#333">📤</div><div class="share-label">More</div></div>
+  </div>
+</div></div>
+
+<div class="bs" id="sendToChatSheet"><div class="bs-handle"></div><div class="bs-title">Send to</div><div class="bs-body"><div id="chatUserList" style="padding-bottom:8px"></div><button class="send-to-chat-btn" id="sendToChatBtn" onclick="sendStoryToChat()">Send</button></div></div>
+<div class="bs" id="deleteSheet"><div class="bs-handle"></div><div class="bs-title">Delete Story?</div><div class="bs-body"><div class="confirm-sheet"><div class="confirm-text">This story will be permanently deleted and can't be recovered.</div><div class="confirm-btns"><button class="cb-danger" onclick="confirmDelete()">Delete</button><button class="cb-cancel" onclick="closeAllSheets()">Cancel</button></div></div></div></div>
+<div class="bs" id="highlightSheet"><div class="bs-handle"></div><div class="bs-title">Add to Highlights</div><div class="bs-body" style="padding:16px 18px 40px"><input class="hl-input" id="hlName" placeholder="Highlight name (e.g. Travel, Food...)"><button class="hl-btn" onclick="saveHighlight()">Add to Highlights</button><div id="existingHl" style="margin-top:16px"></div></div></div>
+<div class="bs" id="reportSheet"><div class="bs-handle"></div><div class="bs-title">Report Story</div><div class="bs-body"><div id="reportOptions"></div></div></div>
+
+<div class="story-wrap" id="storyWrap">
+  <div class="loader" id="loader"><div class="spin"></div></div>
+  <button class="back-btn" onclick="closeStory()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+  <div class="progress-bars" id="progressBars"></div>
+  <!-- FIX 8: Close Friends badge -->
+  <div class="cf-badge" id="cfBadge">💚 Close Friends</div>
+
+  <div class="story-hdr" id="storyHdr">
+    <div class="av" id="authorAv"></div>
+    <div class="hdr-info">
+      <div class="hdr-name" id="authorName"></div>
+      <div class="hdr-time" id="storyTime"></div>
+      <!-- FIX 7: Expiry countdown -->
+      <div class="hdr-expiry" id="storyExpiry"></div>
+    </div>
+    <div class="hdr-btns">
+      <button class="hdr-btn" id="muteBtn" style="display:none" onclick="toggleMute()">
+        <svg id="muteIcon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>
+      </button>
+      <button class="hdr-btn" onclick="togglePause()"><svg id="pauseIcon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+      <button class="hdr-btn" onclick="openMenu()"><svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button>
+    </div>
+  </div>
+
+  <div class="story-media" id="storyMedia"></div>
+  <div class="story-overlays" id="storyOverlays"></div>
+  <div class="music-strip" id="musicStrip"><span class="music-note">🎵</span><div class="ms-info"><div class="ms-title" id="msTitle"></div><div class="ms-artist" id="msArtist"></div></div></div>
+  <div class="tap-prev" id="tapPrev"></div>
+  <div class="tap-next" id="tapNext"></div>
+
+  <div class="emoji-picker" id="emojiPicker">
+    <div class="ep-top" style="position:relative">
+      <svg class="ep-search-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="ep-search" id="epSearch" placeholder="Search emojis…" oninput="filterEmojis(this.value)">
+    </div>
+    <div class="ep-tabs" id="epTabs"></div>
+    <div class="ep-body" id="epBody"></div>
+  </div>
+
+  <div class="viewer-bar" id="viewerBar" style="display:none">
+    <div class="reply-inp-wrap">
+      <input class="reply-inp" id="replyInp" placeholder="Send message…" onkeydown="if(event.key==='Enter')sendReply()">
+    </div>
+    <div class="react-wrap" id="reactWrap">
+      <div class="quick-react-bar" id="quickReactBar"></div>
+      <button class="react-btn" id="reactBtn" onclick="toggleQuickBar()" title="React">
+        <svg id="reactIcon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M8 13s1.5 2 4 2 4-2 4-2"/>
+          <line x1="9" y1="9" x2="9.01" y2="9"/>
+          <line x1="15" y1="9" x2="15.01" y2="9"/>
+        </svg>
+        <div class="reaction-badge" id="reactionBadge"></div>
+      </button>
+    </div>
+    <button class="repost-story-btn" id="repostBtn" style="display:none">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/>
+        <path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>
+      </svg>
+      Add to Story
+    </button>
+    <button class="share-story-btn" onclick="openShareSheet()">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+      </svg>
+      Share
+    </button>
+  </div>
+
+  <div class="owner-bar" id="ownerBar" style="display:none">
+    <div class="viewers-pill" onclick="openViewers()">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span class="viewers-count" id="viewersCount">0</span>
+    </div>
+    <button class="owner-share-btn" onclick="openShareSheet()">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Share Story
+    </button>
+    <div class="owner-actions">
+      <button class="oa-btn" onclick="openSendToChatSheet()" title="Send to Chat"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      <button class="oa-btn" onclick="openMenu()"><svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+    </div>
+  </div>
+
+  <div class="reply-sent" id="replySent"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+'use strict';
+
+const EMOJI_CATS = [
+  {icon:'⚡',label:'Quick',e:['❤️','🔥','😂','😮','😢','👏','🤩','💯','🙌','😍','🥰','😭','🫶','✨','💀','🤣','😤','🥹','💅','🫠','🤌','👀','💔','😩','🤯']},
+  {icon:'😀',label:'Faces',e:['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🥴','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟','🙁','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','🤬','💀','☠️','💩','🤡','👹','👺','👻','👽','🤖']},
+  {icon:'👋',label:'Hands',e:['👋','🤚','🖐','✋','🖖','🫱','🫲','🫳','🫴','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','🖕','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🦿']},
+  {icon:'❤️',label:'Hearts',e:['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','❤️‍🔥','❤️‍🩹','♥️','🫶','💌','💋','🫦']},
+  {icon:'🌿',label:'Nature',e:['🌸','🌺','🌻','🌹','🌷','🌼','💐','🍀','🌿','☘️','🌱','🌲','🌳','🌴','🌵','🍃','🍂','🍁','🍄','🌾','💫','⭐','🌟','✨','⚡','🌈','☀️','🌤','⛅','☁️','🌧','⛈','🌩','🌨','❄️','☃️','⛄','🌊','💧','💦','🔥','🌙']},
+  {icon:'🍕',label:'Food',e:['🍕','🍔','🍟','🌭','🌮','🌯','🥗','🍝','🍜','🍲','🍣','🍱','🍤','🍙','🍚','🥚','🍳','🥞','🧇','🥓','🥩','🍗','🍖','🌽','🥕','🥦','🍆','🥑','🍅','🍓','🍒','🍑','🥭','🍍','🍇','🍉','🍊','🍋','🍌','🍐','🍎','🍏','🍯','🧁','🍰','🎂','🍭','🍬','🍫','🍿','🍩','🍪','🍦','☕','🍵','🍺','🍷']},
+  {icon:'⚽',label:'Sports',e:['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🏓','🏸','🎯','🎮','🕹','🎲','🧩','🎭','🎨','🎬','🎤','🎧','🎵','🎶','🎸','🎹','🥁','🎷','🎺','🎻','🎼']},
+  {icon:'💡',label:'Objects',e:['💡','🔦','🕯','📱','💻','🖥','📷','📸','📹','🎥','📺','📻','⌚','⏱','⏰','🔋','🔌','💰','💳','💎','🔑','🗝','🔒','🔓','🔨','🪓','⚔️','🔫','🛡','🔧','🔩','⚙️','⚖️','🔗','🧲','🧰','📦','📝','📓','📔','📒','📕','📗','📘','📙','📚','📖','✉️','📧','📤','📥','✏️','✒️','🖊','🖋']},
+];
+
+const QUICK_EMOJIS = ['❤️','🔥','😂','😮','😢','👏','🤩','💯'];
+
+let stories=[], curIdx=0, storyTimer=null, progressTimer=null;
+let paused=false, muted=false, isOwn=false;
+let storyAudio=null, currentStoryId=null, _currentStoryCreatedAt=null, _currentStoryExpiresAt=null;
+let selectedChatUsers=new Set(), followerList=[];
+let _socket=null, _musicUrl=null;
+let currentReaction=null, quickBarOpen=false, fullPickerOpen=false, activeCatIdx=0;
+let _expiryInterval=null;
+
+const STORY_DURATION=7000;
+
+function audioSrc(u){if(!u)return u;if(u.startsWith('https://audio-ssl.itunes.apple.com')||u.startsWith('https://a1.mzstatic.com')||u.startsWith('https://audio.itunes.apple.com'))return'/stories/proxy-audio?url='+encodeURIComponent(u);return u;}
+
+/* ══ FIX 1: Socket init + room join ══ */
+(function initSocket(){
+  if(typeof io==='undefined')return;
+  _socket=io();
+
+  // FIX 1: User ना room માં join karo — backend _emit(room=f"user_{id}") mate jaruri
+  _socket.on('connect',()=>{
+    if(CURRENT_USER_ID){
+      _socket.emit('join_room',{room:`user_${CURRENT_USER_ID}`});
+    }
+  });
+
+  _socket.on('story_view_update',d=>{
+    if(String(d.story_id)===String(currentStoryId)&&isOwn){
+      const el=document.getElementById('viewersCount');
+      if(el){el.textContent=d.views_count;el.classList.remove('pulse-anim');void el.offsetWidth;el.classList.add('pulse-anim');}
+    }
+  });
+  _socket.on('new_story',d=>showToast(`📸 @${d.author_username} posted a new story`));
+  _socket.on('mention_response',d=>showToast(d.accepted?`✅ @${d.from_username} accepted your mention!`:`❌ @${d.from_username} declined your mention.`));
+  _socket.on('mention_request',d=>showMentionNotif(d));
+  _socket.on('story_reposted',d=>showToast(`🔁 @${d.from_username} added your story!`));
+  _socket.on('mention_back_sent',d=>showToast(`📣 @${d.from_username} mentioned you back!`));
+  _socket.on('mention_request_notification',d=>showMentionNotif(d));
+})();
+
+document.addEventListener('DOMContentLoaded',initStory);
+
+async function initStory(){
+  buildQuickBar();
+  buildFullPicker();
+
+  document.getElementById('reportOptions').innerHTML=
+    ["It's spam","Nudity or sexual activity","Hate speech or symbols","Violence or dangerous organisations","Bullying or harassment","False information","Scam or fraud","I just don't like it"]
+    .map(r=>`<div class="report-item" onclick="submitReport('${r}')"><span>${esc(r)}</span></div>`).join('');
+
+  const parts=window.location.pathname.split('/');
+  await fetchStory(parseInt(parts[parts.length-1]));
+
+  if(CURRENT_USER_ID) fetch(`/api/users/followers?user_id=${CURRENT_USER_ID}`).then(r=>r.json()).then(d=>{followerList=d;}).catch(()=>{});
+
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight')nextStory();
+    else if(e.key==='ArrowLeft')prevStory();
+    else if(e.key==='Escape'){if(fullPickerOpen)closeFullPicker();else if(quickBarOpen)closeQuickBar();else closeStory();}
+    else if(e.key===' '){e.preventDefault();togglePause();}
+  });
+  document.addEventListener('click',e=>{
+    if(quickBarOpen&&!e.target.closest('.react-wrap,.emoji-picker'))closeQuickBar();
+    if(fullPickerOpen&&!e.target.closest('.emoji-picker,.react-wrap'))closeFullPicker();
+  });
+}
+
+/* ══ QUICK BAR ══ */
+function buildQuickBar(){
+  const bar=document.getElementById('quickReactBar');
+  bar.innerHTML='';
+  QUICK_EMOJIS.forEach(e=>{
+    const d=document.createElement('div');
+    d.className='qr-emoji'+(currentReaction===e?' active':'');
+    d.textContent=e;
+    d.onclick=ev=>{ev.stopPropagation();sendReaction(e);};
+    bar.appendChild(d);
+  });
+  const div=document.createElement('div');div.className='qr-divider';bar.appendChild(div);
+  const more=document.createElement('button');
+  more.className='qr-more-btn';
+  more.innerHTML='<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
+  more.title='All emojis';
+  more.onclick=ev=>{ev.stopPropagation();closeQuickBar();openFullPicker();};
+  bar.appendChild(more);
+}
+
+function toggleQuickBar(){if(fullPickerOpen){closeFullPicker();return;}quickBarOpen?closeQuickBar():openQuickBar();}
+function openQuickBar(){quickBarOpen=true;pauseStory();document.getElementById('quickReactBar').classList.add('show');}
+function closeQuickBar(){quickBarOpen=false;document.getElementById('quickReactBar').classList.remove('show');if(!fullPickerOpen)resumeStory();}
+
+/* ══ FULL PICKER ══ */
+function buildFullPicker(){
+  const tabs=document.getElementById('epTabs');
+  EMOJI_CATS.forEach((cat,i)=>{
+    const btn=document.createElement('button');
+    btn.className='ep-tab'+(i===0?' active':'');
+    btn.textContent=cat.icon;btn.title=cat.label;
+    btn.onclick=()=>{
+      document.querySelectorAll('.ep-tab').forEach(t=>t.classList.remove('active'));
+      btn.classList.add('active');activeCatIdx=i;
+      document.getElementById('epSearch').value='';
+      renderCat(i);
+    };
+    tabs.appendChild(btn);
+  });
+  renderCat(0);
+}
+
+function renderCat(i){
+  const body=document.getElementById('epBody');body.innerHTML='';
+  const lbl=document.createElement('span');lbl.className='ep-section-label';lbl.textContent=EMOJI_CATS[i].label;body.appendChild(lbl);
+  const grid=document.createElement('div');grid.className='ep-grid';
+  EMOJI_CATS[i].e.forEach(e=>{
+    const el=document.createElement('div');
+    el.className='ep-cell'+(currentReaction===e?' active-pick':'');
+    el.textContent=e;el.onclick=()=>sendReaction(e);
+    grid.appendChild(el);
+  });
+  body.appendChild(grid);
+}
+
+function filterEmojis(q){
+  const body=document.getElementById('epBody');body.innerHTML='';
+  q=q.trim().toLowerCase();
+  if(!q){renderCat(activeCatIdx);return;}
+  const results=[...new Set(EMOJI_CATS.flatMap(c=>c.e.filter(e=>e.includes(q)||c.label.toLowerCase().includes(q))))];
+  const lbl=document.createElement('span');lbl.className='ep-section-label';lbl.textContent=results.length?`${results.length} results`:'No results';body.appendChild(lbl);
+  const grid=document.createElement('div');grid.className='ep-grid';
+  results.forEach(e=>{const el=document.createElement('div');el.className='ep-cell'+(currentReaction===e?' active-pick':'');el.textContent=e;el.onclick=()=>sendReaction(e);grid.appendChild(el);});
+  body.appendChild(grid);
+}
+
+function openFullPicker(){fullPickerOpen=true;pauseStory();document.getElementById('emojiPicker').classList.add('show');document.getElementById('epSearch').value='';renderCat(activeCatIdx);}
+function closeFullPicker(){fullPickerOpen=false;document.getElementById('emojiPicker').classList.remove('show');resumeStory();}
+
+/* ══ SEND REACTION ══ */
+async function sendReaction(emoji){
+  closeQuickBar();closeFullPicker();
+  if(currentReaction===emoji){
+    currentReaction=null;updateBadge(null);buildQuickBar();
+    try{await fetch(`/stories/${currentStoryId}/react`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emoji})});}catch{}
+    return;
+  }
+  currentReaction=emoji;updateBadge(emoji);buildQuickBar();
+  [['-12%','−10deg'],['0%','5deg'],['12%','−8deg']].forEach(([ox,rot],i)=>{
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='fly-emoji';el.textContent=emoji;
+      el.style.setProperty('--ox',ox);el.style.setProperty('--rot',rot);
+      el.style.left=(42+i*6)+'%';
+      el.style.animationDuration=(.75+i*.1)+'s';
+      el.style.fontSize=(36+Math.random()*14)+'px';
+      document.getElementById('storyWrap').appendChild(el);
+      el.addEventListener('animationend',()=>el.remove());
+    },i*100);
+  });
+  try{await fetch(`/stories/${currentStoryId}/react`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emoji})});}catch{}
+  showFeedback(emoji+' Sent');
+}
+
+function updateBadge(emoji){
+  const badge=document.getElementById('reactionBadge'),btn=document.getElementById('reactBtn');
+  if(emoji){badge.textContent=emoji;badge.classList.add('show');btn.classList.add('has-reaction');}
+  else{badge.classList.remove('show');btn.classList.remove('has-reaction');}
+}
+
+/* ══ FETCH / LOAD ══ */
+async function fetchStory(id){
+  try{const r=await fetch(`/stories/api/${id}`);if(!r.ok)throw 0;const d=await r.json();stories=[d];curIdx=0;loadStory(0);}
+  catch{showToast('Story not found');
+    // FIX 3: direct URL open karo tyare close button / redirect
+    setTimeout(()=>window.location.href='/',1500);
+  }
+}
+
+function loadStory(idx){
+  if(idx<0||idx>=stories.length){closeStory();return;}
+  curIdx=idx;const s=stories[idx];
+  currentStoryId=s.id;
+  _currentStoryCreatedAt=s.created_at;
+  _currentStoryExpiresAt=s.expires_at;
+  isOwn=String(s.author?.id)===String(CURRENT_USER_ID);
+
+  // FIX 4: my_reaction restore on load
+  currentReaction=s.my_reaction||null;
+  updateBadge(currentReaction);
+  buildQuickBar();
+
+  clearTimers();
+  // FIX 7: Clear expiry interval
+  if(_expiryInterval){clearInterval(_expiryInterval);_expiryInterval=null;}
+
+  document.getElementById('loader').style.display='flex';
+  buildProgressBars();
+
+  const av=document.getElementById('authorAv');
+  if(s.author?.avatar)av.innerHTML=`<img src="${esc(s.author.avatar)}" alt="">`;
+  else av.textContent=(s.author?.username||'U')[0].toUpperCase();
+  document.getElementById('authorName').textContent=s.author?.username||'';
+
+  const te=document.getElementById('storyTime');
+  te.textContent=timeAgo(s.created_at);
+  clearInterval(window._ti);
+  window._ti=setInterval(()=>{if(_currentStoryCreatedAt)te.textContent=timeAgo(_currentStoryCreatedAt);},30000);
+
+  // FIX 7: Expiry countdown show
+  function updateExpiry(){
+    const el=document.getElementById('storyExpiry');
+    if(!el||!_currentStoryExpiresAt)return;
+    const diff=new Date(_currentStoryExpiresAt)-Date.now();
+    if(diff<=0){el.textContent='Expired';return;}
+    const h=Math.floor(diff/3600000);
+    const m=Math.floor((diff%3600000)/60000);
+    if(h>0)el.textContent=`⏱ Expires in ${h}h ${m}m`;
+    else el.textContent=`⏱ Expires in ${m}m`;
+  }
+  updateExpiry();
+  _expiryInterval=setInterval(updateExpiry,60000);
+
+  // FIX 8: Close Friends badge
+  const cfBadge=document.getElementById('cfBadge');
+  if(cfBadge)cfBadge.classList.toggle('show', s.privacy==='CLOSE_FRIENDS');
+
+  const me=document.getElementById('storyMedia');me.innerHTML='';
+  if(s.media_type==='video'){
+    const v=document.createElement('video');v.src=s.media_url;v.autoplay=true;v.muted=muted;v.loop=false;v.playsInline=true;
+    v.onloadeddata=()=>onReady(s,v.duration*1000||STORY_DURATION);
+    v.onerror=()=>onReady(s,STORY_DURATION);
+    me.appendChild(v);
+  } else {
+    const i=document.createElement('img');i.src=s.media_url;i.alt='';
+    i.onload=()=>onReady(s,STORY_DURATION);
+    i.onerror=()=>onReady(s,STORY_DURATION);
+    me.appendChild(i);
+  }
+
+  stopMusic();_musicUrl=null;
+  if(s.music_title){
+    document.getElementById('msTitle').textContent=s.music_title;
+    document.getElementById('msArtist').textContent=s.music_artist||'';
+    document.getElementById('musicStrip').classList.add('show');
+    document.getElementById('muteBtn').style.display='flex';
+    if(s.music_url)_musicUrl=s.music_url;
+  } else {
+    document.getElementById('musicStrip').classList.remove('show');
+    document.getElementById('muteBtn').style.display='none';
+  }
+
+  document.getElementById('viewerBar').style.display=isOwn?'none':'flex';
+  document.getElementById('ownerBar').style.display=isOwn?'flex':'none';
+
+  if(!isOwn){
+    markViewed(s.id);
+    checkRepostEligibility(s.id);
+  }
+  if(isOwn)document.getElementById('viewersCount').textContent=s.views_count||0;
+  renderOverlays(s);
+}
+
+function onReady(s,dur){document.getElementById('loader').style.display='none';startProgress(Math.min(dur,STORY_DURATION));if(_musicUrl&&!muted)playMusic(_musicUrl);}
+
+/* ══ REPOST ══ */
+async function checkRepostEligibility(storyId){
+  const btn=document.getElementById('repostBtn');
+  if(!btn)return;
+  btn.style.display='none';
+  try{
+    const r=await fetch(`/stories/${storyId}/repost-status`);
+    if(!r.ok)return;
+    const d=await r.json();
+    if(d.can_repost){
+      btn.style.display='flex';
+      if(d.already_reposted){
+        btn.classList.add('reposted');
+        btn.innerHTML='✓ Added to Story';
+        btn.onclick=null;
+        btn.disabled=true;
+      } else {
+        btn.classList.remove('reposted');
+        btn.disabled=false;
+        btn.innerHTML=`<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg> Add to Story`;
+        btn.onclick=repostStory;
+      }
+    }
+  }catch(e){console.warn('Repost eligibility check failed:',e);}
+}
+
+async function repostStory(){
+  const btn=document.getElementById('repostBtn');
+  if(!btn||btn.classList.contains('reposted')||btn.disabled)return;
+  btn.disabled=true;
+  btn.innerHTML=`<div style="width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:lspin .7s linear infinite;display:inline-block;flex-shrink:0;"></div>`;
+  try{
+    const r=await fetch(`/stories/${currentStoryId}/repost`,{method:'POST',headers:{'Content-Type':'application/json'}});
+    const d=await r.json();
+    if(d.success||d.status==='already_reposted'){
+      btn.classList.add('reposted');
+      btn.innerHTML='✓ Added to Story';
+      btn.disabled=true;btn.onclick=null;
+      showToast('🎉 Added to your story!');
+      if(_socket){
+        _socket.emit('story_reposted',{original_story_id:currentStoryId,from_username:CURRENT_USERNAME,from_avatar:CURRENT_AVATAR});
+      }
+    } else {
+      btn.disabled=false;
+      btn.innerHTML=`<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg> Add to Story`;
+      btn.onclick=repostStory;
+      showToast(d.error||'Could not add to story');
+    }
+  }catch(e){
+    btn.disabled=false;
+    btn.innerHTML=`<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg> Add to Story`;
+    btn.onclick=repostStory;
+    showToast('Failed. Try again.');
+  }
+}
+
+/* ══ MUSIC ══ */
+function playMusic(url){if(!url)return;if(storyAudio){storyAudio.pause();storyAudio.src='';storyAudio=null;}_musicUrl=url;const a=new Audio(audioSrc(url));a.volume=0.6;a.muted=muted;a.onended=()=>{storyAudio=null;};a.onerror=()=>{storyAudio=null;_musicUrl=url;showMusicTapHint(url);};a.play().then(()=>{storyAudio=a;document.getElementById('musicStrip')?.querySelector('.tap-play-btn')?.remove();}).catch(()=>{storyAudio=null;_musicUrl=url;showMusicTapHint(url);});}
+function _tryUnlockMusic(){if(_musicUrl&&!storyAudio&&!muted)playMusic(_musicUrl);}
+function showMusicTapHint(url){
+  const s=document.getElementById('musicStrip');
+  if(!s||s.querySelector('.tap-play-btn'))return;
+  const b=document.createElement('button');b.className='tap-play-btn';b.innerHTML='▶';
+  b.onclick=e=>{e.stopPropagation();b.innerHTML='⏳';const a=new Audio(audioSrc(url));a.volume=0.6;a.onended=()=>{storyAudio=null;};a.onerror=()=>{showToast('⚠️ Music unavailable');b.remove();};a.play().then(()=>{storyAudio=a;b.remove();}).catch(()=>{showToast('⚠️ Music unavailable');b.remove();});};
+  s.appendChild(b);
+}
+function stopMusic(){if(storyAudio){storyAudio.pause();storyAudio.src='';storyAudio.load();storyAudio=null;}}
+function toggleMute(){muted=!muted;if(storyAudio)storyAudio.muted=muted;else if(!muted&&_musicUrl)playMusic(_musicUrl);const i=document.getElementById('muteIcon');i.innerHTML=muted?`<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`:`<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/>`;}
+
+/* ══ PROGRESS ══ */
+function buildProgressBars(){const c=document.getElementById('progressBars');c.innerHTML=stories.map((_,i)=>`<div class="pb ${i<curIdx?'done':''}" id="pb${i}"><div class="pb-fill" id="pbf${i}"></div></div>`).join('');}
+function startProgress(dur){if(paused)return;let s=null;const f=document.getElementById(`pbf${curIdx}`);if(!f)return;function step(ts){if(!s)s=ts;const p=Math.min(((ts-s)/dur)*100,100);f.style.transition='none';f.style.width=p+'%';if(p<100&&!paused)progressTimer=requestAnimationFrame(step);else if(p>=100)nextStory();}progressTimer=requestAnimationFrame(step);}
+function clearTimers(){if(storyTimer)clearTimeout(storyTimer);if(progressTimer)cancelAnimationFrame(progressTimer);storyTimer=null;progressTimer=null;}
+function nextStory(){stopMusic();if(curIdx<stories.length-1)loadStory(curIdx+1);else closeStory();}
+function prevStory(){stopMusic();if(curIdx>0)loadStory(curIdx-1);else loadStory(0);}
+
+// FIX 3: closeStory — direct URL open karo tyare / pe redirect
+function closeStory(){
+  stopMusic();clearTimers();clearInterval(window._ti);
+  if(_expiryInterval){clearInterval(_expiryInterval);_expiryInterval=null;}
+  if(document.referrer&&document.referrer!==location.href&&!document.referrer.includes('/stories/view/'))
+    history.back();
+  else
+    location.href='/';
+}
+
+function togglePause(){paused=!paused;const i=document.getElementById('pauseIcon');if(paused){clearTimers();if(storyAudio)storyAudio.pause();i.innerHTML=`<polygon points="5 3 19 12 5 21 5 3"/>`;}else{if(storyAudio)storyAudio.play().catch(()=>{});const f=document.getElementById(`pbf${curIdx}`);const w=f?parseFloat(f.style.width):0;startProgress(STORY_DURATION*(1-w/100));i.innerHTML=`<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;}}
+function pauseStory(){if(!paused)togglePause();}
+function resumeStory(){if(paused)togglePause();}
+
+/* ══ OVERLAYS ══ */
+function renderOverlays(s){
+  const c=document.getElementById('storyOverlays');c.innerHTML='';
+  (s.overlays||[]).forEach(ov=>{
+    if(ov.type==='drawing'){const img=document.createElement('img');img.src=ov.data;img.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;';c.appendChild(img);return;}
+    const el=document.createElement('div');el.className='sov';el.style.left=(ov.x||10)+'%';el.style.top=(ov.y||10)+'%';
+    switch(ov.type){
+      case 'text':
+        Object.assign(el.style,{fontFamily:ov.font||'DM Sans',color:ov.color||'#fff',fontSize:(ov.size||24)+'px',fontWeight:'700',textShadow:'0 1px 6px rgba(0,0,0,.5)',padding:'4px 10px',background:ov.bg||'transparent',borderRadius:'6px',maxWidth:'88%',wordBreak:'break-word',pointerEvents:'none'});
+        el.textContent=ov.content;break;
+      case 'sticker':
+        el.style.fontSize=(ov.size||52)+'px';el.style.lineHeight='1';el.style.pointerEvents='none';el.textContent=ov.content;break;
+      case 'mention':
+        el.innerHTML=`<span class="mention-tag" onclick="visitUser('${esc(ov.content.replace('@',''))}')">@${esc(ov.content.replace('@',''))}</span>`;break;
+      case 'hashtag':case 'location':
+        Object.assign(el.style,{background:'rgba(0,0,0,.55)',backdropFilter:'blur(10px)',color:ov.color||'#fff',padding:'6px 14px',borderRadius:'50px',fontSize:'14px',fontWeight:'700',whiteSpace:'nowrap'});
+        el.textContent=ov.content;break;
+      case 'link':
+        Object.assign(el.style,{background:'rgba(0,0,0,.55)',backdropFilter:'blur(10px)',color:ov.color||'#fff',padding:'8px 16px',borderRadius:'50px',fontSize:'13px',fontWeight:'700',whiteSpace:'nowrap',border:'1px solid rgba(255,255,255,.2)',cursor:'pointer'});
+        el.textContent=ov.content;if(ov.url)el.onclick=()=>window.open(ov.url,'_blank');break;
+      case 'poll':
+        el.innerHTML=buildPollHTML(ov,s.id,s.poll_votes||{});break;
+      // FIX 5: Quiz onclick
+      case 'quiz':
+        el.innerHTML=buildQuizHTML(ov,s.id);break;
+      // FIX 6: Question box onclick
+      case 'qbox':
+        el.innerHTML=buildQBoxHTML(ov,s.id);break;
+      case 'repost_credit':
+        el.innerHTML=`<div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);border-radius:50px;padding:6px 12px 6px 8px;pointer-events:none;">
+          <div style="width:24px;height:24px;border-radius:50%;overflow:hidden;background:#333;flex-shrink:0;border:1.5px solid rgba(255,255,255,.3);">
+            ${ov.original_author_avatar?`<img src="${esc(ov.original_author_avatar)}" style="width:100%;height:100%;object-fit:cover;">`:`<span style="font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;height:100%;color:#fff;">${(ov.original_author||'?')[0].toUpperCase()}</span>`}
+          </div>
+          <span style="font-size:12px;font-weight:700;color:#fff;">@${esc(ov.original_author||'')}</span>
+        </div>`;
+        el.style.pointerEvents='none';break;
+    }
+    c.appendChild(el);
+  });
+}
+
+/* ══ FIX 4: Poll voted state restore ══ */
+function buildPollHTML(ov,sid,votes){
+  const total=Object.values(votes).reduce((a,b)=>a+b,0);
+  const opts=ov.options.map((o,i)=>{
+    const p=total?Math.round((votes[i]||0)/total*100):0;
+    const isVoted=(votes[i]||0)>0&&total>0;
+    return`<div class="poll-option${isVoted?' voted':''}" id="popt${sid}_${i}" onclick="votePoll(${sid},${i})">${esc(o)}<div class="poll-bar"><div class="poll-bar-fill" style="width:${p}%"></div></div></div>`;
+  }).join('');
+  return`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:16px;min-width:220px;color:#fff"><div style="font-size:14px;font-weight:700;margin-bottom:10px;text-align:center">${esc(ov.question)}</div>${opts}<div style="font-size:10px;color:rgba(255,255,255,.5);text-align:center;margin-top:6px">${total} votes</div></div>`;
+}
+
+async function votePoll(sid,opt){
+  try{
+    const r=await fetch(`/stories/${sid}/poll/vote`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({option:opt})});
+    const d=await r.json();
+    if(d.error){showToast(d.error);return;}
+    if(d.votes)Object.entries(d.votes).forEach(([i,v])=>{
+      const t=Object.values(d.votes).reduce((a,b)=>a+b,0);
+      const b=document.querySelector(`#popt${sid}_${i} .poll-bar-fill`);
+      if(b)b.style.width=(t?Math.round(v/t*100):0)+'%';
+      const opt_el=document.getElementById(`popt${sid}_${i}`);
+      if(opt_el&&v>0)opt_el.classList.add('voted');
+    });
+  }catch{}
+}
+
+/* ══ FIX 5: Quiz answer submit ══ */
+function buildQuizHTML(ov,sid){
+  const opts=ov.options.map((o,i)=>
+    `<div onclick="submitQuizAnswer(${sid},${i},${ov.answer||0})" id="qopt${sid}_${i}"
+      style="background:rgba(255,255,255,.12);border-radius:8px;padding:9px 14px;margin-bottom:6px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;">
+      ${String.fromCharCode(65+i)}. ${esc(o)}
+    </div>`
+  ).join('');
+  return`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:16px;min-width:220px;color:#fff">
+    <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:6px">❓ Quiz</div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px">${esc(ov.question)}</div>
+    ${opts}
+  </div>`;
+}
+
+async function submitQuizAnswer(storyId,optIdx,correctIdx){
+  try{
+    const r=await fetch(`/stories/${storyId}/quiz/answer`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({option:optIdx})});
+    const d=await r.json();
+    const selectedEl=document.getElementById(`qopt${storyId}_${optIdx}`);
+    const correctEl=document.getElementById(`qopt${storyId}_${correctIdx}`);
+    // Highlight selected
+    if(selectedEl)selectedEl.style.background=d.is_correct?'rgba(29,191,115,.5)':'rgba(237,73,86,.4)';
+    // Show correct if wrong
+    if(!d.is_correct&&correctEl)correctEl.style.background='rgba(29,191,115,.5)';
+    showToast(d.is_correct?'✅ Correct!':'❌ Wrong answer');
+  }catch{showToast('Could not submit');}
+}
+
+/* ══ FIX 6: Question box reply ══ */
+function buildQBoxHTML(ov,sid){
+  return`<div style="background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-radius:16px;padding:14px 16px;min-width:210px;color:#fff">
+    <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:6px">💬 Ask me a question</div>
+    <div style="font-size:14px;font-weight:700;margin-bottom:10px">${esc(ov.prompt)}</div>
+    <div style="display:flex;gap:6px;">
+      <input id="qbox_inp_${sid}" placeholder="Type your question..." onclick="event.stopPropagation()"
+        style="flex:1;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 12px;font-size:12px;color:#fff;outline:none;font-family:'DM Sans',sans-serif;">
+      <button onclick="submitQBoxReply(${sid})" style="background:#0095f6;border:none;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;">Send</button>
+    </div>
+  </div>`;
+}
+
+async function submitQBoxReply(storyId){
+  const inp=document.getElementById(`qbox_inp_${storyId}`);
+  const text=inp?.value.trim();
+  if(!text){showToast('Type a question first');return;}
+  try{
+    await fetch(`/stories/${storyId}/question/reply`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    inp.value='';
+    showToast('✓ Question sent!');
+  }catch{showToast('Could not send');}
+}
+
+async function markViewed(sid){try{const r=await fetch(`/stories/${sid}/view`,{method:'POST'});const d=await r.json();if(_socket&&d.views_count!==undefined){const s=stories[curIdx];_socket.emit('story_viewed',{story_id:sid,story_author_id:s?.author?.id,viewer_username:CURRENT_USERNAME,views_count:d.views_count});}}catch{}}
+async function sendReply(){const i=document.getElementById('replyInp'),m=i?.value.trim();if(!m)return;i.blur();try{await fetch(`/stories/${currentStoryId}/reply`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})});i.value='';showFeedback('Message sent ✓');}catch{showToast('Failed to send');}}
+
+/* ══ CHAT SEND ══ */
+function openSendToChatSheet(){pauseStory();selectedChatUsers.clear();openSheet('sendToChatSheet');renderChatUserList();}
+function renderChatUserList(){const l=document.getElementById('chatUserList'),b=document.getElementById('sendToChatBtn');if(!followerList.length){l.innerHTML='<div style="padding:24px;text-align:center;color:rgba(255,255,255,.4);font-size:13px">No followers found</div>';return;}l.innerHTML=followerList.map(u=>{const n=u.username||u.name||'?';const av=u.avatar?`<img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);return`<div class="chat-user-item" id="cui-${u.id}" onclick="toggleChatUser('${u.id}')"><div class="cu-av">${av}</div><span class="cu-name">${esc(n)}</span><div class="cu-check" id="cucheck-${u.id}"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="3" viewBox="0 0 24 24" style="display:none"><polyline points="20 6 9 17 4 12"/></svg></div></div>`;}).join('');b.classList.remove('show');}
+function toggleChatUser(uid){if(selectedChatUsers.has(uid)){selectedChatUsers.delete(uid);document.getElementById(`cui-${uid}`)?.classList.remove('selected');const c=document.getElementById(`cucheck-${uid}`);if(c){c.classList.remove('checked');c.querySelector('svg').style.display='none';}}else{selectedChatUsers.add(uid);document.getElementById(`cui-${uid}`)?.classList.add('selected');const c=document.getElementById(`cucheck-${uid}`);if(c){c.classList.add('checked');c.querySelector('svg').style.display='block';}}const b=document.getElementById('sendToChatBtn'),cnt=selectedChatUsers.size;b.classList.toggle('show',cnt>0);b.textContent=cnt>1?`Send (${cnt})`:'Send';}
+async function sendStoryToChat(){if(!selectedChatUsers.size)return;const s=stories[curIdx];if(!s)return;const b=document.getElementById('sendToChatBtn');b.textContent='Sending…';b.disabled=true;const p={message_type:"story_share",story_id:s.id,story_media_url:s.media_url,story_media_type:s.media_type||"image",story_author_username:s.author?.username||"",story_author_avatar:s.author?.avatar||"",recipient_ids:Array.from(selectedChatUsers).map(id=>String(id)),sender_id:CURRENT_USER_ID,reel_id:"",reel_video_url:""};try{const r=await fetch('/api/chat/send-story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(r.ok){closeAllSheets();showToast(`Story sent to ${selectedChatUsers.size} person${selectedChatUsers.size>1?'s':''}! ✓`);}else showToast('Failed to send story');}catch{showToast('Failed to send story');}b.disabled=false;}
+
+/* ══ VIEWERS / MENU ══ */
+// FIX 9: Viewer list → chat open button
+async function openViewers(){
+  pauseStory();openSheet('viewersSheet');
+  const l=document.getElementById('viewersList');
+  l.innerHTML='<div style="padding:20px;text-align:center;color:rgba(255,255,255,.4)">Loading...</div>';
+  try{
+    const r=await fetch(`/stories/${currentStoryId}/viewers`);
+    const d=await r.json();
+    document.getElementById('viewersTitle').textContent=`${d.length} Viewers`;
+    l.innerHTML=!d.length
+      ?'<div style="padding:24px;text-align:center;color:rgba(255,255,255,.4);font-size:13px">No views yet</div>'
+      :d.map(v=>`
+        <div class="viewer-item" onclick="openChatWithUser('${esc(v.user_id)}','${esc(v.username)}')">
+          <div class="vav">${v.avatar?`<img src="${esc(v.avatar)}" alt="">`:(v.username[0]||'U').toUpperCase()}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="vname">${esc(v.username)}</div>
+            <div class="vtime">${timeAgo(v.viewed_at)}</div>
+          </div>
+          ${v.reaction?`<div class="vreact">${v.reaction}</div>`:''}
+          <button class="v-chat-btn" onclick="event.stopPropagation();openChatWithUser('${esc(v.user_id)}','${esc(v.username)}')">
+            💬 Message
+          </button>
+        </div>`).join('');
+  }catch{l.innerHTML='<div style="padding:24px;text-align:center;color:rgba(255,255,255,.4)">Could not load viewers</div>';}
+}
+
+// FIX 9: Chat open function
+function openChatWithUser(userId,username){
+  closeAllSheets();
+  location.href=`/chat?user=${userId}`;
+}
+
+function openMenu(){pauseStory();openSheet(isOwn?'ownerMenu':'viewerMenu');}
+async function archiveStory(){closeAllSheets();try{const r=await fetch(`/stories/${currentStoryId}/archive`,{method:'POST'});if(r.ok){showToast('Story archived ✓');setTimeout(closeStory,1200);}}catch{showToast('Failed');}}
+function openDeleteConfirm(){closeSheet('ownerMenu');setTimeout(()=>openSheet('deleteSheet'),150);}
+async function confirmDelete(){closeAllSheets();try{const r=await fetch(`/stories/${currentStoryId}`,{method:'DELETE'});if(r.ok){showToast('Story deleted');setTimeout(closeStory,1000);}}catch{showToast('Failed to delete');}}
+function openHighlightSheet(){closeSheet('ownerMenu');setTimeout(()=>{loadExistingHighlights();openSheet('highlightSheet');},150);}
+async function loadExistingHighlights(){const c=document.getElementById('existingHl');try{const r=await fetch(`/stories/highlights/user/${CURRENT_USER_ID}`);const d=await r.json();if(!d.length){c.innerHTML='';return;}c.innerHTML=`<div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;font-weight:700">Existing Highlights</div>${d.map(h=>`<div style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.05);border-radius:10px;margin-bottom:6px;cursor:pointer" onclick="addToHighlight(${h.id},'${esc(h.name)}')"><div style="width:36px;height:36px;border-radius:50%;background:#333;overflow:hidden;flex-shrink:0">${h.cover_url?`<img src="${h.cover_url}" style="width:100%;height:100%;object-fit:cover">`:'⭐'}</div><span style="font-size:14px;font-weight:600">${esc(h.name)}</span><svg style="margin-left:auto" width="16" height="16" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>`).join('')}`;}catch{}}
+async function saveHighlight(){const name=document.getElementById('hlName')?.value.trim()||'Highlight';closeAllSheets();try{const r=await fetch('/stories/highlights/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});const d=await r.json();if(d.highlight_id)await addToHighlight(d.highlight_id,name);}catch{showToast('Failed');}}
+async function addToHighlight(hlId,name){closeAllSheets();try{const r=await fetch(`/stories/highlights/${hlId}/add`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_id:currentStoryId})});if(r.ok)showToast(`Added to "${name}" ✓`);}catch{showToast('Failed');}}
+function openReportSheet(){closeSheet('viewerMenu');setTimeout(()=>openSheet('reportSheet'),150);}
+async function submitReport(reason){closeAllSheets();try{await fetch(`/stories/${currentStoryId}/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason})});showToast('Reported. Thanks for your feedback.');}catch{}}
+function openShareSheet(){pauseStory();closeSheet('ownerMenu');closeSheet('viewerMenu');setTimeout(()=>openSheet('shareSheet'),150);}
+function shareToApp(app){const url=encodeURIComponent(location.href);const urls={whatsapp:`https://wa.me/?text=${url}`,twitter:`https://twitter.com/intent/tweet?url=${url}`,telegram:`https://t.me/share/url?url=${url}`};if(urls[app])window.open(urls[app],'_blank');closeAllSheets();}
+function copyLink(){navigator.clipboard?.writeText(location.href).then(()=>showToast('Link copied ✓')).catch(()=>showToast('Copy failed'));closeAllSheets();}
+function downloadStory(){const s=stories[curIdx];if(!s?.media_url)return;const a=document.createElement('a');a.href=s.media_url;a.download='story';a.click();closeAllSheets();}
+async function shareNative(){if(navigator.share){try{await navigator.share({title:'Story',url:location.href});}catch{}}closeAllSheets();}
+
+function visitUser(u){pauseStory();const cs=stories[curIdx];const im=(cs?.overlays||[]).some(o=>o.type==='mention'&&o.content?.replace('@','').toLowerCase()===u.toLowerCase());if(!isOwn&&im&&cs?.author?.username)showMentionBackSheet(cs.author.username);else location.href=`/profile/${u}`;}
+function showMentionBackSheet(au){
+  document.getElementById('mentionBackSheet')?.remove();
+  const s=document.createElement('div');s.id='mentionBackSheet';s.className='bs open';
+  s.innerHTML=`<div class="bs-handle"></div><div class="bs-title">@${esc(au)}</div><div class="bs-body" style="padding:16px 18px 40px">
+    <div style="font-size:14px;color:rgba(255,255,255,.65);margin-bottom:20px;line-height:1.6"><b>@${esc(au)}</b> mentioned you in their story.</div>
+    <button onclick="sendMentionBack('${esc(au)}')" style="width:100%;background:#0095f6;border:none;color:#fff;padding:14px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px">📣 Mention Back</button>
+    <button onclick="location.href='/profile/${esc(au)}'" style="width:100%;background:rgba(255,255,255,.1);border:none;color:#fff;padding:14px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px">👤 View Profile</button>
+    <button onclick="closeMentionBackSheet()" style="width:100%;background:none;border:none;color:rgba(255,255,255,.5);padding:10px;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer">Cancel</button>
+  </div>`;
+  document.body.appendChild(s);
+  document.getElementById('bsBg').classList.add('show');
+}
+
+async function sendMentionBack(tu){
+  closeMentionBackSheet();
+  try{
+    const r=await fetch(`/stories/${currentStoryId}/mention/back`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_username:tu})});
+    const d=await r.json();
+    if(d.success){
+      if(_socket)_socket.emit('mention_response',{to_user_id:stories[curIdx]?.author?.id,from_username:CURRENT_USERNAME,story_id:currentStoryId,accepted:true});
+      showToast(`📣 Mention back sent to @${tu}!`);
+    } else {
+      // FIX 2: Handle "no active story" error gracefully
+      if(d.error&&d.error.includes('no active story')){
+        showToast('⚠️ You need an active story to mention back. Create a story first!');
+      } else {
+        showToast(d.error||'Could not send mention back');
+      }
+    }
+  }catch{showToast('Failed to send');}
+  resumeStory();
+}
+
+function closeMentionBackSheet(){document.getElementById('mentionBackSheet')?.remove();document.getElementById('bsBg').classList.remove('show');resumeStory();}
+function showMentionNotif(data){const n=document.createElement('div');n.className='mention-notif';n.innerHTML=`<span style="font-size:24px;flex-shrink:0">📣</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:2px">@${esc(data.from_username)} mentioned you!</div><div style="font-size:11px;color:rgba(255,255,255,.55)">Tap Accept to appear in their story</div></div><div style="display:flex;gap:6px;flex-shrink:0"><button onclick="acceptMentionNotif(${data.story_id},this.closest('.mention-notif'))" style="background:#0095f6;border:none;color:#fff;padding:7px 14px;border-radius:50px;font-size:12px;font-weight:700;cursor:pointer">Accept</button><button onclick="this.closest('.mention-notif').remove()" style="background:rgba(255,255,255,.12);border:none;color:#fff;padding:7px 12px;border-radius:50px;font-size:12px;cursor:pointer">✕</button></div>`;document.body.appendChild(n);setTimeout(()=>n.remove(),10000);}
+async function acceptMentionNotif(sid,el){el?.remove();try{const r=await fetch(`/stories/${sid}/mention/accept`,{method:'POST',headers:{'Content-Type':'application/json'}});const d=await r.json();if(d.success){showToast('✅ Mention accepted! You can now add this story.');checkRepostEligibility(sid);}else{showToast(d.error||'Could not accept mention');}}catch(e){console.error('acceptMentionNotif error',e);location.href=`/stories/view/${sid}`;}}
+
+/* ══ SHEETS ══ */
+function openSheet(id){document.getElementById('bsBg').classList.add('show');document.getElementById(id)?.classList.add('open');}
+function closeSheet(id){if(id)document.getElementById(id)?.classList.remove('open');const sh=['ownerMenu','viewerMenu','viewersSheet','shareSheet','deleteSheet','highlightSheet','reportSheet','sendToChatSheet'];const any=sh.some(i=>document.getElementById(i)?.classList.contains('open'));if(!any){document.getElementById('bsBg').classList.remove('show');resumeStory();}}
+function closeAllSheets(){['ownerMenu','viewerMenu','viewersSheet','shareSheet','deleteSheet','highlightSheet','reportSheet','sendToChatSheet'].forEach(id=>document.getElementById(id)?.classList.remove('open'));document.getElementById('mentionBackSheet')?.remove();document.getElementById('bsBg').classList.remove('show');resumeStory();}
+
+/* ══ UTILS ══ */
+function timeAgo(iso){if(!iso)return'';const diff=Date.now()-new Date(iso).getTime(),s=Math.floor(diff/1000);if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';const d=Math.floor(h/24);if(d<7)return d+'d ago';return Math.floor(d/7)+'w ago';}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
+function showFeedback(msg){const el=document.getElementById('replySent');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2000);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+/* ══ TOUCH ══ */
+let lpt=null;const sw=document.getElementById('storyWrap');
+sw.addEventListener('touchstart',e=>{if(e.target.closest('.viewer-bar,.owner-bar,.story-hdr,.sov,button,input,.back-btn'))return;lpt=setTimeout(()=>pauseStory(),150);},{passive:true});
+sw.addEventListener('touchend',()=>{clearTimeout(lpt);if(paused)resumeStory();});
+sw.addEventListener('mousedown',e=>{if(e.target.closest('.viewer-bar,.owner-bar,.story-hdr,.sov,button,input,.back-btn'))return;lpt=setTimeout(()=>pauseStory(),200);});
+sw.addEventListener('mouseup',()=>{clearTimeout(lpt);if(paused)resumeStory();});
+document.getElementById('tapPrev').addEventListener('click',()=>{_tryUnlockMusic();prevStory();});
+document.getElementById('tapNext').addEventListener('click',()=>{_tryUnlockMusic();nextStory();});
+sw.addEventListener('click',e=>{if(e.target.closest('input,.sov,button'))return;_tryUnlockMusic();},{passive:true});
+</script>
+</body>
+</html>

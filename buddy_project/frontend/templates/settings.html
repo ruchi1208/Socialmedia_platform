@@ -1,0 +1,1783 @@
+{% extends "base.html" %}
+{% block title %}Settings · BuddyUp{% endblock %}
+{% block nav_profile %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+<style>
+  :root {
+    --ig-bg:        #fafafa;
+    --ig-surface:   #ffffff;
+    --ig-border:    #dbdbdb;
+    --ig-text:      #262626;
+    --ig-muted:     #737373;
+    --ig-blue:      #0095f6;
+    --ig-blue-dk:   #0074cc;
+    --ig-red:       #ed4956;
+    --ig-green:     #1dbf73;
+    --ig-pill:      #efefef;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ig-bg:      #000000;
+      --ig-surface: #1a1a1a;
+      --ig-border:  #363636;
+      --ig-text:    #f5f5f5;
+      --ig-muted:   #a8a8a8;
+      --ig-pill:    #2a2a2a;
+    }
+    .danger-box { background: #2a1010 !important; border-color: #5a1a1a !important; }
+    .session-badge { background: #0f2e18 !important; color: #4ade80 !important; }
+    .deactivate-info { background: #1a1a2a !important; }
+  }
+
+  * { box-sizing: border-box; }
+  body { font-family: var(--font); background: var(--ig-bg); color: var(--ig-text); font-size: 14px; }
+
+  /* ── Shell ── */
+  .settings-shell {
+    background: var(--ig-surface);
+    border: 0.5px solid var(--ig-border);
+    border-radius: 12px;
+    overflow: hidden;
+    min-height: 600px;
+    max-width: 960px;
+    margin: 24px auto;
+  }
+
+  /* ── Sidebar ── */
+  .settings-sidebar {
+    background: var(--ig-surface);
+    border-right: 0.5px solid var(--ig-border);
+    min-height: 600px;
+    padding: 8px 0;
+  }
+  .sidebar-header {
+    padding: 20px 20px 10px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--ig-text);
+  }
+  .sidebar-group-label {
+    padding: 10px 20px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ig-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    cursor: pointer;
+    border-radius: 8px;
+    margin: 1px 8px;
+    transition: background 0.12s;
+    color: var(--ig-text);
+    text-decoration: none;
+    font-size: 14px;
+  }
+  .sidebar-item:hover { background: var(--ig-pill); color: var(--ig-text); }
+  .sidebar-item.active { background: var(--ig-pill); font-weight: 600; color: var(--ig-text); }
+  .sidebar-item svg { flex-shrink: 0; opacity: 0.85; }
+  .sidebar-divider { height: 0.5px; background: var(--ig-border); margin: 6px 16px; }
+
+  /* ── Main panel ── */
+  .settings-main { background: var(--ig-surface); }
+  .settings-panel { padding: 28px 36px 56px; }
+  .panel-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 0.5px solid var(--ig-border);
+    color: var(--ig-text);
+  }
+
+  /* ── Section title ── */
+  .settings-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ig-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 22px 0 10px;
+  }
+  .settings-section-title:first-child { margin-top: 0; }
+
+  /* ── Form rows ── */
+  .settings-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    padding: 12px 0;
+    border-bottom: 0.5px solid var(--ig-border);
+  }
+  .settings-row:last-of-type { border-bottom: none; }
+  .field-label {
+    width: 180px;
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 600;
+    padding-top: 8px;
+    text-align: right;
+    color: var(--ig-text);
+    padding-right: 28px;
+  }
+  .field-body { flex: 1; }
+
+  /* ── Inputs ── */
+  .ig-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--ig-border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: var(--font);
+    background: var(--ig-surface);
+    color: var(--ig-text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .ig-input:focus { border-color: #a8a8a8; }
+  textarea.ig-input { resize: vertical; min-height: 52px; line-height: 1.5; }
+  select.ig-input { cursor: pointer; }
+  .field-hint {
+    font-size: 12px;
+    color: var(--ig-muted);
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+  .char-count {
+    font-size: 12px;
+    color: var(--ig-muted);
+    text-align: right;
+    margin-top: 3px;
+  }
+
+  /* ── Buttons ── */
+  .ig-btn {
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.15s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .ig-btn:hover { opacity: 0.85; }
+  .ig-btn-blue    { background: var(--ig-blue); color: #fff; }
+  .ig-btn-pill    { background: var(--ig-pill); color: var(--ig-text); border: none; }
+  .ig-btn-outline { background: transparent; color: var(--ig-text); border: 1px solid var(--ig-border); }
+  .ig-btn-outline:hover { background: var(--ig-pill); }
+  .ig-btn-danger  { background: transparent; color: var(--ig-red); border: 1px solid var(--ig-red); }
+  .ig-btn-danger:hover { background: #fff0f1; }
+  .ig-btn-red     { background: var(--ig-red); color: #fff; }
+  .settings-submit { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+
+  /* ── Avatar ── */
+  .avatar-row { display: flex; align-items: center; gap: 20px; margin-bottom: 4px; }
+  .avatar-circle {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: #fff;
+    flex-shrink: 0; overflow: hidden;
+  }
+  .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-username { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .avatar-change {
+    font-size: 13px; font-weight: 600; color: var(--ig-blue);
+    cursor: pointer; background: none; border: none;
+    font-family: var(--font); padding: 0;
+  }
+  .avatar-change:hover { text-decoration: underline; }
+  #avatarFileInput { display: none; }
+
+  /* ── Toggle switch ── */
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 0.5px solid var(--ig-border);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info { flex: 1; padding-right: 20px; }
+  .toggle-title { font-weight: 600; font-size: 14px; margin-bottom: 2px; color: var(--ig-text); }
+  .toggle-desc  { font-size: 12px; color: var(--ig-muted); line-height: 1.4; }
+
+  .toggle-switch-wrap { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle-switch-wrap input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: #dbdbdb; border-radius: 24px;
+    transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute;
+    width: 18px; height: 18px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  .toggle-switch-wrap input:checked + .toggle-slider { background: var(--ig-blue); }
+  .toggle-switch-wrap input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+  /* ── User list rows ── */
+  .user-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0; border-bottom: 0.5px solid var(--ig-border);
+  }
+  .user-row:last-child { border-bottom: none; }
+  .user-mini-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--ig-pill);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--ig-muted);
+    flex-shrink: 0; overflow: hidden;
+  }
+  .user-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .user-uname { font-weight: 600; font-size: 14px; color: var(--ig-text); }
+  .user-name  { font-size: 12px; color: var(--ig-muted); }
+
+  /* ── Session / Device ── */
+  .session-card {
+    border: 0.5px solid var(--ig-border); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .session-badge {
+    padding: 2px 8px; border-radius: 100px;
+    font-size: 11px; font-weight: 600;
+    background: #d4edda; color: var(--ig-green);
+    white-space: nowrap;
+  }
+
+  /* ── 2FA options ── */
+  .tfa-opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .tfa-opt {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 14px; border: 1px solid var(--ig-border);
+    border-radius: 8px; cursor: pointer;
+  }
+  .tfa-opt:has(input:checked) { border-color: var(--ig-blue); background: rgba(0,149,246,.04); }
+  .tfa-opt input[type="radio"] { accent-color: var(--ig-blue); }
+  .tfa-opt-title { font-size: 14px; font-weight: 600; color: var(--ig-text); }
+  .tfa-opt-desc  { font-size: 12px; color: var(--ig-muted); }
+
+  /* ── Language grid ── */
+  .lang-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .lang-opt {
+    padding: 10px 12px; border: 1px solid var(--ig-border);
+    border-radius: 8px; font-size: 13px; cursor: pointer;
+    transition: all 0.15s; color: var(--ig-text); text-align: center;
+  }
+  .lang-opt:hover { border-color: #a8a8a8; }
+  .lang-opt.selected { border-color: var(--ig-blue); color: var(--ig-blue); font-weight: 600; background: rgba(0,149,246,.04); }
+
+  /* ── Linked accounts ── */
+  .linked-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 0; border-bottom: 0.5px solid var(--ig-border);
+  }
+  .linked-row:last-child { border-bottom: none; }
+  .linked-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+  }
+  .connected-dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--ig-green); margin-right: 4px;
+  }
+
+  /* ── Ad tags ── */
+  .ad-tag {
+    display: inline-block; padding: 4px 12px; border-radius: 20px;
+    font-size: 13px; background: var(--ig-pill); border: 1px solid var(--ig-border);
+    cursor: pointer; margin: 3px; transition: all 0.15s; color: var(--ig-text);
+  }
+  .ad-tag.removed { text-decoration: line-through; opacity: 0.45; }
+
+  /* ── Info rows ── */
+  .info-row {
+    display: flex; justify-content: space-between;
+    padding: 12px 0; border-bottom: 0.5px solid var(--ig-border); font-size: 14px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-key { color: var(--ig-muted); }
+  .info-val { font-weight: 600; color: var(--ig-text); }
+
+  /* ── Danger box ── */
+  .danger-box {
+    border: 1px solid #ffbaba; border-radius: 10px;
+    padding: 18px; background: #fff5f5; margin-bottom: 20px;
+  }
+  .danger-box h3 { color: var(--ig-red); font-size: 15px; margin-bottom: 6px; font-weight: 700; }
+  .danger-box p  { font-size: 13px; color: var(--ig-muted); line-height: 1.5; margin: 0; }
+
+  /* ── Download card ── */
+  .download-card {
+    padding: 16px; border: 0.5px solid var(--ig-border);
+    border-radius: 10px; margin-bottom: 12px;
+  }
+  .download-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 5px; color: var(--ig-text); }
+  .download-card p  { font-size: 13px; color: var(--ig-muted); line-height: 1.6; margin-bottom: 12px; }
+
+  /* ── Password strength ── */
+  .pw-bar { height: 3px; background: var(--ig-border); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  .pw-bar-fill { height: 100%; width: 0; border-radius: 2px; background: var(--ig-red); transition: width .2s, background .2s; }
+  .pw-label { font-size: 11px; color: var(--ig-muted); margin-top: 3px; }
+
+  /* ── Flash / Toast ── */
+  .flash-msg { padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 18px; }
+  .flash-success { background: #e8f8f0; color: #1a7a48; border: 1px solid #b5e8cf; }
+  .flash-error   { background: #fef0f0; color: #c0392b; border: 1px solid #f5c6c6; }
+
+  #rt-toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    padding: 10px 20px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,0,0,.15);
+    z-index: 9999; opacity: 0; transition: opacity .3s;
+    pointer-events: none; color: #fff;
+  }
+
+  /* ── Modals ── */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.5); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--ig-surface); border-radius: 12px;
+    padding: 28px; max-width: 400px; width: 90%;
+    box-shadow: 0 8px 40px rgba(0,0,0,.2);
+  }
+  .modal-box h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: var(--ig-text); }
+  .modal-box p  { font-size: 13px; color: var(--ig-muted); line-height: 1.6; margin-bottom: 16px; }
+  .modal-box .ig-input { margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ── Mobile back ── */
+  .mobile-back {
+    display: none; align-items: center; gap: 8px;
+    padding: 14px 16px; font-weight: 600; font-size: 15px;
+    cursor: pointer; border-bottom: 0.5px solid var(--ig-border);
+    background: var(--ig-surface);
+  }
+
+  /* ── Username history ── */
+  .uname-badge {
+    font-size: 11px; background: var(--ig-pill);
+    padding: 2px 8px; border-radius: 20px; color: var(--ig-muted);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 767px) {
+    .settings-shell { border-radius: 0; margin: 0; border-left: none; border-right: none; }
+    .settings-sidebar { min-height: auto; border-right: none; border-bottom: 0.5px solid var(--ig-border); }
+    .sidebar-col { display: block; }
+    .main-col { display: none; }
+    .settings-shell.panel-open .sidebar-col { display: none !important; }
+    .settings-shell.panel-open .main-col { display: block !important; }
+    .mobile-back { display: flex; }
+    .settings-panel { padding: 16px 18px 40px; }
+    .field-label { text-align: left !important; padding-right: 0; width: auto; padding-top: 0; }
+    .settings-row { flex-direction: column; gap: 5px; }
+    .lang-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (min-width: 768px) {
+    .main-col { display: block !important; }
+    .sidebar-col { display: block !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if flash %}
+  <div class="flash-msg flash-{{ flash.type }}">{{ flash.message }}</div>
+{% endif %}
+
+<div id="rt-toast"></div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- Delete account modal -->
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal-box">
+    <h3>Delete your account?</h3>
+    <p>This permanently deletes your account and all content. This action <strong>cannot be undone</strong>. Enter your password to confirm.</p>
+    <input type="password" class="ig-input" id="deleteConfirmPw" placeholder="Enter your password">
+    <div class="modal-actions">
+      <button class="ig-btn ig-btn-outline" onclick="closeDeleteModal()">Cancel</button>
+      <button class="ig-btn ig-btn-red" id="deleteConfirmBtn" onclick="submitDeleteAccount()">Delete permanently</button>
+    </div>
+  </div>
+</div>
+
+<!-- Deactivate confirm modal -->
+<div class="modal-backdrop" id="deactivateModal">
+  <div class="modal-box">
+    <h3>Deactivate your account?</h3>
+    <p id="deactivateModalText">Your account will be hidden. You can reactivate anytime by logging back in.</p>
+    <div class="modal-actions">
+      <button class="ig-btn ig-btn-outline" onclick="document.getElementById('deactivateModal').classList.remove('open')">Cancel</button>
+      <button class="ig-btn ig-btn-danger" onclick="document.getElementById('deactivateForm').submit()">Yes, deactivate</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mute options modal -->
+<div class="modal-backdrop" id="muteOptionsModal">
+  <div class="modal-box">
+    <h3>Mute options</h3>
+    <p style="font-size:13px;color:var(--ig-muted);margin-bottom:16px;">
+      Choose what to mute for <strong id="muteModalUsername"></strong>
+    </p>
+    <input type="hidden" id="muteModalUserId">
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-title">Mute posts</div>
+        <div class="toggle-desc">Posts won't appear in your feed</div>
+      </div>
+      <label class="toggle-switch-wrap">
+        <input type="checkbox" id="mutePostsToggle">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-title">Mute stories</div>
+        <div class="toggle-desc">Stories won't appear at the top</div>
+      </div>
+      <label class="toggle-switch-wrap">
+        <input type="checkbox" id="muteStoriesToggle">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="ig-btn ig-btn-outline" onclick="document.getElementById('muteOptionsModal').classList.remove('open')">Cancel</button>
+      <button class="ig-btn ig-btn-blue" onclick="saveMuteOptions()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Professional modal -->
+<div class="modal-backdrop" id="professionalModal">
+  <div class="modal-box" style="max-width:480px">
+    <h3>Switch to professional account</h3>
+    <p>Get access to insights, contact buttons, and creator tools.</p>
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <label style="flex:1;border:1px solid var(--ig-blue);border-radius:10px;padding:14px;cursor:pointer;background:rgba(0,149,246,.04);" id="creatorCard" onclick="selectProType('creator')">
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px">Creator</div>
+        <div style="font-size:12px;color:var(--ig-muted)">Public figures, content creators, artists &amp; influencers</div>
+      </label>
+      <label style="flex:1;border:1px solid var(--ig-border);border-radius:10px;padding:14px;cursor:pointer;" id="businessCard" onclick="selectProType('business')">
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px">Business</div>
+        <div style="font-size:12px;color:var(--ig-muted)">Retailers, local businesses, brands &amp; organizations</div>
+      </label>
+    </div>
+    <div style="margin-bottom:16px;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ig-text)">Category</div>
+      <select class="ig-input" id="proCategory">
+        <option value="">Select a category…</option>
+        {% for cat in professional_categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="ig-btn ig-btn-outline" onclick="closeProfessionalModal()">Cancel</button>
+      <button class="ig-btn ig-btn-blue" onclick="submitProfessional()">Switch account</button>
+    </div>
+  </div>
+</div>
+
+<!-- Switch to personal modal -->
+<div class="modal-backdrop" id="switchPersonalModal">
+  <div class="modal-box">
+    <h3>Switch to personal account?</h3>
+    <p>You'll lose access to professional tools like insights, contact buttons and promotion features.</p>
+    <div class="modal-actions">
+      <button class="ig-btn ig-btn-outline" onclick="document.getElementById('switchPersonalModal').classList.remove('open')">Cancel</button>
+      <button class="ig-btn ig-btn-blue" onclick="submitSwitchPersonal()">Switch to personal</button>
+    </div>
+  </div>
+</div>
+
+<!-- Verification modal -->
+<div class="modal-backdrop" id="verificationModal">
+  <div class="modal-box" style="max-width:500px">
+    <h3>Request verification</h3>
+    <p>The blue verified badge confirms that an account is authentic.</p>
+    <div style="margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:5px;color:var(--ig-text)">Full name</div>
+      <input class="ig-input" type="text" id="verifyName" placeholder="Your real name or brand name" maxlength="100">
+    </div>
+    <div style="margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:5px;color:var(--ig-text)">Category</div>
+      <select class="ig-input" id="verifyCategory">
+        <option value="">Select a category…</option>
+        {% for cat in verification_categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:5px;color:var(--ig-text)">Why should your account be verified?</div>
+      <textarea class="ig-input" id="verifyReason" placeholder="Describe why you or your brand is notable…" style="min-height:80px;" maxlength="1000"></textarea>
+    </div>
+    <div style="margin-bottom:16px;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:5px;color:var(--ig-text)">Supporting links <span style="font-weight:400;color:var(--ig-muted)">(optional)</span></div>
+      <input class="ig-input" type="text" id="verifyLinks" placeholder="Wikipedia, news articles, official website…">
+    </div>
+    <div class="modal-actions">
+      <button class="ig-btn ig-btn-outline" onclick="closeVerificationModal()">Cancel</button>
+      <button class="ig-btn ig-btn-blue" id="verifySubmitBtn" onclick="submitVerification()">Submit request</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SHELL ══ -->
+<div class="settings-shell" id="shell">
+  <div class="row g-0 h-100">
+
+    <!-- ══ SIDEBAR ══ -->
+    <div class="col-md-4 col-lg-3 sidebar-col">
+      <nav class="settings-sidebar">
+        <div class="sidebar-header">Settings</div>
+
+        <div class="sidebar-group-label">Account</div>
+        <a href="{{ url_for('settings_page', section='edit-profile') }}"
+           class="sidebar-item {% if section == 'edit-profile' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span>Edit profile</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='password') }}"
+           class="sidebar-item {% if section == 'password' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span>Change password</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='account') }}"
+           class="sidebar-item {% if section == 'account' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2 2"/></svg>
+          <span>Account</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='username-history') }}"
+           class="sidebar-item {% if section == 'username-history' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span>Username history</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='deactivate') }}"
+           class="sidebar-item {% if section == 'deactivate' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+          <span>Deactivate account</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='language') }}"
+           class="sidebar-item {% if section == 'language' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10A15.3 15.3 0 0 1 8 12 15.3 15.3 0 0 1 12 2z"/></svg>
+          <span>Language</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='accessibility') }}"
+           class="sidebar-item {% if section == 'accessibility' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v11M9 12l-2 8M15 12l2 8"/></svg>
+          <span>Accessibility</span>
+        </a>
+
+        <div class="sidebar-group-label">Privacy</div>
+        <a href="{{ url_for('settings_page', section='privacy') }}"
+           class="sidebar-item {% if section == 'privacy' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5 3.6 9.5 8 11 4.4-1.5 8-6 8-11V6z"/></svg>
+          <span>Privacy &amp; security</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='blocked') }}"
+           class="sidebar-item {% if section == 'blocked' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          <span>Blocked accounts</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='muted') }}"
+           class="sidebar-item {% if section == 'muted' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <span>Muted accounts</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='story-hide') }}"
+           class="sidebar-item {% if section == 'story-hide' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          <span>Story hiding</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='close-friends') }}"
+           class="sidebar-item {% if section == 'close-friends' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span>Close friends</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='linked') }}"
+           class="sidebar-item {% if section == 'linked' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Linked accounts</span>
+        </a>
+
+        <div class="sidebar-group-label">Notifications &amp; Security</div>
+        <a href="{{ url_for('settings_page', section='notifications') }}"
+           class="sidebar-item {% if section == 'notifications' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notifications</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='security') }}"
+           class="sidebar-item {% if section == 'security' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a4 4 0 0 0-8 0v2"/></svg>
+          <span>Security &amp; login</span>
+        </a>
+
+        <div class="sidebar-group-label">Data &amp; More</div>
+        <a href="{{ url_for('settings_page', section='ads') }}"
+           class="sidebar-item {% if section == 'ads' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
+          <span>Ads</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='activity') }}"
+           class="sidebar-item {% if section == 'activity' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Your activity</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='data') }}"
+           class="sidebar-item {% if section == 'data' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Data &amp; download</span>
+        </a>
+        <a href="{{ url_for('settings_page', section='supervision') }}"
+           class="sidebar-item {% if section == 'supervision' %}active{% endif %}"
+           onclick="openPanel(this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Supervision</span>
+        </a>
+
+        <div class="sidebar-divider"></div>
+        <a href="/auth/logout" class="sidebar-item" style="color:var(--ig-red)">
+          <svg width="18" height="18" fill="none" stroke="var(--ig-red)" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Log out</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- ══ MAIN CONTENT ══ -->
+    <div class="col-md-8 col-lg-9 main-col">
+      <div class="settings-main">
+        <div class="mobile-back" onclick="goBack()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          <span id="backLabel">Settings</span>
+        </div>
+
+        <div class="settings-panel">
+
+          {# ── EDIT PROFILE ── #}
+          {% if section == 'edit-profile' %}
+          <div class="panel-title">Edit profile</div>
+          <form method="POST" action="/settings/edit-profile/save" enctype="multipart/form-data" id="profileForm">
+            <div class="settings-row" style="padding-bottom:18px;">
+              <div class="field-label"></div>
+              <div class="field-body">
+                <div class="avatar-row">
+                  <div class="avatar-circle" id="avatarPreview">
+                    {% if user.profile and user.profile.avatar %}
+                      <img src="{{ user.profile.avatar }}" alt="" id="avatarImg">
+                    {% else %}
+                      <span>{{ user.username[0]|upper }}</span>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <div class="avatar-username">{{ user.username }}</div>
+                    <button type="button" class="avatar-change"
+                            onclick="document.getElementById('avatarFileInput').click()">
+                      Change profile photo
+                    </button>
+                    <input type="file" id="avatarFileInput" name="avatar" accept="image/*">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Name</div>
+              <div class="field-body">
+                <input class="ig-input" type="text" name="full_name" id="nameInput" maxlength="50"
+                       value="{{ user.profile.full_name if user.profile and user.profile.full_name else '' }}"
+                       oninput="updateCount('nameInput','nameCount',50)"
+                       data-rt-field="full_name" data-rt-type="profile_text">
+                <div style="display:flex;justify-content:space-between">
+                  <div class="field-hint">Help people find you by using your real name.</div>
+                  <div class="char-count"><span id="nameCount">{{ (user.profile.full_name or '')|length }}</span> / 50</div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Username</div>
+              <div class="field-body">
+                <input class="ig-input" type="text" name="username" value="{{ user.username }}" maxlength="30" autocomplete="off">
+                <div class="field-hint">In most cases, you can change your username back within 14 days.</div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Email</div>
+              <div class="field-body">
+                <input class="ig-input" type="email" name="email" value="{{ user.email if user.email else '' }}" placeholder="email@example.com">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Phone</div>
+              <div class="field-body">
+                <input class="ig-input" type="tel" name="phone"
+                       value="{{ user.profile.phone if user.profile and user.profile.phone else '' }}"
+                       placeholder="+91 00000 00000"
+                       data-rt-field="phone" data-rt-type="profile_text">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Website</div>
+              <div class="field-body">
+                <input class="ig-input" type="text" name="website" placeholder="https://yoursite.com"
+                       value="{{ user.profile.website if user.profile and user.profile.website else '' }}"
+                       data-rt-field="website" data-rt-type="profile_text">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Bio</div>
+              <div class="field-body">
+                <textarea class="ig-input" name="bio" id="bioInput" maxlength="150"
+                          oninput="updateCount('bioInput','bioCount',150)"
+                          data-rt-field="bio" data-rt-type="profile_text">{{ user.profile.bio if user.profile and user.profile.bio else '' }}</textarea>
+                <div style="display:flex;justify-content:space-between">
+                  <span></span>
+                  <div class="char-count"><span id="bioCount">{{ (user.profile.bio or '')|length }}</span> / 150</div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Gender</div>
+              <div class="field-body">
+                <select class="ig-input" name="gender" data-rt-field="gender" data-rt-type="profile_text">
+                  <option value="">Prefer not to say</option>
+                  <option value="male"   {% if user.profile and user.profile.gender == 'male'   %}selected{% endif %}>Male</option>
+                  <option value="female" {% if user.profile and user.profile.gender == 'female' %}selected{% endif %}>Female</option>
+                  <option value="custom" {% if user.profile and user.profile.gender == 'custom' %}selected{% endif %}>Custom</option>
+                </select>
+                <div class="field-hint">This won't be part of your public profile.</div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Birthday</div>
+              <div class="field-body">
+                <input class="ig-input" type="date" name="birthday"
+                       value="{{ user.profile.birthday if user.profile and user.profile.birthday else '' }}"
+                       data-rt-field="birthday" data-rt-type="profile_text">
+                <div class="field-hint">Your birthday is not shown publicly.</div>
+              </div>
+            </div>
+            <div class="settings-submit">
+              <button type="submit" class="ig-btn ig-btn-blue" id="profileSubmitBtn">Save changes</button>
+              <span class="field-hint">Username and email changes require confirmation.</span>
+            </div>
+          </form>
+
+          {# ── CHANGE PASSWORD ── #}
+          {% elif section == 'password' %}
+          <div class="panel-title">Change password</div>
+          <form method="POST" action="/settings/password/save">
+            <div class="settings-row">
+              <div class="field-label">Old password</div>
+              <div class="field-body">
+                <input class="ig-input" type="password" name="old_password" autocomplete="current-password">
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">New password</div>
+              <div class="field-body">
+                <input class="ig-input" type="password" name="new_password" id="newPw"
+                       autocomplete="new-password" oninput="checkStrength(this.value)">
+                <div class="pw-bar"><div class="pw-bar-fill" id="pwFill"></div></div>
+                <div class="pw-label" id="pwLabel"></div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Confirm new</div>
+              <div class="field-body">
+                <input class="ig-input" type="password" name="confirm_password" autocomplete="new-password">
+                <div class="field-hint">At least 6 characters. Mix letters, numbers and symbols.</div>
+              </div>
+            </div>
+            <div class="settings-submit">
+              <button type="submit" class="ig-btn ig-btn-blue">Change password</button>
+              <a href="/forgot-password" style="font-size:13px;color:var(--ig-blue)">Forgot password?</a>
+            </div>
+          </form>
+
+          {# ── NOTIFICATIONS ── #}
+          {% elif section == 'notifications' %}
+          <div class="panel-title">Notifications</div>
+          <div class="settings-section-title">Likes &amp; comments</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Likes on your posts</div><div class="toggle-desc">Get notified when someone likes your post.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_likes" {% if prefs and prefs.notif_likes %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Comments</div><div class="toggle-desc">Get notified when someone comments on your post.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_comments" {% if prefs and prefs.notif_comments %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Comment likes</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_comment_likes" {% if prefs and prefs.notif_comment_likes %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="settings-section-title">Followers &amp; following</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Follow requests</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_follow_requests" {% if prefs and prefs.notif_follow_requests %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">New followers</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_new_followers" {% if prefs and prefs.notif_new_followers %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="settings-section-title">Messages &amp; mentions</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Direct messages</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_dms" {% if prefs and prefs.notif_dms %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Mentions</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_mentions" {% if prefs and prefs.notif_mentions %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="settings-section-title">Other</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Reminders</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_reminders" {% if prefs and prefs.notif_reminders %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Live &amp; Reels</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_live" {% if prefs and prefs.notif_live %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Email notifications</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_email" {% if prefs and prefs.notif_email %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Pause all notifications</div><div class="toggle-desc">Temporarily stop all push notifications.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="notif_pause_all" {% if prefs and prefs.notif_pause_all %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+
+          {# ── PRIVACY ── #}
+          {% elif section == 'privacy' %}
+          <div class="panel-title">Privacy &amp; security</div>
+          <div class="settings-section-title">Account visibility</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Private account</div><div class="toggle-desc">Only approved followers can see your photos and videos.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="is_private" {% if user.profile and user.profile.is_private %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Activity status</div><div class="toggle-desc">Let people you message see when you were last active.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="show_activity" {% if user.profile and user.profile.show_activity %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="settings-section-title">Interactions</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Allow tags</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="allow_tags" {% if user.profile and user.profile.allow_tags %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Allow comments</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="allow_comments" {% if user.profile and user.profile.allow_comments %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Allow Story sharing</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="allow_story_share" {% if user.profile and user.profile.allow_story_share %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Allow Reel remixing</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="allow_reel_remix" {% if user.profile and user.profile.allow_reel_remix %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="settings-section-title">Content &amp; data</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Hide like &amp; view counts</div><div class="toggle-desc">Only you see the total likes and views on your posts.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="hide_like_count" {% if user.profile and user.profile.hide_like_count %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Sensitive content filter</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="sensitive_filter" {% if user.profile and user.profile.sensitive_filter %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Location sharing</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="location_sharing" {% if user.profile and user.profile.location_sharing %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Data sharing with Meta</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="meta_data_share" {% if user.profile and user.profile.meta_data_share %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="settings-section-title">Filters</div>
+          <div class="settings-row">
+            <div class="field-label">Hidden words</div>
+            <div class="field-body">
+              <input class="ig-input" type="text" data-rt-field="hidden_words" data-rt-type="text_debounce"
+                     value="{{ user.profile.hidden_words if user.profile and user.profile.hidden_words else '' }}"
+                     placeholder="Words separated by commas">
+              <div class="field-hint">Comments and messages with these words will be hidden.</div>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="field-label">Message controls</div>
+            <div class="field-body">
+              <select class="ig-input" data-rt-field="msg_control" data-rt-type="select">
+                <option value="everyone" {% if not user.profile or user.profile.msg_control == 'everyone' %}selected{% endif %}>Everyone</option>
+                <option value="following" {% if user.profile and user.profile.msg_control == 'following' %}selected{% endif %}>People you follow</option>
+                <option value="nobody" {% if user.profile and user.profile.msg_control == 'nobody' %}selected{% endif %}>No one</option>
+              </select>
+              <div class="field-hint">Controls who can send you message requests.</div>
+            </div>
+          </div>
+
+          {# ── ACCOUNT ── #}
+          {% elif section == 'account' %}
+          <div class="panel-title">Account</div>
+          <div class="settings-section-title">Account information</div>
+          <div class="info-row"><span class="info-key">Username</span><span class="info-val">{{ user.username }}</span></div>
+          <div class="info-row"><span class="info-key">Email</span><span class="info-val">{{ user.email }}</span></div>
+          <div class="info-row"><span class="info-key">Phone</span><span class="info-val">{{ user.profile.phone if user.profile and user.profile.phone else '—' }}</span></div>
+          <div class="info-row">
+            <span class="info-key">Account type</span>
+            <span class="info-val" id="accTypeLabel">
+              {% if user.account_type == 'creator' %}Creator
+              {% elif user.account_type == 'business' %}Business
+              {% else %}Personal{% endif %}
+              {% if user.professional_category %} · {{ user.professional_category }}{% endif %}
+            </span>
+          </div>
+          <div class="info-row"><span class="info-key">Member since</span><span class="info-val">{{ user.created_at.strftime('%B %Y') if user.created_at else 'N/A' }}</span></div>
+
+          <div class="settings-section-title" style="margin-top:24px;">Account actions</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+            {% if user.account_type and user.account_type != 'personal' %}
+              <button type="button" class="ig-btn ig-btn-outline" onclick="document.getElementById('switchPersonalModal').classList.add('open')">Switch to personal</button>
+            {% else %}
+              <button type="button" class="ig-btn ig-btn-outline" onclick="openProfessionalModal()">Switch to professional</button>
+            {% endif %}
+            <button type="button" class="ig-btn ig-btn-outline" onclick="addAccount()">Add account</button>
+            {% if user.profile and user.profile.is_verified %}
+              <button type="button" class="ig-btn ig-btn-outline" disabled style="opacity:.5;cursor:default">✓ Verified</button>
+            {% elif pending_verification %}
+              <button type="button" class="ig-btn ig-btn-outline" disabled style="opacity:.5;cursor:default">Verification pending…</button>
+            {% else %}
+              <button type="button" class="ig-btn ig-btn-outline" onclick="openVerificationModal()">Request verification</button>
+            {% endif %}
+          </div>
+
+          <div class="settings-section-title" style="color:var(--ig-red)">Danger zone</div>
+          <div class="danger-box">
+            <h3>Permanently delete account</h3>
+            <p>Once you delete your account, there's no going back. All your posts, followers and messages will be permanently deleted.</p>
+          </div>
+          <button type="button" class="ig-btn ig-btn-danger" onclick="openDeleteModal()">Delete account</button>
+          <form id="deleteAccountForm" method="POST" action="/settings/account/delete" style="display:none;">
+            <input type="hidden" name="confirm_password" id="deleteFormPw">
+          </form>
+
+          {# ── USERNAME HISTORY ── #}
+          {% elif section == 'username-history' %}
+          <div class="panel-title">Username history</div>
+          {% if can_change_username %}
+            <div style="background:#e8f8f0;border:1px solid #b5e8cf;border-radius:8px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:#1a7a48;">You can change your username now.</div>
+          {% else %}
+            <div style="background:#fef0f0;border:1px solid #f5c6c6;border-radius:8px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:#c0392b;">Next username change available in <strong>{{ days_until_change }} day(s)</strong>.</div>
+          {% endif %}
+          <div class="settings-section-title">Current username</div>
+          <div class="info-row">
+            <span class="info-key">@{{ user.username }}</span>
+            <a href="/settings/edit-profile" style="font-size:13px;color:var(--ig-blue);font-weight:600;">Change</a>
+          </div>
+          <div class="settings-section-title" style="margin-top:20px;">Previous usernames</div>
+          {% if username_history %}
+            {% for h in username_history %}
+            <div class="info-row">
+              <div>
+                <div style="font-weight:600;font-size:14px;color:var(--ig-text)">@{{ h.old_username }}</div>
+                <div style="font-size:12px;color:var(--ig-muted)">Changed on {{ h.changed_at.strftime('%d %b %Y') if h.changed_at else 'N/A' }}</div>
+              </div>
+              <span class="uname-badge">Previous</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p style="font-size:14px;color:var(--ig-muted);margin-top:8px;">No previous usernames found.</p>
+          {% endif %}
+          <div style="margin-top:24px;padding:14px;background:var(--ig-pill);border-radius:8px;">
+            <div style="font-size:13px;color:var(--ig-muted);line-height:1.6;">Username can be changed once every <strong style="color:var(--ig-text)">14 days</strong>.</div>
+          </div>
+
+          {# ── DEACTIVATE ── #}
+          {% elif section == 'deactivate' %}
+          <div class="panel-title">Deactivate account</div>
+          <div style="background:var(--ig-pill);border-radius:10px;padding:18px;margin-bottom:20px;" class="deactivate-info">
+            <div style="font-size:14px;font-weight:700;margin-bottom:8px;color:var(--ig-text)">What happens when you deactivate?</div>
+            <div style="font-size:13px;color:var(--ig-muted);line-height:1.7;">
+              • Your profile, posts and stories will be hidden<br>
+              • People cannot search or find your account<br>
+              • Your messages will still be visible to recipients<br>
+              • You can reactivate anytime by logging back in<br>
+              • Account is permanently deleted after the selected period
+            </div>
+          </div>
+          <form method="POST" action="/settings/deactivate/confirm" id="deactivateForm">
+            <div class="settings-row">
+              <div class="field-label">Duration</div>
+              <div class="field-body">
+                <select class="ig-input" name="duration_days" id="deactivateDuration">
+                  <option value="30">30 days</option>
+                  <option value="60">60 days</option>
+                  <option value="90">90 days</option>
+                  <option value="180">6 months</option>
+                  <option value="365">1 year</option>
+                </select>
+                <div class="field-hint">After this period your account will be permanently deleted if not reactivated.</div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Reason</div>
+              <div class="field-body">
+                <select class="ig-input" name="deactivate_reason">
+                  <option value="">Prefer not to say</option>
+                  <option value="privacy">Privacy concerns</option>
+                  <option value="too_much_time">Spending too much time</option>
+                  <option value="not_useful">Not finding it useful</option>
+                  <option value="taking_break">Just taking a break</option>
+                  <option value="harassment">Harassment or bullying</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="field-label">Password</div>
+              <div class="field-body">
+                <input class="ig-input" type="password" name="confirm_password" id="deactivatePw"
+                       placeholder="Enter your password to confirm" autocomplete="current-password">
+                <div class="field-hint">Required to confirm deactivation.</div>
+              </div>
+            </div>
+            <div class="settings-submit">
+              <button type="button" class="ig-btn ig-btn-danger" onclick="confirmDeactivate()">Deactivate account</button>
+              <a href="/settings/account" style="font-size:13px;color:var(--ig-muted)">Cancel</a>
+            </div>
+          </form>
+
+          {# ── LANGUAGE ── #}
+          {% elif section == 'language' %}
+          <div class="panel-title">Language</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:16px;">Choose the language you'd like to use on BuddyUp.</p>
+          {% set cur_lang = user.profile.language if user.profile and user.profile.language else 'English' %}
+          {% set languages = ['English','Español','Français','Deutsch','हिन्दी','Português','日本語','中文 (简体)','العربية','Italiano','한국어','Русский','Nederlands','Türkçe','Polski','Bahasa Indonesia','Tiếng Việt','ภาษาไทย'] %}
+          <div class="lang-grid" id="langGrid">
+            {% for lang in languages %}
+              <div class="lang-opt {% if lang == cur_lang %}selected{% endif %}"
+                   data-lang="{{ lang }}" onclick="selectLanguage(this)">{{ lang }}</div>
+            {% endfor %}
+          </div>
+
+          {# ── ACCESSIBILITY ── #}
+          {% elif section == 'accessibility' %}
+          <div class="panel-title">Accessibility</div>
+          <div class="settings-row">
+            <div class="field-label">Display theme</div>
+            <div class="field-body">
+              <select class="ig-input" data-rt-field="display_theme" data-rt-type="select">
+                <option value="system" {% if not user.profile or user.profile.display_theme == 'system' %}selected{% endif %}>System default</option>
+                <option value="light" {% if user.profile and user.profile.display_theme == 'light' %}selected{% endif %}>Light</option>
+                <option value="dark" {% if user.profile and user.profile.display_theme == 'dark' %}selected{% endif %}>Dark</option>
+              </select>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="field-label">Font size</div>
+            <div class="field-body">
+              <select class="ig-input" data-rt-field="font_size" data-rt-type="select">
+                <option value="small" {% if user.profile and user.profile.font_size == 'small' %}selected{% endif %}>Small</option>
+                <option value="medium" {% if not user.profile or user.profile.font_size in ('medium', None, '') %}selected{% endif %}>Medium (default)</option>
+                <option value="large" {% if user.profile and user.profile.font_size == 'large' %}selected{% endif %}>Large</option>
+                <option value="xlarge" {% if user.profile and user.profile.font_size == 'xlarge' %}selected{% endif %}>Extra large</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-row" style="margin-top:10px;"><div class="toggle-info"><div class="toggle-title">Screen reader support</div><div class="toggle-desc">Optimize BuddyUp for VoiceOver and TalkBack.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="screen_reader" {% if user.profile and user.profile.screen_reader %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Auto-generated captions</div><div class="toggle-desc">Show auto-captions on videos when available.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="auto_captions" {% if user.profile and user.profile.auto_captions %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Reduce motion</div><div class="toggle-desc">Minimize animations throughout the app.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="reduce_motion" {% if user.profile and user.profile.reduce_motion %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">High contrast mode</div><div class="toggle-desc">Increase visual contrast for easier reading.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="high_contrast" {% if user.profile and user.profile.high_contrast %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+
+          {# ── BLOCKED ── #}
+          {% elif section == 'blocked' %}
+          <div class="panel-title">Blocked accounts</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:16px;">People you've blocked won't be able to find your profile, posts or stories.</p>
+          {% if blocked_users %}
+            {% for u in blocked_users %}
+            <div class="user-row" id="blocked-row-{{ u.id }}">
+              <a href="/profile/{{ u.username }}" style="display:flex;align-items:center;gap:12px;flex:1;text-decoration:none;">
+                <div class="user-mini-avatar">
+                  {% if u.profile and u.profile.avatar %}<img src="{{ u.profile.avatar }}" alt="">
+                  {% else %}{{ u.username[0]|upper }}{% endif %}
+                </div>
+                <div>
+                  <div class="user-uname">{{ u.username }}</div>
+                  <div class="user-name">{{ u.profile.full_name if u.profile and u.profile.full_name else '' }}</div>
+                </div>
+              </a>
+              <button type="button" class="ig-btn ig-btn-pill" style="font-size:12px;padding:5px 12px"
+                      onclick="unblockUser('{{ u.id }}', this)">Unblock</button>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p style="font-size:14px;color:var(--ig-muted);margin-top:10px;">You haven't blocked any accounts.</p>
+          {% endif %}
+
+          {# ── MUTED ACCOUNTS ── #}
+          {% elif section == 'muted' %}
+          <div class="panel-title">Muted accounts</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:6px;line-height:1.5;">Muted accounts won't know they're muted. You can unmute at any time.</p>
+          {% if muted_users %}
+            <input class="ig-input" type="search" id="mutedSearch" placeholder="Search muted accounts"
+                   oninput="filterMuted(this.value)" style="margin-bottom:16px;margin-top:10px;">
+            {% for u in muted_users %}
+            {% set minfo = muted_map.get(u.id) %}
+            <div class="user-row" id="muted-row-{{ u.id }}">
+              <a href="/profile/{{ u.username }}" style="display:flex;align-items:center;gap:12px;flex:1;text-decoration:none;">
+                <div class="user-mini-avatar">
+                  {% if u.profile and u.profile.avatar %}<img src="{{ u.profile.avatar }}" alt="">
+                  {% else %}{{ u.username[0]|upper }}{% endif %}
+                </div>
+                <div>
+                  <div class="user-uname">{{ u.username }}</div>
+                  <div class="user-name">
+                    {{ u.profile.full_name if u.profile and u.profile.full_name else '' }}
+                    {% if minfo %}
+                      {% if minfo.mute_posts and minfo.mute_stories %}
+                        <span style="margin-left:6px;font-size:11px;background:var(--ig-pill);padding:2px 7px;border-radius:20px;color:var(--ig-muted);">Posts &amp; Stories</span>
+                      {% elif minfo.mute_posts %}
+                        <span style="margin-left:6px;font-size:11px;background:var(--ig-pill);padding:2px 7px;border-radius:20px;color:var(--ig-muted);">Posts only</span>
+                      {% elif minfo.mute_stories %}
+                        <span style="margin-left:6px;font-size:11px;background:var(--ig-pill);padding:2px 7px;border-radius:20px;color:var(--ig-muted);">Stories only</span>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                </div>
+              </a>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="ig-btn ig-btn-outline" style="font-size:12px;padding:5px 12px"
+                        onclick="openMuteOptions('{{ u.id }}', '{{ u.username }}', {{ 'true' if minfo and minfo.mute_posts else 'false' }}, {{ 'true' if minfo and minfo.mute_stories else 'false' }})">Edit</button>
+                <button type="button" class="ig-btn ig-btn-pill" style="font-size:12px;padding:5px 12px"
+                        onclick="unmuteUser('{{ u.id }}', this)">Unmute</button>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p style="font-size:14px;color:var(--ig-muted);margin-top:16px;">You haven't muted any accounts.</p>
+          {% endif %}
+
+          {# ── STORY HIDE ── #}
+          {% elif section == 'story-hide' %}
+          <div class="panel-title">Story hiding</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:6px;line-height:1.5;">Hidden accounts won't be able to see your stories. They won't be notified.</p>
+          {% if following_for_hide %}
+            <input class="ig-input" type="search" id="storyHideSearch" placeholder="Search people you follow"
+                   oninput="filterStoryHide(this.value)" style="margin:14px 0;">
+            {% if story_hidden_users %}
+              <div class="settings-section-title">Currently hidden ({{ story_hidden_users|length }})</div>
+              {% for u in story_hidden_users %}
+              <div class="user-row story-hide-item" id="story-row-{{ u.id }}" data-uname="{{ u.username }}">
+                <a href="/profile/{{ u.username }}" style="display:flex;align-items:center;gap:12px;flex:1;text-decoration:none;">
+                  <div class="user-mini-avatar">
+                    {% if u.profile and u.profile.avatar %}<img src="{{ u.profile.avatar }}" alt="">
+                    {% else %}{{ u.username[0]|upper }}{% endif %}
+                  </div>
+                  <div>
+                    <div class="user-uname">{{ u.username }}</div>
+                    <div class="user-name">{{ u.profile.full_name if u.profile and u.profile.full_name else '' }}</div>
+                  </div>
+                </a>
+                <label class="toggle-switch-wrap">
+                  <input type="checkbox" checked onchange="toggleStoryHide(this, '{{ u.id }}')">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              {% endfor %}
+            {% else %}
+              <p style="font-size:13px;color:var(--ig-muted);margin-bottom:16px;">No one is hidden yet.</p>
+            {% endif %}
+            <div class="settings-section-title" style="margin-top:20px;">People you follow</div>
+            {% for u in following_for_hide %}
+              {% if u.id not in story_hidden_ids %}
+              <div class="user-row story-hide-item" id="story-row-{{ u.id }}" data-uname="{{ u.username }}">
+                <a href="/profile/{{ u.username }}" style="display:flex;align-items:center;gap:12px;flex:1;text-decoration:none;">
+                  <div class="user-mini-avatar">
+                    {% if u.profile and u.profile.avatar %}<img src="{{ u.profile.avatar }}" alt="">
+                    {% else %}{{ u.username[0]|upper }}{% endif %}
+                  </div>
+                  <div>
+                    <div class="user-uname">{{ u.username }}</div>
+                    <div class="user-name">{{ u.profile.full_name if u.profile and u.profile.full_name else '' }}</div>
+                  </div>
+                </a>
+                <label class="toggle-switch-wrap">
+                  <input type="checkbox" onchange="toggleStoryHide(this, '{{ u.id }}')">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            <p style="font-size:14px;color:var(--ig-muted);margin-top:16px;">Follow some accounts to manage story hiding.</p>
+          {% endif %}
+
+          {# ── CLOSE FRIENDS ── #}
+          {% elif section == 'close-friends' %}
+          <div class="panel-title">Close friends</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:18px;line-height:1.5">Share stories exclusively with your close friends list.</p>
+          {% if following %}
+            <input class="ig-input" type="search" id="cfSearch" placeholder="Search"
+                   oninput="filterCloseFriends(this.value)" style="margin-bottom:16px;">
+            {% for u in following %}
+            <div class="user-row cf-item">
+              <div style="display:flex;align-items:center;gap:12px;flex:1">
+                <div class="user-mini-avatar">
+                  {% if u.profile and u.profile.avatar %}<img src="{{ u.profile.avatar }}" alt="">
+                  {% else %}{{ u.username[0]|upper }}{% endif %}
+                </div>
+                <div>
+                  <div class="user-uname">{{ u.username }}</div>
+                  <div class="user-name">{{ u.profile.full_name if u.profile and u.profile.full_name else '' }}</div>
+                </div>
+              </div>
+              <label class="toggle-switch-wrap">
+                <input type="checkbox" data-rt-field="close_friend" data-friend-id="{{ u.id }}"
+                       {% if u.id in close_friend_ids %}checked{% endif %}>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p style="font-size:14px;color:var(--ig-muted);">Follow some accounts to add them to your close friends list.</p>
+          {% endif %}
+
+          {# ── LINKED ── #}
+          {% elif section == 'linked' %}
+          <div class="panel-title">Linked accounts</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:16px;">Connect other accounts to share content more easily.</p>
+          {% set linked_platforms = [
+            {'name': 'Facebook',    'color': '#1877f2', 'icon': 'f',  'key': 'facebook'},
+            {'name': 'Twitter / X', 'color': '#000000', 'icon': '𝕏', 'key': 'twitter'},
+            {'name': 'YouTube',     'color': '#ff0000', 'icon': '▶',  'key': 'youtube'},
+            {'name': 'LinkedIn',    'color': '#0a66c2', 'icon': 'in', 'key': 'linkedin'},
+            {'name': 'TikTok',      'color': '#010101', 'icon': '♪',  'key': 'tiktok'},
+          ] %}
+          {% for p in linked_platforms %}
+          {% set is_connected = p.key in (linked_platforms_set or set()) %}
+          <div class="linked-row">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="linked-icon" style="background:{{ p.color }};color:#fff;">{{ p.icon }}</div>
+              <div>
+                <div style="font-size:14px;font-weight:600;color:var(--ig-text);">{{ p.name }}</div>
+                {% if is_connected %}
+                  <div style="font-size:12px;color:var(--ig-green)"><span class="connected-dot"></span>Connected</div>
+                {% else %}
+                  <div style="font-size:12px;color:var(--ig-muted)">Not connected</div>
+                {% endif %}
+              </div>
+            </div>
+            {% if is_connected %}
+              <button type="button" class="ig-btn ig-btn-outline" style="font-size:12px;padding:5px 12px"
+                      onclick="unlinkAccount('{{ p.key }}', this)">Unlink</button>
+            {% else %}
+              <a href="/auth/oauth/{{ p.key }}" class="ig-btn ig-btn-blue" style="font-size:12px;padding:5px 12px">Connect</a>
+            {% endif %}
+          </div>
+          {% endfor %}
+
+          {# ── SECURITY ── #}
+          {% elif section == 'security' %}
+          <div class="panel-title">Security &amp; login</div>
+          <div class="settings-section-title">Two-factor authentication</div>
+          <div class="tfa-opts">
+            <label class="tfa-opt"><input type="radio" name="tfa_method" value="app" data-rt-field="tfa_method" {% if user.profile and user.profile.tfa_method == 'app' %}checked{% endif %}><div><div class="tfa-opt-title">Authentication app</div><div class="tfa-opt-desc">Use Duo or Google Authenticator.</div></div></label>
+            <label class="tfa-opt"><input type="radio" name="tfa_method" value="sms" data-rt-field="tfa_method" {% if user.profile and user.profile.tfa_method == 'sms' %}checked{% endif %}><div><div class="tfa-opt-title">SMS text message</div><div class="tfa-opt-desc">Get a code via text when you log in.</div></div></label>
+            <label class="tfa-opt"><input type="radio" name="tfa_method" value="whatsapp" data-rt-field="tfa_method" {% if user.profile and user.profile.tfa_method == 'whatsapp' %}checked{% endif %}><div><div class="tfa-opt-title">WhatsApp</div><div class="tfa-opt-desc">Receive a code via WhatsApp.</div></div></label>
+            <label class="tfa-opt"><input type="radio" name="tfa_method" value="none" data-rt-field="tfa_method" {% if not user.profile or user.profile.tfa_method in ('none', None, '') %}checked{% endif %}><div><div class="tfa-opt-title">Off</div><div class="tfa-opt-desc">No two-factor authentication.</div></div></label>
+          </div>
+          <div style="margin-bottom:22px;"><a href="/settings/security/backup-codes" class="ig-btn ig-btn-outline">Get backup codes</a></div>
+          <div class="settings-section-title">Login activity</div>
+          {% if login_sessions %}
+            {% for s in login_sessions %}
+            <div class="session-card">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:36px;height:36px;background:var(--ig-pill);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    {% if s.device_type == 'Mobile' %}
+                      <rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/>
+                    {% else %}
+                      <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+                    {% endif %}
+                  </svg>
+                </div>
+                <div style="flex:1">
+                  <div style="font-weight:600;font-size:14px">{{ s.device_type or 'Unknown' }} · {{ s.ip_address or 'Unknown IP' }}</div>
+                  <div style="font-size:12px;color:var(--ig-muted)">{{ s.location or 'Unknown location' }} · {{ s.logged_in_at.strftime('%d %b %Y, %H:%M') if s.logged_in_at else 'N/A' }}</div>
+                </div>
+                <span class="session-badge">Active</span>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="session-card">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:36px;height:36px;background:var(--ig-pill);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                </div>
+                <div style="flex:1">
+                  <div style="font-weight:600;font-size:14px">Current session</div>
+                  <div style="font-size:12px;color:var(--ig-muted)">Active now</div>
+                </div>
+                <span class="session-badge">Active</span>
+              </div>
+            </div>
+          {% endif %}
+          <div style="margin-bottom:22px;">
+            <button type="button" class="ig-btn ig-btn-danger" onclick="logoutAllSessions(this)">Log out all other sessions</button>
+          </div>
+          <div class="settings-section-title">Login options</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Saved login info</div><div class="toggle-desc">Save your info so you can log in faster next time.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="saved_login" {% if user.profile and user.profile.saved_login %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Login alerts</div><div class="toggle-desc">Get notified if someone logs in from a new device.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="login_alerts" {% if user.profile and user.profile.login_alerts %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+
+          {# ── ADS ── #}
+          {% elif section == 'ads' %}
+          <div class="panel-title">Ads</div>
+          <div class="settings-section-title">Ad topics</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:12px;">These topics are used to show you relevant ads. Click to remove.</p>
+          <div id="adTopicsContainer">
+            {% set ad_topics = ['Travel','Technology','Fashion','Fitness','Food & Dining','Photography','Music','Sports','Gaming','Home & Garden','Books','Pets','Beauty','Finance','Automotive'] %}
+            {% set removed = (user.profile.ad_removed_topics or '').split(',') | map('trim') | list if user.profile and user.profile.ad_removed_topics else [] %}
+            {% for topic in ad_topics %}
+              <span class="ad-tag {% if topic in removed %}removed{% endif %}"
+                    data-topic="{{ topic }}" onclick="toggleAdTopic(this)">
+                {{ topic }}{% if topic not in removed %} ×{% endif %}
+              </span>
+            {% endfor %}
+          </div>
+          <div class="settings-section-title" style="margin-top:22px;">Ad data</div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Data used for ads (Meta)</div><div class="toggle-desc">Use your activity across Meta platforms to show relevant ads.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="ad_meta_data" {% if user.profile and user.profile.ad_meta_data %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Advertiser data</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="ad_advertiser_data" {% if user.profile and user.profile.ad_advertiser_data %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Social actions in ads</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="ad_social_actions" {% if user.profile and user.profile.ad_social_actions %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+
+          {# ── ACTIVITY ── #}
+          {% elif section == 'activity' %}
+          <div class="panel-title">Your activity</div>
+          <div class="settings-section-title">Time spent this week</div>
+          {% for day, mins in [('Mon',22),('Tue',45),('Wed',60),('Thu',18),('Fri',55),('Sat',80),('Sun',30)] %}
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <span style="width:32px;font-size:12px;color:var(--ig-muted);text-align:right;">{{ day }}</span>
+            <div style="flex:1;height:10px;background:var(--ig-pill);border-radius:5px;overflow:hidden;">
+              <div style="height:100%;width:{{ ((mins/80)*100)|int }}%;background:var(--ig-blue);border-radius:5px;"></div>
+            </div>
+            <span style="font-size:12px;color:var(--ig-muted);width:36px;">{{ mins }}m</span>
+          </div>
+          {% endfor %}
+          <p style="font-size:13px;color:var(--ig-muted);margin:14px 0 20px;">Daily average: <strong style="color:var(--ig-text)">44 min</strong></p>
+          <div class="settings-section-title">Daily time reminder</div>
+          <div class="settings-row">
+            <div class="field-label">Daily limit</div>
+            <div class="field-body">
+              <select class="ig-input" data-rt-field="daily_time_limit" data-rt-type="select">
+                <option value="" {% if not user.profile or not user.profile.daily_time_limit %}selected{% endif %}>No limit</option>
+                <option value="15" {% if user.profile and user.profile.daily_time_limit == '15' %}selected{% endif %}>15 minutes</option>
+                <option value="30" {% if user.profile and user.profile.daily_time_limit == '30' %}selected{% endif %}>30 minutes</option>
+                <option value="60" {% if user.profile and user.profile.daily_time_limit == '60' %}selected{% endif %}>1 hour</option>
+                <option value="120" {% if user.profile and user.profile.daily_time_limit == '120' %}selected{% endif %}>2 hours</option>
+                <option value="180" {% if user.profile and user.profile.daily_time_limit == '180' %}selected{% endif %}>3 hours</option>
+              </select>
+              <div class="field-hint">You'll get a notification when you hit this limit.</div>
+            </div>
+          </div>
+          <div class="settings-section-title" style="margin-top:22px;">Your interactions</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="/activity/liked-posts" class="ig-btn ig-btn-outline">Liked posts</a>
+            <a href="/activity/liked-reels" class="ig-btn ig-btn-outline">Liked reels</a>
+            <a href="/activity/comments" class="ig-btn ig-btn-outline">Your comments</a>
+            <a href="/activity/search" class="ig-btn ig-btn-outline">Search history</a>
+            <a href="/activity/deleted" class="ig-btn ig-btn-outline">Recently deleted</a>
+          </div>
+
+          {# ── DATA ── #}
+          {% elif section == 'data' %}
+          <div class="panel-title">Data &amp; download</div>
+          <div class="download-card">
+            <h4>Download your data</h4>
+            <p>Get a copy of your photos, comments, profile info, messages, and more in a ZIP file sent to your email.</p>
+            <button type="button" class="ig-btn ig-btn-blue" onclick="requestDataDownload(this)">Request download</button>
+          </div>
+          <div class="download-card">
+            <h4>Access tool</h4>
+            <p>View and manage information BuddyUp has about you, including your activity, ads data, and preferences.</p>
+            <a href="/data/access" class="ig-btn ig-btn-outline">Open access tool</a>
+          </div>
+          <div class="toggle-row" style="margin-top:8px;"><div class="toggle-info"><div class="toggle-title">Data sharing with researchers</div><div class="toggle-desc">Allow anonymized data to be used for academic research.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="data_research_share" {% if user.profile and user.profile.data_research_share %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Off-platform activity</div><div class="toggle-desc">Control data collected by businesses off BuddyUp.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="data_off_platform" {% if user.profile and user.profile.data_off_platform %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+
+          {# ── SUPERVISION ── #}
+          {% elif section == 'supervision' %}
+          <div class="panel-title">Supervision</div>
+          <p style="font-size:13px;color:var(--ig-muted);margin-bottom:20px;line-height:1.6;">Family Center lets parents and guardians supervise how teens are using BuddyUp.</p>
+          <div class="toggle-row"><div class="toggle-info"><div class="toggle-title">Parental supervision</div><div class="toggle-desc">Allow a parent or guardian to supervise your account.</div></div><label class="toggle-switch-wrap"><input type="checkbox" data-rt-field="supervision_enabled" {% if user.profile and user.profile.supervision_enabled %}checked{% endif %}><span class="toggle-slider"></span></label></div>
+          <div style="margin-top:24px;"><a href="/supervision/invite" class="ig-btn ig-btn-outline">Invite a parent or guardian</a></div>
+
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Mobile nav ── */
+function openPanel(el) {
+  document.getElementById('backLabel').textContent = el.querySelector('span').textContent;
+  document.getElementById('shell').classList.add('panel-open');
+}
+function goBack() { document.getElementById('shell').classList.remove('panel-open'); }
+
+/* ── Toast ── */
+const _toast = document.getElementById('rt-toast');
+let _toastTimer;
+function showToast(msg, type = 'success') {
+  _toast.textContent = msg;
+  _toast.style.background = type === 'success' ? '#1dbf73' : '#ed4956';
+  _toast.style.opacity = '1';
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { _toast.style.opacity = '0'; }, 2800);
+}
+
+/* ── Core PATCH ── */
+async function patch(field, value, rollbackFn) {
+  try {
+    const res = await fetch('/settings/realtime', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ field, value }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+    showToast('Saved ✓');
+  } catch (e) {
+    showToast('Could not save: ' + e.message, 'error');
+    if (rollbackFn) rollbackFn();
+  }
+}
+
+/* ── Wire checkboxes ── */
+let _pageReady = false;
+window.addEventListener('DOMContentLoaded', () => { setTimeout(() => { _pageReady = true; }, 300); });
+const _cbDebounce = {};
+document.querySelectorAll('input[type="checkbox"][data-rt-field]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    if (!_pageReady) return;
+    const field = cb.dataset.rtField;
+    const val = cb.checked, prev = !val;
+    clearTimeout(_cbDebounce[field]);
+    _cbDebounce[field] = setTimeout(() => { patch(field, val, () => { cb.checked = prev; }); }, 400);
+  });
+});
+
+/* ── Wire selects ── */
+document.querySelectorAll('select[data-rt-field]').forEach(sel => {
+  sel.dataset.savedValue = sel.value;
+  sel.addEventListener('change', () => {
+    const prev = sel.dataset.savedValue;
+    patch(sel.dataset.rtField, sel.value, () => { sel.value = prev; }).then(() => { sel.dataset.savedValue = sel.value; });
+  });
+});
+
+/* ── Wire radios ── */
+document.querySelectorAll('input[type="radio"][data-rt-field]').forEach(radio => {
+  radio.addEventListener('change', () => { if (radio.checked) patch(radio.dataset.rtField, radio.value); });
+});
+
+/* ── Wire text inputs ── */
+const _debounce = {};
+document.querySelectorAll('[data-rt-field][data-rt-type]').forEach(el => {
+  if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio') return;
+  const field = el.dataset.rtField, type = el.dataset.rtType;
+  if (type === 'profile_text') { el.addEventListener('blur', () => patch(field, el.value.trim())); }
+  else if (type === 'text_debounce') {
+    el.addEventListener('input', () => {
+      clearTimeout(_debounce[field]);
+      _debounce[field] = setTimeout(() => patch(field, el.value.trim()), 800);
+    });
+  }
+});
+
+/* ── Language ── */
+function selectLanguage(el) {
+  document.querySelectorAll('.lang-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  patch('language', el.dataset.lang);
+}
+
+/* ── Ad topics ── */
+function toggleAdTopic(el) {
+  const topic = el.dataset.topic;
+  const removed = el.classList.toggle('removed');
+  el.textContent = topic + (removed ? '' : ' ×');
+  const allRemoved = Array.from(document.querySelectorAll('#adTopicsContainer .ad-tag.removed')).map(t => t.dataset.topic).join(',');
+  patch('ad_removed_topics', allRemoved);
+}
+
+/* ── Close friends ── */
+document.querySelectorAll('input[data-rt-field="close_friend"]').forEach(cb => {
+  cb.addEventListener('change', async () => {
+    const prev = !cb.checked;
+    try {
+      const res = await fetch('/settings/close-friends/toggle', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ friend_id: cb.dataset.friendId, add: cb.checked }),
+      });
+      if (!res.ok) throw new Error();
+      showToast(cb.checked ? 'Added to close friends ✓' : 'Removed from close friends');
+    } catch { showToast('Could not update', 'error'); cb.checked = prev; }
+  });
+});
+
+/* ── Unblock ── */
+async function unblockUser(userId, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const res = await fetch(`/settings/blocked/${userId}/unblock`, { method: 'POST' });
+    if (!res.ok) throw new Error();
+    document.getElementById(`blocked-row-${userId}`)?.remove();
+    showToast('User unblocked');
+  } catch { showToast('Could not unblock', 'error'); btn.disabled = false; btn.textContent = 'Unblock'; }
+}
+
+/* ── Unlink ── */
+async function unlinkAccount(platform, btn) {
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/settings/linked/disconnect/${platform}`, { method: 'POST' });
+    if (!res.ok) throw new Error();
+    showToast(`${platform} unlinked`);
+    btn.textContent = 'Unlinked';
+  } catch { showToast('Could not unlink', 'error'); btn.disabled = false; }
+}
+
+/* ── Logout all sessions ── */
+async function logoutAllSessions(btn) {
+  btn.disabled = true;
+  try {
+    const res = await fetch('/settings/security/logout-all', { method: 'POST' });
+    if (!res.ok) throw new Error();
+    showToast('All other sessions logged out ✓');
+  } catch { showToast('Could not log out sessions', 'error'); btn.disabled = false; }
+}
+
+/* ── Data download ── */
+async function requestDataDownload(btn) {
+  btn.disabled = true; btn.textContent = 'Requesting…';
+  try {
+    const res = await fetch('/settings/data/request-download', { method: 'POST' });
+    if (!res.ok) throw new Error();
+    showToast('Download requested — email arriving within 48h ✓');
+    btn.textContent = 'Requested ✓';
+  } catch { showToast('Could not request download', 'error'); btn.disabled = false; btn.textContent = 'Request download'; }
+}
+
+/* ── Delete modal ── */
+function openDeleteModal() {
+  document.getElementById('deleteModal').classList.add('open');
+  setTimeout(() => document.getElementById('deleteConfirmPw').focus(), 50);
+}
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+  document.getElementById('deleteConfirmPw').value = '';
+}
+async function submitDeleteAccount() {
+  const pw = document.getElementById('deleteConfirmPw').value.trim();
+  if (!pw) { showToast('Please enter your password', 'error'); return; }
+  const btn = document.getElementById('deleteConfirmBtn');
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  document.getElementById('deleteFormPw').value = pw;
+  document.getElementById('deleteAccountForm').submit();
+}
+document.getElementById('deleteModal').addEventListener('click', function(e) { if (e.target === this) closeDeleteModal(); });
+
+/* ── Deactivate ── */
+function confirmDeactivate() {
+  const pw = document.getElementById('deactivatePw')?.value.trim();
+  if (!pw) { showToast('Password enter karo', 'error'); return; }
+  const dur = document.getElementById('deactivateDuration')?.value;
+  const days = { '30':'30 days','60':'60 days','90':'90 days','180':'6 months','365':'1 year' }[dur] || dur + ' days';
+  document.getElementById('deactivateModalText').innerHTML =
+    `Your account will be hidden for <strong>${days}</strong>. You can reactivate anytime by logging back in.`;
+  document.getElementById('deactivateModal').classList.add('open');
+}
+document.getElementById('deactivateModal')?.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+
+/* ── Avatar upload ── */
+const avatarInput = document.getElementById('avatarFileInput');
+if (avatarInput) {
+  avatarInput.addEventListener('change', async () => {
+    const file = avatarInput.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const p = document.getElementById('avatarPreview');
+      if (p) p.innerHTML = `<img src="${e.target.result}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    };
+    reader.readAsDataURL(file);
+    const fd = new FormData();
+    fd.append('avatar', file);
+    try {
+      const res = await fetch('/settings/realtime/avatar', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.detail || 'Upload failed');
+      showToast('Profile photo updated ✓');
+    } catch (e) { showToast('Upload failed: ' + e.message, 'error'); }
+  });
+}
+
+/* ── Profile form ── */
+const profileForm = document.getElementById('profileForm');
+if (profileForm) {
+  profileForm.addEventListener('submit', () => {
+    const btn = document.getElementById('profileSubmitBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  });
+}
+
+/* ── Close friends search ── */
+function filterCloseFriends(q) {
+  document.querySelectorAll('.cf-item').forEach(item => {
+    const name = item.querySelector('.user-uname').textContent.toLowerCase();
+    item.style.display = name.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+/* ── Muted accounts ── */
+function filterMuted(q) {
+  document.querySelectorAll('[id^="muted-row-"]').forEach(row => {
+    const uname = row.querySelector('.user-uname')?.textContent?.toLowerCase() || '';
+    row.style.display = uname.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+function openMuteOptions(userId, username, mutePosts, muteStories) {
+  document.getElementById('muteModalUserId').value = userId;
+  document.getElementById('muteModalUsername').textContent = username;
+  document.getElementById('mutePostsToggle').checked = mutePosts;
+  document.getElementById('muteStoriesToggle').checked = muteStories;
+  document.getElementById('muteOptionsModal').classList.add('open');
+}
+async function saveMuteOptions() {
+  const userId       = document.getElementById('muteModalUserId').value;
+  const mute_posts   = document.getElementById('mutePostsToggle').checked;
+  const mute_stories = document.getElementById('muteStoriesToggle').checked;
+  try {
+    const res = await fetch('/settings/muted/toggle', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId, mute_posts, mute_stories, action: 'mute' }),
+    });
+    if (!res.ok) throw new Error();
+    showToast('Mute settings updated ✓');
+    document.getElementById('muteOptionsModal').classList.remove('open');
+    setTimeout(() => location.reload(), 900);
+  } catch { showToast('Could not update', 'error'); }
+}
+async function unmuteUser(userId, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const res = await fetch('/settings/muted/toggle', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId, action: 'unmute' }),
+    });
+    if (!res.ok) throw new Error();
+    document.getElementById(`muted-row-${userId}`)?.remove();
+    showToast('Unmuted ✓');
+  } catch { showToast('Could not unmute', 'error'); btn.disabled = false; btn.textContent = 'Unmute'; }
+}
+document.getElementById('muteOptionsModal')?.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+
+/* ── Story hide ── */
+function filterStoryHide(q) {
+  document.querySelectorAll('.story-hide-item').forEach(row => {
+    row.style.display = (row.dataset.uname || '').toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+async function toggleStoryHide(cb, userId) {
+  const hide = cb.checked, prev = !hide;
+  try {
+    const res = await fetch('/settings/story-hide/toggle', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId, hide }),
+    });
+    if (!res.ok) throw new Error();
+    showToast(hide ? 'Hidden from your story ✓' : 'Removed from story hide');
+  } catch { showToast('Could not update', 'error'); cb.checked = prev; }
+}
+
+/* ── Professional account ── */
+let _selectedProType = 'creator';
+function selectProType(type) {
+  _selectedProType = type;
+  const c = document.getElementById('creatorCard');
+  const b = document.getElementById('businessCard');
+  if (!c || !b) return;
+  c.style.borderColor = type === 'creator'  ? 'var(--ig-blue)' : 'var(--ig-border)';
+  b.style.borderColor = type === 'business' ? 'var(--ig-blue)' : 'var(--ig-border)';
+  c.style.background  = type === 'creator'  ? 'rgba(0,149,246,.04)' : '';
+  b.style.background  = type === 'business' ? 'rgba(0,149,246,.04)' : '';
+}
+function openProfessionalModal() { selectProType('creator'); document.getElementById('professionalModal').classList.add('open'); }
+function closeProfessionalModal() { document.getElementById('professionalModal').classList.remove('open'); }
+async function submitProfessional() {
+  const category = document.getElementById('proCategory').value;
+  if (!category) { showToast('Category select karo', 'error'); return; }
+  try {
+    const res = await fetch('/settings/account/switch-professional', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account_type: _selectedProType, category }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || 'Error');
+    showToast('Professional account ma switch thaya ✓');
+    closeProfessionalModal();
+    setTimeout(() => location.reload(), 1200);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function submitSwitchPersonal() {
+  try {
+    const res = await fetch('/settings/account/switch-personal', { method: 'POST' });
+    if (!res.ok) throw new Error();
+    showToast('Personal account ma switch thaya ✓');
+    setTimeout(() => location.reload(), 1000);
+  } catch { showToast('Error aavyo', 'error'); }
+}
+
+/* ── Verification ── */
+function openVerificationModal() { document.getElementById('verificationModal').classList.add('open'); }
+function closeVerificationModal() { document.getElementById('verificationModal').classList.remove('open'); }
+async function submitVerification() {
+  const full_name = document.getElementById('verifyName').value.trim();
+  const category  = document.getElementById('verifyCategory').value;
+  const reason    = document.getElementById('verifyReason').value.trim();
+  const links     = document.getElementById('verifyLinks').value.trim();
+  if (!full_name || !category || !reason) { showToast('Name, category ane reason jaruri che', 'error'); return; }
+  const btn = document.getElementById('verifySubmitBtn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  try {
+    const res = await fetch('/settings/account/request-verification', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name, category, reason, links }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error');
+    showToast('Verification request submit thayo ✓');
+    closeVerificationModal();
+    setTimeout(() => location.reload(), 1200);
+  } catch (e) { showToast(e.message, 'error'); btn.disabled = false; btn.textContent = 'Submit request'; }
+}
+
+/* ── Add account ── */
+async function addAccount() {
+  try {
+    const res  = await fetch('/settings/account/add-account-url');
+    const data = await res.json();
+    window.open(data.url, '_blank', 'width=480,height=640');
+  } catch { showToast('Could not open add account', 'error'); }
+}
+
+/* ── Modal backdrop close ── */
+['professionalModal','switchPersonalModal','verificationModal'].forEach(id => {
+  document.getElementById(id)?.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+});
+
+/* ── Char counter ── */
+function updateCount(inputId, countId, max) {
+  document.getElementById(countId).textContent = document.getElementById(inputId).value.length;
+}
+
+/* ── Password strength ── */
+function checkStrength(pw) {
+  const fill = document.getElementById('pwFill'), label = document.getElementById('pwLabel');
+  if (!fill) return;
+  let score = 0;
+  if (pw.length >= 6) score++; if (pw.length >= 10) score++;
+  if (/[0-9]/.test(pw)) score++; if (/[^a-zA-Z0-9]/.test(pw)) score++;
+  const colors = ['','#ed4956','#f09433','#1dbf73','#1dbf73'];
+  const labels = ['','Weak','Fair','Good','Strong'];
+  fill.style.width = (score * 25) + '%'; fill.style.background = colors[score] || '';
+  label.textContent = pw.length > 0 ? (labels[score] || '') : '';
+}
+</script>
+{% endblock %}

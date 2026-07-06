@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ profile_user.username }} | BuddyUp{% endblock %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+    <!-- ================= PROFILE HEADER ================= -->
+    <div class="row align-items-center mb-5">
+
+        <!-- Profile Image -->
+        <div class="col-md-4 text-center">
+            <img src="{{ profile_user.profile.avatar_url if profile_user.profile else '/static/default-avatar.png' }}"
+                 class="profile-img rounded-circle shadow">
+        </div>
+
+        <!-- Profile Info -->
+        <div class="col-md-8">
+
+            <!-- Username + Follow -->
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h3 class="mb-0">{{ profile_user.username }}</h3>
+
+                {% if request.session.get("user_id") != profile_user.id %}
+                    <button class="btn btn-primary px-4">Follow</button>
+                {% endif %}
+            </div>
+
+            <!-- Stats -->
+            <div class="d-flex gap-5 mb-3 profile-stats">
+                <div><strong>{{ posts|length }}</strong> posts</div>
+                <div><strong>{{ profile_user.followers|length if profile_user.followers else 0 }}</strong> followers</div>
+                <div><strong>{{ profile_user.following|length if profile_user.following else 0 }}</strong> following</div>
+            </div>
+
+            <!-- Bio -->
+            <div class="profile-bio">
+                <strong>{{ profile_user.profile.full_name if profile_user.profile else '' }}</strong><br>
+                <span>{{ profile_user.profile.bio if profile_user.profile else '' }}</span>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= POSTS GRID ================= -->
+    <hr>
+
+    <div class="row g-3">
+
+        {% for post in posts %}
+        <div class="col-4">
+            <div class="post-card">
+                <img src="{{ post.image_url }}" class="img-fluid">
+
+                <!-- Hover Overlay -->
+                <div class="post-overlay">
+                    <span>❤️ {{ post.likes|length if post.likes else 0 }}</span>
+                    <span>💬 {{ post.comments|length if post.comments else 0 }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if posts|length == 0 %}
+        <div class="text-center mt-5">
+            <h5>No Posts Yet</h5>
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

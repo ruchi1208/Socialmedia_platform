@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+{% block title %}Close Friends • BuddyUp{% endblock %}
+
+{% block extra_css %}
+<style>
+.cf-root {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 24px 16px 80px;
+  font-family: var(--font);
+}
+
+/* ── Header ── */
+.cf-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.cf-back {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text);
+  transition: background .12s;
+  flex-shrink: 0;
+}
+.cf-back:hover { background: var(--bg); }
+.cf-back svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cf-title { font-size: 22px; font-weight: 700; }
+
+.cf-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  line-height: 1.5;
+  padding-left: 54px;
+}
+
+/* ── Green star badge ── */
+.cf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e8f9ee;
+  color: #1a8a3a;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  margin-bottom: 20px;
+}
+.cf-badge svg { width: 14px; height: 14px; fill: #1a8a3a; }
+
+/* ── Search ── */
+.cf-search-wrap {
+  position: relative;
+  margin-bottom: 16px;
+}
+.cf-search-wrap svg {
+  position: absolute;
+  left: 13px; top: 50%;
+  transform: translateY(-50%);
+  width: 16px; height: 16px;
+  stroke: var(--muted); fill: none;
+  stroke-width: 2; stroke-linecap: round;
+  pointer-events: none;
+}
+.cf-search {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px 10px 40px;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+}
+.cf-search:focus { border-color: var(--accent); background: var(--white); }
+.cf-search::placeholder { color: var(--muted); }
+
+/* ── Section label ── */
+.cf-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  padding: 8px 4px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cf-count-pill {
+  background: #1a8a3a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ── User row ── */
+.cf-user-list { display: flex; flex-direction: column; gap: 2px; }
+
+.cf-user-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  transition: background .1s;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cf-user-row:hover { background: var(--bg); }
+.cf-user-row:active { background: #efefef; }
+
+.cf-av {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: #fff;
+  overflow: hidden;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  position: relative;
+}
+.cf-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.cf-av.is-cf::after {
+  content: '★';
+  position: absolute;
+  bottom: -2px; right: -2px;
+  width: 18px; height: 18px;
+  background: #1a8a3a;
+  border-radius: 50%;
+  border: 2px solid var(--white);
+  font-size: 9px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  line-height: 14px;
+  text-align: center;
+}
+
+.cf-user-info { flex: 1; min-width: 0; }
+.cf-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-user-sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Toggle button ── */
+.cf-toggle {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all .18s cubic-bezier(.34,1.56,.64,1);
+  position: relative;
+}
+.cf-toggle svg {
+  width: 16px; height: 16px;
+  stroke: var(--muted);
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: all .15s;
+}
+.cf-toggle.added {
+  background: #1a8a3a;
+  border-color: #1a8a3a;
+  transform: scale(1.08);
+}
+.cf-toggle.added svg { stroke: #fff; }
+.cf-toggle:active { transform: scale(.9); }
+
+/* ── Empty state ── */
+.cf-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--muted);
+}
+.cf-empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  display: block;
+}
+.cf-empty h4 { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.cf-empty p  { font-size: 14px; line-height: 1.5; }
+
+/* ── Loading skeleton ── */
+.cf-skel {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 8px;
+}
+.cf-skel-av {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: #efefef;
+  animation: cfShimmer 1.3s ease infinite;
+}
+.cf-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.cf-skel-line {
+  height: 12px; border-radius: 6px; background: #efefef;
+  animation: cfShimmer 1.3s ease infinite;
+}
+.cf-skel-line.short { width: 60%; }
+@keyframes cfShimmer {
+  0%,100% { opacity: 1; }
+  50%      { opacity: .5; }
+}
+
+/* ── Sticky save bar ── */
+.cf-save-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 500;
+  box-shadow: 0 -4px 20px rgba(0,0,0,.07);
+}
+.cf-save-info { font-size: 13px; color: var(--muted); }
+.cf-save-info strong { color: var(--text); font-weight: 700; }
+.cf-save-btn {
+  background: #1a8a3a;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s, transform .1s;
+  white-space: nowrap;
+}
+.cf-save-btn:hover  { background: #157a32; }
+.cf-save-btn:active { transform: scale(.97); }
+.cf-save-btn:disabled { background: var(--border); color: var(--muted); cursor: default; }
+
+/* ── Toast ── */
+.cf-toast {
+  position: fixed;
+  bottom: 80px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(0,0,0,.85);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transition: all .25s;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 999;
+}
+.cf-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cf-root">
+
+  <!-- Header -->
+  <div class="cf-header">
+    <button class="cf-back" onclick="history.back()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h1 class="cf-title">Close Friends</h1>
+  </div>
+  <p class="cf-subtitle">
+    Stories shared with Close Friends will only be visible to the people on this list.
+    They won't be notified when you add or remove them.
+  </p>
+
+  <div class="cf-badge">
+    <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    Only visible to people you choose
+  </div>
+
+  <!-- Search -->
+  <div class="cf-search-wrap">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input class="cf-search" id="cfSearch" type="text" placeholder="Search followers…" oninput="filterUsers(this.value)" autocomplete="off">
+  </div>
+
+  <!-- Close Friends (selected) -->
+  <div id="cfSelectedSection" style="display:none;">
+    <div class="cf-section-label">
+      Close Friends
+      <span class="cf-count-pill" id="cfSelectedCount">0</span>
+    </div>
+    <div class="cf-user-list" id="cfSelectedList"></div>
+    <div style="height:12px;"></div>
+  </div>
+
+  <!-- All followers -->
+  <div class="cf-section-label" id="cfAllLabel">All Followers</div>
+  <div class="cf-user-list" id="cfAllList">
+    <!-- Skeletons -->
+    {% for _ in range(6) %}
+    <div class="cf-skel">
+      <div class="cf-skel-av"></div>
+      <div class="cf-skel-lines">
+        <div class="cf-skel-line"></div>
+        <div class="cf-skel-line short"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Sticky save bar -->
+<div class="cf-save-bar">
+  <div class="cf-save-info">
+    <strong id="cfSaveCount">0</strong> close friends
+  </div>
+  <button class="cf-save-btn" id="cfSaveBtn" onclick="saveCloseFriends()">Done</button>
+</div>
+
+<!-- Toast -->
+<div class="cf-toast" id="cfToast"></div>
+
+<script>
+const MY_ID = "{{ user.id }}";
+
+// State
+let allFollowers  = [];   // [{id, username, full_name, avatar}]
+let originalCF    = new Set();  // ids that were CF when page loaded
+let currentCF     = new Set();  // ids currently toggled on
+
+// ── Boot ─────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", async () => {
+  await Promise.all([loadFollowers(), loadCurrentCF()]);
+  renderAll();
+  updateSaveBar();
+});
+
+async function loadFollowers() {
+  try {
+    const res  = await fetch("/stories/followers/search?limit=200");
+    allFollowers = await res.json();
+  } catch(e) { allFollowers = []; }
+}
+
+async function loadCurrentCF() {
+  try {
+    const res  = await fetch("/stories/close-friends/list");
+    const data = await res.json();
+    data.forEach(u => { originalCF.add(u.id); currentCF.add(u.id); });
+  } catch(e) {}
+}
+
+// ── Render ────────────────────────────────────────────────
+function renderAll(query = "") {
+  const q = query.toLowerCase();
+  const filtered = q
+    ? allFollowers.filter(u =>
+        u.username.toLowerCase().includes(q) ||
+        (u.full_name || "").toLowerCase().includes(q))
+    : allFollowers;
+
+  // Selected section (only show when no search active)
+  const cfUsers    = allFollowers.filter(u => currentCF.has(u.id));
+  const nonCFUsers = filtered.filter(u => !currentCF.has(u.id));
+
+  const selSection = document.getElementById("cfSelectedSection");
+  const selList    = document.getElementById("cfSelectedList");
+  const allList    = document.getElementById("cfAllList");
+  const allLabel   = document.getElementById("cfAllLabel");
+  const selCount   = document.getElementById("cfSelectedCount");
+
+  if (!q && cfUsers.length > 0) {
+    selSection.style.display = "block";
+    selCount.textContent = cfUsers.length;
+    selList.innerHTML = cfUsers.map(u => userRowHTML(u, true)).join("");
+  } else {
+    selSection.style.display = "none";
+  }
+
+  allLabel.textContent = q ? "Results" : "All Followers";
+
+  if (!filtered.length) {
+    allList.innerHTML = `
+      <div class="cf-empty">
+        <span class="cf-empty-icon">🔍</span>
+        <h4>No results</h4>
+        <p>No followers match "${escHtml(query)}"</p>
+      </div>`;
+    return;
+  }
+
+  if (!allFollowers.length && !q) {
+    allList.innerHTML = `
+      <div class="cf-empty">
+        <span class="cf-empty-icon">👥</span>
+        <h4>No followers yet</h4>
+        <p>Your followers will appear here once someone follows you.</p>
+      </div>`;
+    return;
+  }
+
+  const usersToShow = q ? filtered : nonCFUsers;
+  allList.innerHTML = usersToShow.map(u => userRowHTML(u, false)).join("");
+}
+
+function userRowHTML(u, isCF) {
+  const initials = (u.username[0] || "?").toUpperCase();
+  const avContent = u.avatar
+    ? `<img src="${escAttr(u.avatar)}" alt="">`
+    : `<span>${initials}</span>`;
+
+  return `
+  <div class="cf-user-row" onclick="toggleUser('${escAttr(u.id)}')" id="cfrow-${escAttr(u.id)}">
+    <div class="cf-av ${isCF ? 'is-cf' : ''}" id="cfav-${escAttr(u.id)}">${avContent}</div>
+    <div class="cf-user-info">
+      <div class="cf-user-name">${escHtml(u.username)}</div>
+      ${u.full_name ? `<div class="cf-user-sub">${escHtml(u.full_name)}</div>` : ''}
+    </div>
+    <button class="cf-toggle ${isCF ? 'added' : ''}" id="cftoggle-${escAttr(u.id)}" tabindex="-1">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+  </div>`;
+}
+
+// ── Toggle ────────────────────────────────────────────────
+function toggleUser(uid) {
+  if (currentCF.has(uid)) { 
+    currentCF.delete(uid);
+  } else {
+    currentCF.add(uid);
+  }
+  const isCF    = currentCF.has(uid);
+  const toggle  = document.getElementById("cftoggle-" + uid);
+  const av      = document.getElementById("cfav-" + uid);
+  if (toggle) toggle.classList.toggle("added", isCF);
+  if (av)     av.classList.toggle("is-cf", isCF);
+
+  // Re-render selected section without full re-render (avoid flicker)
+  const cfUsers = allFollowers.filter(u => currentCF.has(u.id));
+  const selSection = document.getElementById("cfSelectedSection");
+  const selList    = document.getElementById("cfSelectedList");
+  const selCount   = document.getElementById("cfSelectedCount");
+  const query      = document.getElementById("cfSearch").value;
+
+  if (!query && cfUsers.length > 0) {
+    selSection.style.display = "block";
+    selCount.textContent = cfUsers.length;
+    selList.innerHTML = cfUsers.map(u => userRowHTML(u, true)).join("");
+  } else {
+    selSection.style.display = "none";
+  }
+
+  updateSaveBar();
+}
+
+function filterUsers(q) {
+  renderAll(q);
+}
+
+function updateSaveBar() {
+  document.getElementById("cfSaveCount").textContent = currentCF.size;
+}
+
+// ── Save ─────────────────────────────────────────────────
+async function saveCloseFriends() {
+  const btn = document.getElementById("cfSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+
+  try {
+    const toAdd    = [...currentCF].filter(id => !originalCF.has(id));
+    const toRemove = [...originalCF].filter(id => !currentCF.has(id));
+
+    await Promise.all([
+      ...toAdd.map(id =>
+        fetch("/stories/close-friends/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ friend_id: id }),
+        })
+      ),
+      ...toRemove.map(id =>
+        fetch(`/stories/close-friends/${id}`, { method: "DELETE" })
+      ),
+    ]);
+
+    // Update baseline
+    originalCF = new Set(currentCF);
+    showToast(`✓ Close friends updated (${currentCF.size})`);
+    btn.textContent = "Done";
+    setTimeout(() => history.back(), 800);
+  } catch(e) {
+    showToast("Something went wrong, please try again");
+    btn.disabled = false;
+    btn.textContent = "Done";
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById("cfToast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+// ── Helpers ────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function escAttr(s) {
+  return String(s || "").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "auth_base.html" %}
+
+{% block title %}BuddyUp | Sign In{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center align-items-center min-vh-100"
+     style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);">
+
+    <div class="row shadow-lg rounded-4 overflow-hidden"
+         style="max-width: 900px; width: 100%; background: #fff;">
+
+        <!-- LEFT IMAGE / ILLUSTRATION -->
+        <div class="col-md-6 d-none d-md-flex flex-column justify-content-center align-items-center bg-light p-5">
+            <img src="/static/image/1.jpg"
+                 class="img-fluid mb-4 rounded-3"
+                 style="max-height: 280px;"
+                 alt="Friends">
+            <h4 class="text-center fw-bold">Stay Connected with Friends!</h4>
+            <p class="text-center text-muted">
+                Login to chat, share moments, and explore your social world.
+            </p>
+        </div>
+
+        <!-- RIGHT LOGIN FORM -->
+        <div class="col-md-6 p-5 d-flex flex-column justify-content-center">
+
+            <div class="text-center mb-4">
+                <img src="/static/image/logo.png"
+                     alt="BuddyUp Logo"
+                     style="width: 120px;">
+            </div>
+
+            <h4 class="fw-bold text-center mb-3">Sign In</h4>
+
+            <!-- Success alerts -->
+            {% if request.query_params.get('registered') == '1' %}
+            <div class="alert alert-success py-2 text-center" role="alert">
+                🎉 Account created! Please sign in.
+            </div>
+            {% endif %}
+
+            {% if request.query_params.get('reset') == '1' %}
+            <div class="alert alert-success py-2 text-center" role="alert">
+                ✅ Password reset successful! Please sign in.
+            </div>
+            {% endif %}
+
+            <form method="post" action="/auth/signin">
+
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-person text-muted"></i>
+                    </span>
+                    <input type="text"
+                           name="username"
+                           class="form-control form-control-lg border-start-0"
+                           placeholder="Username or email"
+                           required>
+                </div>
+
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-lock text-muted"></i>
+                    </span>
+                    <input type="password"
+                           name="password"
+                           id="signin-password"
+                           class="form-control form-control-lg border-start-0 border-end-0"
+                           placeholder="Password"
+                           required>
+                    <span class="input-group-text bg-white border-start-0" style="cursor:pointer;"
+                          onclick="togglePassword('signin-password', this)">
+                        <i class="bi bi-eye text-muted"></i>
+                    </span>
+                </div>
+
+                <!-- ✅ FIX #11: Remember Me -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="remember_me" id="rememberMe" value="true">
+                        <label class="form-check-label text-muted" for="rememberMe" style="font-size:0.85rem;">
+                            Remember me for 30 days
+                        </label>
+                    </div>
+                    <a href="/auth/forgot-password" class="text-primary small">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="btn btn-gradient w-100 mb-3">
+                    Log In
+                </button>
+
+                <div class="d-flex justify-content-center align-items-center mb-3">
+                    <hr class="flex-grow-1">
+                    <span class="mx-2 text-muted" style="font-size:0.85rem;">OR</span>
+                    <hr class="flex-grow-1">
+                </div>
+
+                <!-- Placeholder for future OAuth -->
+                <button type="button" class="btn btn-outline-secondary w-100 mb-2" disabled>
+                    <i class="bi bi-google me-2"></i> Continue with Google (coming soon)
+                </button>
+
+            </form>
+
+            <div class="text-center mt-4">
+                Don't have an account?
+                <a href="/auth/signup" class="fw-bold text-primary">Sign up</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    function togglePassword(inputId, iconEl) {
+        const input = document.getElementById(inputId);
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        iconEl.querySelector('i').className = isHidden ? 'bi bi-eye-slash text-muted' : 'bi bi-eye text-muted';
+    }
+</script>
+{% endblock %}

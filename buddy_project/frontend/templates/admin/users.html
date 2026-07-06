@@ -1,0 +1,332 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Users — BuddyUp Admin{% endblock %}
+
+{% block extra_styles %}
+.users-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.users-toolbar form{display:contents}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap .search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text3);pointer-events:none}
+.search-wrap .search-input{width:100%;padding-left:32px}
+.toolbar-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.total-chip{font-size:12px;font-weight:600;color:var(--text2);font-family:'JetBrains Mono',monospace;background:var(--surface2);border:1px solid var(--border);padding:6px 12px;border-radius:20px;white-space:nowrap}
+.total-chip span{color:var(--accent)}
+
+/* User row */
+.user-cell{display:flex;align-items:center;gap:10px}
+.u-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.u-av-ph{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.u-name{font-size:13.5px;font-weight:600;line-height:1.3}
+.u-handle{font-size:11.5px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.stat-pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--text2);font-family:'JetBrains Mono',monospace}
+.stat-pill .dot{width:4px;height:4px;border-radius:50%;background:var(--text3)}
+
+.action-group{display:flex;align-items:center;gap:6px}
+
+/* Banned row */
+tr.banned td{opacity:0.6}
+tr.banned .u-name{text-decoration:line-through;color:var(--text3)}
+
+/* Empty state */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .empty-icon{font-size:40px;margin-bottom:12px;opacity:0.4}
+.empty-state p{font-size:14px}
+
+/* Pagination info */
+.pag-info{font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace;text-align:center;margin-top:10px}
+{% endblock %}
+
+{% block page_title %}Users{% endblock %}
+
+{% block topbar_actions %}
+<a href="/admin/users/export" class="btn btn-ghost btn-sm">⬇ Export</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Toolbar ── -->
+<div class="users-toolbar">
+  <form method="get" action="/admin/users" style="display:contents">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input
+        class="search-input"
+        type="text"
+        name="search"
+        placeholder="Search username, email, name…"
+        value="{{ search }}"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="tabs">
+      <a class="tab {% if status == 'all' %}active{% endif %}"
+         href="/admin/users?search={{ search }}&status=all&sort={{ sort }}">All</a>
+      <a class="tab {% if status == 'public' %}active{% endif %}"
+         href="/admin/users?search={{ search }}&status=public&sort={{ sort }}">Public</a>
+      <a class="tab {% if status == 'private' %}active{% endif %}"
+         href="/admin/users?search={{ search }}&status=private&sort={{ sort }}">Private</a>
+    </div>
+
+    <div class="toolbar-right">
+      <select class="select-input" name="sort" onchange="this.form.submit()">
+        <option value="newest"    {% if sort=='newest'    %}selected{% endif %}>Newest</option>
+        <option value="posts"     {% if sort=='posts'     %}selected{% endif %}>Most Posts</option>
+        <option value="followers" {% if sort=='followers' %}selected{% endif %}>Most Followers</option>
+      </select>
+      <div class="total-chip"><span>{{ total }}</span> users</div>
+    </div>
+  </form>
+</div>
+
+<!-- ── Table ── -->
+<div class="card" style="padding:0;overflow:hidden">
+  <div class="table-wrap">
+    {% if users %}
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Posts</th>
+          <th>Followers</th>
+          <th>Following</th>
+          <th>Stories</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr class="{% if u.is_banned %}banned{% endif %}" id="row-{{ u.id }}">
+
+          <!-- User -->
+          <td>
+            <div class="user-cell">
+              {% if u.avatar %}
+              <img class="u-av" src="{{ u.avatar }}" alt="{{ u.username }}" />
+              {% else %}
+              <div class="u-av-ph">{{ (u.username or '?')[0] | upper }}</div>
+              {% endif %}
+              <div>
+                <div class="u-name">{{ u.full_name or u.username }}</div>
+                <div class="u-handle">@{{ u.username }}</div>
+              </div>
+            </div>
+          </td>
+
+          <!-- Email -->
+          <td style="color:var(--text2);font-size:13px;font-family:'JetBrains Mono',monospace">
+            {{ u.email or '—' }}
+          </td>
+
+          <!-- Posts -->
+          <td><span class="stat-pill">{{ u.post_count or 0 }}</span></td>
+
+          <!-- Followers -->
+          <td><span class="stat-pill">{{ u.follower_count or 0 }}</span></td>
+
+          <!-- Following -->
+          <td><span class="stat-pill">{{ u.following_count or 0 }}</span></td>
+
+          <!-- Active stories -->
+          <td>
+            {% if u.active_stories and u.active_stories > 0 %}
+            <span class="badge badge-yellow">{{ u.active_stories }} live</span>
+            {% else %}
+            <span style="color:var(--text3);font-size:12px">—</span>
+            {% endif %}
+          </td>
+
+          <!-- Status badges -->
+          <td style="white-space:nowrap">
+            {% if u.is_banned %}
+            <span class="badge badge-red">Banned</span>
+            {% else %}
+            <span class="badge badge-green">Active</span>
+            {% endif %}
+            {% if u.is_private %}
+            <span class="badge badge-gray" style="margin-left:4px">Private</span>
+            {% endif %}
+          </td>
+
+          <!-- Actions -->
+          <td>
+            <div class="action-group">
+              <a href="/admin/users/{{ u.id }}" class="btn btn-ghost btn-xs" title="View profile">👁 View</a>
+
+              {% if u.is_banned %}
+              <button
+                class="btn btn-xs"
+                style="background:rgba(46,213,115,0.12);color:var(--success);border:1px solid rgba(46,213,115,0.2)"
+                onclick="unbanUser('{{ u.id }}', '{{ u.username }}')"
+                title="Unban user"
+              >✓ Unban</button>
+              {% else %}
+              <button
+                class="btn btn-xs"
+                style="background:rgba(255,167,2,0.12);color:var(--warning);border:1px solid rgba(255,167,2,0.2)"
+                onclick="banUser('{{ u.id }}', '{{ u.username }}')"
+                title="Ban user"
+              >⊘ Ban</button>
+              {% endif %}
+
+              <button
+                class="btn btn-xs btn-danger"
+                onclick="deleteUser('{{ u.id }}', '{{ u.username }}')"
+                title="Delete user"
+              >✕</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">👥</div>
+      <p>No users found{% if search %} for "<strong>{{ search }}</strong>"{% endif %}.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Pagination ── -->
+{% if total_pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}
+  <a class="page-btn" href="?search={{ search }}&status={{ status }}&sort={{ sort }}&page={{ page - 1 }}">‹</a>
+  {% else %}
+  <span class="page-btn disabled">‹</span>
+  {% endif %}
+
+  {% for p in range(1, total_pages + 1) %}
+    {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+      <a class="page-btn {% if p == page %}active{% endif %}"
+         href="?search={{ search }}&status={{ status }}&sort={{ sort }}&page={{ p }}">{{ p }}</a>
+    {% elif p == page - 3 or p == page + 3 %}
+      <span class="page-btn disabled" style="border:none;background:none">…</span>
+    {% endif %}
+  {% endfor %}
+
+  {% if page < total_pages %}
+  <a class="page-btn" href="?search={{ search }}&status={{ status }}&sort={{ sort }}&page={{ page + 1 }}">›</a>
+  {% else %}
+  <span class="page-btn disabled">›</span>
+  {% endif %}
+</div>
+<div class="pag-info">
+  Showing {{ ((page - 1) * 20) + 1 }}–{{ [page * 20, total] | min }} of {{ total }} users
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Ban ──
+function banUser(uid, username) {
+  openModal(
+    'Ban User',
+    `Ban @${username}? They will lose access to their account immediately.`,
+    async () => {
+      const r = await fetch(`/admin/users/${uid}/ban`, { method: 'POST' });
+      const d = await r.json();
+      if (d.success) {
+        showToast(`@${username} has been banned`, 'success');
+        const row = document.getElementById(`row-${uid}`);
+        if (row) {
+          row.classList.add('banned');
+          const statusCell = row.querySelector('td:nth-child(7)');
+          if (statusCell) {
+            statusCell.innerHTML = '<span class="badge badge-red">Banned</span>';
+          }
+          const banBtn = row.querySelector('[onclick*="banUser"]');
+          if (banBtn) {
+            banBtn.setAttribute('onclick', `unbanUser('${uid}','${username}')`);
+            banBtn.style.background = 'rgba(46,213,115,0.12)';
+            banBtn.style.color = 'var(--success)';
+            banBtn.style.border = '1px solid rgba(46,213,115,0.2)';
+            banBtn.textContent = '✓ Unban';
+          }
+        }
+      } else {
+        showToast('Action failed', 'error');
+      }
+    },
+    true
+  );
+}
+
+// ── Unban ──
+function unbanUser(uid, username) {
+  openModal(
+    'Unban User',
+    `Restore access for @${username}?`,
+    async () => {
+      const r = await fetch(`/admin/users/${uid}/unban`, { method: 'POST' });
+      const d = await r.json();
+      if (d.success) {
+        showToast(`@${username} has been unbanned`, 'success');
+        const row = document.getElementById(`row-${uid}`);
+        if (row) {
+          row.classList.remove('banned');
+          const statusCell = row.querySelector('td:nth-child(7)');
+          if (statusCell) {
+            statusCell.innerHTML = '<span class="badge badge-green">Active</span>';
+          }
+          const unbanBtn = row.querySelector('[onclick*="unbanUser"]');
+          if (unbanBtn) {
+            unbanBtn.setAttribute('onclick', `banUser('${uid}','${username}')`);
+            unbanBtn.style.background = 'rgba(255,167,2,0.12)';
+            unbanBtn.style.color = 'var(--warning)';
+            unbanBtn.style.border = '1px solid rgba(255,167,2,0.2)';
+            unbanBtn.textContent = '⊘ Ban';
+          }
+        }
+      } else {
+        showToast('Action failed', 'error');
+      }
+    },
+    false
+  );
+}
+
+// ── Delete ──
+function deleteUser(uid, username) {
+  openModal(
+    'Delete User',
+    `Permanently delete @${username}? This is a soft-delete — their ID is retained for data integrity, but all personal info will be wiped.`,
+    async () => {
+      const r = await fetch(`/admin/users/${uid}`, { method: 'DELETE' });
+      const d = await r.json();
+      if (d.success) {
+        showToast(`@${username} deleted`, 'success');
+        const row = document.getElementById(`row-${uid}`);
+        if (row) {
+          row.style.transition = 'opacity 0.4s, transform 0.4s';
+          row.style.opacity = '0';
+          row.style.transform = 'translateX(10px)';
+          setTimeout(() => row.remove(), 400);
+        }
+      } else {
+        showToast('Delete failed', 'error');
+      }
+    },
+    true
+  );
+}
+
+// ── Live search (debounced) ──
+(function() {
+  const inp = document.querySelector('input[name="search"]');
+  if (!inp) return;
+  let t;
+  inp.addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(() => inp.closest('form').submit(), 420);
+  });
+})();
+</script>
+{% endblock %}

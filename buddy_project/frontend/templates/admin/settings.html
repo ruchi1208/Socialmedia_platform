@@ -1,0 +1,347 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Settings — BuddyUp Admin{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block extra_styles %}
+/* ── Layout ──────────────────────────────── */
+.settings-grid { display: flex; flex-direction: column; gap: 20px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media(max-width:900px){ .two-col { grid-template-columns: 1fr; } }
+
+/* ── Section card ───────────────────────── */
+.s-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.s-card-head {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.s-card-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.s-card-sub   { font-size: 11px; color: var(--text3); font-family:'JetBrains Mono',monospace; }
+.s-card-body  { padding: 20px; }
+
+/* ── Admin info block ───────────────────── */
+.admin-info-block {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 20px;
+}
+.admin-big-avatar {
+  width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg,var(--accent),var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 700; color: #fff;
+  border: 2px solid var(--border2);
+}
+.admin-email-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
+.admin-email-val   { font-size: 15px; font-weight: 700; margin-top: 2px; }
+.admin-role-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(108,99,255,0.12); border: 1px solid rgba(108,99,255,0.25);
+  color: var(--accent); font-size: 11px; font-weight: 700;
+  padding: 3px 10px; border-radius: 20px; margin-top: 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── DB size hero ───────────────────────── */
+.db-size-hero {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 28px 20px; gap: 6px;
+}
+.db-size-val {
+  font-size: 42px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  background: linear-gradient(135deg, var(--accent3), #34d399);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  line-height: 1;
+}
+.db-size-lbl { font-size: 12px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
+
+/* ── Table counts ───────────────────────── */
+.table-stat-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.table-stat-row:last-child { border-bottom: none; }
+.table-name {
+  font-size: 12.5px; font-weight: 600; font-family: 'JetBrains Mono', monospace;
+  color: var(--text); flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.table-bar-wrap {
+  width: 100px; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; flex-shrink: 0;
+}
+.table-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), #a78bfa); }
+.table-row-count {
+  font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  color: var(--text2); width: 52px; text-align: right; flex-shrink: 0;
+}
+
+/* ── Danger zone ────────────────────────── */
+.danger-zone {
+  border: 1px solid rgba(255,71,87,0.3);
+  background: rgba(255,71,87,0.04);
+  border-radius: var(--radius); overflow: hidden;
+}
+.danger-zone .s-card-head {
+  border-bottom-color: rgba(255,71,87,0.2);
+  background: rgba(255,71,87,0.05);
+}
+.danger-action {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; padding: 16px 20px; border-bottom: 1px solid rgba(255,71,87,0.15);
+  flex-wrap: wrap;
+}
+.danger-action:last-child { border-bottom: none; }
+.danger-action-info h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
+.danger-action-info p  { font-size: 12px; color: var(--text2); line-height: 1.5; max-width: 360px; }
+
+/* ── System info rows ───────────────────── */
+.sys-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.sys-row:last-child { border-bottom: none; }
+.sys-row-label { font-size: 13px; color: var(--text2); font-weight: 500; }
+.sys-row-val {
+  font-size: 12.5px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  color: var(--text); background: var(--surface2); border: 1px solid var(--border);
+  padding: 3px 10px; border-radius: 6px;
+}
+
+/* ── Toggle switch ──────────────────────── */
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 0; border-bottom: 1px solid var(--border); gap: 12px;
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-info h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.toggle-info p  { font-size: 12px; color: var(--text2); }
+.toggle {
+  position: relative; width: 40px; height: 22px; flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0; background: var(--surface3);
+  border-radius: 22px; cursor: pointer; border: 1px solid var(--border2);
+  transition: background 0.2s;
+}
+.toggle-slider::before {
+  content: ''; position: absolute; left: 3px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; border-radius: 50%; background: var(--text3);
+  transition: transform 0.2s, background 0.2s;
+}
+.toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(18px) translateY(-50%); background: #fff; }
+{% endblock %}
+
+{% block content %}
+
+{% set table_max = table_counts[0].n_live_tup if table_counts else 1 %}
+
+<div class="settings-grid">
+
+  {# ── Admin account + System info ─────────────────────────────────── #}
+  <div class="two-col">
+
+    {# Admin account #}
+    <div class="s-card">
+      <div class="s-card-head">
+        <div class="s-card-title">👤 Admin Account</div>
+      </div>
+      {% if admin %}
+      <div class="admin-info-block">
+        <div class="admin-big-avatar">{{ admin.email[0].upper() if admin.email else 'A' }}</div>
+        <div>
+          <div class="admin-email-label">Email</div>
+          <div class="admin-email-val">{{ admin.email }}</div>
+          <div class="admin-role-pill">⚡ Super Admin</div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="s-card-body" style="padding-top:0;">
+        <div class="sys-row">
+          <span class="sys-row-label">Session</span>
+          <span class="sys-row-val" style="color:var(--accent3);">Active</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-row-label">Auth Method</span>
+          <span class="sys-row-val">Email / Password</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-row-label">Panel Version</span>
+          <span class="sys-row-val">v1.0.0</span>
+        </div>
+        <div style="margin-top:16px;">
+          <a href="/admin/logout" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;">
+            ⏻ &nbsp;Sign Out
+          </a>
+        </div>
+      </div>
+    </div>
+
+    {# Database size #}
+    <div class="s-card">
+      <div class="s-card-head">
+        <div class="s-card-title">🗄️ Database</div>
+        <span class="s-card-sub">PostgreSQL</span>
+      </div>
+      <div class="db-size-hero">
+        <div class="db-size-val">{{ db_size or '—' }}</div>
+        <div class="db-size-lbl">Total Database Size</div>
+      </div>
+      <div class="s-card-body" style="padding-top:0;">
+        <div class="sys-row">
+          <span class="sys-row-label">Engine</span>
+          <span class="sys-row-val">PostgreSQL</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-row-label">ORM</span>
+          <span class="sys-row-val">SQLAlchemy</span>
+        </div>
+        <div class="sys-row">
+          <span class="sys-row-label">Host</span>
+          <span class="sys-row-val">Supabase</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Table row counts + Feature toggles ───────────────────────────── #}
+  <div class="two-col">
+
+    {# Table row counts #}
+    <div class="s-card">
+      <div class="s-card-head">
+        <div class="s-card-title">📊 Table Row Counts</div>
+        <span class="s-card-sub">Top 10 by size</span>
+      </div>
+      <div class="s-card-body" style="padding:12px 20px;">
+        {% if table_counts %}
+        {% for t in table_counts %}
+        {% set pct = ((t.n_live_tup / table_max) * 100) | round(1) if table_max > 0 else 0 %}
+        <div class="table-stat-row">
+          <div class="table-name">{{ t.relname }}</div>
+          <div class="table-bar-wrap">
+            <div class="table-bar" style="width:0%;" data-target="{{ pct }}"></div>
+          </div>
+          <div class="table-row-count">
+            {% if t.n_live_tup >= 1000000 %}{{ '%.1fM' | format(t.n_live_tup/1000000) }}
+            {% elif t.n_live_tup >= 1000 %}{{ '%.1fK' | format(t.n_live_tup/1000) }}
+            {% else %}{{ t.n_live_tup }}{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="text-align:center;color:var(--text3);font-size:13px;padding:24px 0;">No table data</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Feature toggles #}
+    <div class="s-card">
+      <div class="s-card-head">
+        <div class="s-card-title">⚙️ Feature Flags</div>
+        <span class="s-card-sub">Platform-wide toggles</span>
+      </div>
+      <div class="s-card-body">
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <h4>User Registrations</h4>
+            <p>Allow new users to sign up</p>
+          </div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Feature flags require backend integration.','error')"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <h4>Reel Uploads</h4>
+            <p>Allow users to upload new reels</p>
+          </div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Feature flags require backend integration.','error')"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <h4>Story Creation</h4>
+            <p>Allow users to post stories</p>
+          </div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Feature flags require backend integration.','error')"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <h4>Direct Messages</h4>
+            <p>Enable real-time chat between users</p>
+          </div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Feature flags require backend integration.','error')"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <h4>Maintenance Mode</h4>
+            <p>Show maintenance page to all users</p>
+          </div>
+          <label class="toggle"><input type="checkbox" onchange="showToast('Feature flags require backend integration.','error')"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Danger zone ────────────────────────────────────────────────── #}
+  <div class="danger-zone">
+    <div class="s-card-head">
+      <div class="s-card-title" style="color:var(--danger);">⚠️ Danger Zone</div>
+      <span class="s-card-sub" style="color:rgba(255,71,87,0.6);">Irreversible actions</span>
+    </div>
+    <div class="danger-action">
+      <div class="danger-action-info">
+        <h4>Clear Expired Stories</h4>
+        <p>Permanently delete all stories past their expiry date. This frees up storage but cannot be undone.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="border-color:rgba(255,71,87,0.3);color:var(--danger);flex-shrink:0;"
+        onclick="openModal('Clear Expired Stories','Permanently delete all expired stories? This cannot be undone.',() => dangerAction('clear-stories'))">
+        🗑️ Clear Stories
+      </button>
+    </div>
+    <div class="danger-action">
+      <div class="danger-action-info">
+        <h4>Purge Deleted Reels</h4>
+        <p>Permanently remove all reels with status "deleted" from the database. Soft-deletes become permanent.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="border-color:rgba(255,71,87,0.3);color:var(--danger);flex-shrink:0;"
+        onclick="openModal('Purge Deleted Reels','Permanently remove all soft-deleted reels? This cannot be undone.',() => dangerAction('purge-reels'))">
+        🎬 Purge Reels
+      </button>
+    </div>
+    <div class="danger-action">
+      <div class="danger-action-info">
+        <h4>Export All Data</h4>
+        <p>Download a full JSON export of all users, posts, and activity. May take a few minutes for large datasets.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="flex-shrink:0;"
+        onclick="showToast('Export feature requires backend implementation.','error')">
+        📦 Export Data
+      </button>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Animate table bars on load
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.table-bar[data-target]').forEach((el, i) => {
+    const target = el.dataset.target + '%';
+    setTimeout(() => {
+      el.style.transition = 'width 0.5s cubic-bezier(0.34,1.1,0.64,1)';
+      el.style.width = target;
+    }, 80 + i * 40);
+  });
+});
+
+async function dangerAction(action) {
+  // Placeholder — wire up real endpoints as needed
+  showToast('Danger actions require backend endpoint implementation.', 'error');
+}
+</script>
+{% endblock %}

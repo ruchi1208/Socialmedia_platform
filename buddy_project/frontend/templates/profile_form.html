@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+
+    <div class="card shadow-lg p-4">
+        <h3 class="mb-4">
+            {% if profile %}
+                Edit Profile
+            {% else %}
+                Create Profile
+            {% endif %}
+        </h3>
+
+        <form method="POST"
+              action="/users/profile/save"
+              enctype="multipart/form-data">
+
+            <!-- Full Name -->
+            <div class="mb-3">
+                <input type="text" name="full_name" class="form-control"
+                       placeholder="Full Name"
+                       value="{{ profile.full_name if profile else '' }}" required>
+            </div>
+
+            <!-- Username -->
+            <div class="mb-3">
+                <input type="text" name="username" class="form-control"
+                       placeholder="Username"
+                       value="{{ profile.username if profile else '' }}" required>
+            </div>
+
+            <!-- Email -->
+            <div class="mb-3">
+                <input type="email" name="email" class="form-control"
+                       placeholder="Email"
+                       value="{{ profile.email if profile else '' }}" required>
+            </div>
+
+            <!-- Bio -->
+            <div class="mb-3">
+                <textarea name="bio" class="form-control"
+                          placeholder="Bio">{{ profile.bio if profile else '' }}</textarea>
+            </div>
+
+            <!-- Website -->
+            <div class="mb-3">
+                <input type="url" name="website" class="form-control"
+                       placeholder="Website"
+                       value="{{ profile.website if profile else '' }}">
+            </div>
+
+            <!-- Interests -->
+            <div class="mb-3">
+                <input type="text" name="interests" class="form-control"
+                       placeholder="Interests"
+                       value="{{ profile.interests if profile else '' }}">
+            </div>
+
+            <!-- Date of Birth -->
+            <div class="mb-3">
+                <input type="date" name="date_of_birth" class="form-control"
+                       value="{{ profile.date_of_birth if profile else '' }}">
+            </div>
+
+            <!-- Avatar -->
+            <div class="mb-3">
+                <label class="form-label">Upload Avatar</label>
+                <input type="file" name="avatar" class="form-control">
+            </div>
+
+            <!-- Private Account -->
+            <div class="form-check mb-3">
+                <input type="checkbox" name="is_private"
+                       class="form-check-input"
+                       {% if profile and profile.is_private %}checked{% endif %}>
+                <label class="form-check-label">Private Account</label>
+            </div>
+
+            <button type="submit" class="btn btn-success w-100">
+                Save Profile
+            </button>
+
+        </form>
+    </div>
+
+</div>
+{% endblock %}

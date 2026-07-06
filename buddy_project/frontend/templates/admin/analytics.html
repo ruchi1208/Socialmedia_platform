@@ -1,0 +1,467 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Analytics — BuddyUp Admin{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block topbar_actions %}
+<span style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;">Last 30 days</span>
+{% endblock %}
+
+{% block extra_styles %}
+/* ── Layout ──────────────────────────────── */
+.analytics-grid { display: flex; flex-direction: column; gap: 20px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+@media(max-width:1100px){ .two-col { grid-template-columns: 1fr; } }
+@media(max-width:900px) { .three-col { grid-template-columns: 1fr 1fr; } }
+@media(max-width:580px) { .three-col { grid-template-columns: 1fr; } }
+
+/* ── Section card ───────────────────────── */
+.a-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.a-card-head {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.a-card-title {
+  font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+}
+.a-card-sub { font-size: 11px; color: var(--text3); font-family:'JetBrains Mono',monospace; }
+.a-card-body { padding: 20px; }
+
+/* ── Reel stat pills ────────────────────── */
+.reel-stats-row {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 12px;
+}
+@media(max-width:700px){ .reel-stats-row { grid-template-columns: repeat(2,1fr); } }
+.rstat {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 16px; text-align: center;
+}
+.rstat-val { font-size: 22px; font-weight: 700; font-family:'JetBrains Mono',monospace; line-height:1; }
+.rstat-lbl { font-size: 11px; color: var(--text2); margin-top: 4px; font-weight: 500; }
+
+/* ── Bar chart ──────────────────────────── */
+.chart-area {
+  display: flex; align-items: flex-end; gap: 4px;
+  height: 120px; padding: 0 4px;
+}
+.bar-wrap {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; gap: 4px; height: 100%;
+}
+.bar-col {
+  flex: 1; display: flex; align-items: flex-end; width: 100%;
+}
+.bar {
+  width: 100%; border-radius: 4px 4px 0 0;
+  min-height: 3px; transition: opacity 0.15s;
+  position: relative; cursor: default;
+}
+.bar:hover { opacity: 0.8; }
+.bar[title]:hover::after {
+  content: attr(title);
+  position: absolute; bottom: calc(100% + 6px); left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface3); border: 1px solid var(--border2);
+  color: var(--text); font-size: 11px; font-family:'JetBrains Mono',monospace;
+  padding: 3px 8px; border-radius: 5px; white-space: nowrap; z-index: 10;
+}
+.bar-label {
+  font-size: 9px; color: var(--text3); font-family:'JetBrains Mono',monospace;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+
+/* ── Sparkline (7-day) ──────────────────── */
+.sparkline-area {
+  display: flex; align-items: flex-end; gap: 3px; height: 64px;
+}
+.spark-bar {
+  flex: 1; border-radius: 3px 3px 0 0; min-height: 3px;
+  transition: opacity 0.15s; cursor: default; position: relative;
+}
+.spark-bar:hover { opacity: 0.75; }
+.spark-bar[title]:hover::after {
+  content: attr(title);
+  position: absolute; bottom: calc(100% + 5px); left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface3); border: 1px solid var(--border2);
+  color: var(--text); font-size: 10px; font-family:'JetBrains Mono',monospace;
+  padding: 2px 7px; border-radius: 5px; white-space: nowrap; z-index: 10;
+}
+
+/* ── Top users table ────────────────────── */
+.top-user-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.top-user-row:last-child { border-bottom: none; }
+.rank {
+  font-size: 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;
+  color: var(--text3); width: 20px; text-align: center; flex-shrink: 0;
+}
+.rank.gold   { color: #f9c74f; }
+.rank.silver { color: #9898b8; }
+.rank.bronze { color: #cd7f32; }
+.top-user-info { flex: 1; min-width: 0; }
+.top-user-name { font-size: 13.5px; font-weight: 600; }
+.top-user-meta { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.follower-bar-wrap {
+  width: 80px; height: 6px; background: var(--surface3);
+  border-radius: 3px; overflow: hidden; flex-shrink: 0;
+}
+.follower-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg,var(--accent),var(--accent2)); }
+.follower-count {
+  font-size: 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;
+  color: var(--text); width: 36px; text-align: right; flex-shrink: 0;
+}
+
+/* ── Top posts grid ─────────────────────── */
+.top-posts-grid {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 12px;
+}
+@media(max-width:900px){ .top-posts-grid { grid-template-columns: repeat(2,1fr); } }
+@media(max-width:480px){ .top-posts-grid { grid-template-columns: repeat(2,1fr); } }
+
+.top-post-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; position: relative;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.top-post-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.top-post-thumb {
+  width: 100%; aspect-ratio: 1; object-fit: cover;
+  display: block; background: var(--surface3);
+}
+.top-post-placeholder {
+  width: 100%; aspect-ratio: 1; background: var(--surface3);
+  display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--text3);
+}
+.top-post-overlay {
+  position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 50%);
+  opacity: 0; transition: opacity 0.2s;
+}
+.top-post-card:hover .top-post-overlay { opacity: 1; }
+.top-post-stats {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 8px 10px; display: flex; gap: 10px;
+  font-size: 11px; font-weight: 700; font-family:'JetBrains Mono',monospace;
+  color: #fff; opacity: 0; transition: opacity 0.2s;
+}
+.top-post-card:hover .top-post-stats { opacity: 1; }
+.top-post-rank {
+  position: absolute; top: 8px; left: 8px;
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+  color: #fff; font-size: 10px; font-weight: 700; font-family:'JetBrains Mono',monospace;
+  padding: 2px 7px; border-radius: 20px;
+}
+.top-post-author {
+  padding: 8px 10px; font-size: 11.5px; font-weight: 600;
+  color: var(--text2); border-top: 1px solid var(--border);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ── Hashtag trends ─────────────────────── */
+.tag-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.tag-row:last-child { border-bottom: none; }
+.tag-name {
+  font-size: 13px; font-weight: 600; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; flex-shrink: 0; width: 120px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tag-bar-wrap {
+  flex: 1; height: 7px; background: var(--surface3); border-radius: 4px; overflow: hidden;
+}
+.tag-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg,var(--accent),#a78bfa); }
+.tag-count {
+  font-size: 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;
+  color: var(--text2); width: 40px; text-align: right; flex-shrink: 0;
+}
+{% endblock %}
+
+{% block content %}
+
+{# ── Prepare template-side data ──────────────────────────────────────────── #}
+{# We compute max values here for bar scaling #}
+{% set posts_vals = posts_trend | map(attribute='cnt') | list %}
+{% set posts_max  = posts_vals | max if posts_vals else 1 %}
+
+{% set story_vals = story_views_week | map(attribute='cnt') | list %}
+{% set story_max  = story_vals | max if story_vals else 1 %}
+
+{% set msg_vals = msg_trend | map(attribute='cnt') | list %}
+{% set msg_max  = msg_vals | max if msg_vals else 1 %}
+
+{% set tag_vals  = trending_tags | map(attribute='use_count') | list %}
+{% set tag_max   = tag_vals | max if tag_vals else 1 %}
+
+{% set top_foll  = top_users[0].followers if top_users else 1 %}
+{% set top_likes = top_posts[0].likes if top_posts else 1 %}
+
+<div class="analytics-grid">
+
+  {# ── Reel Stats ────────────────────────────────────────────────── #}
+  {% if reel_stats %}
+  <div class="a-card">
+    <div class="a-card-head">
+      <div class="a-card-title">🎬 Reel Performance</div>
+      <span class="a-card-sub">Published reels only</span>
+    </div>
+    <div class="a-card-body">
+      <div class="reel-stats-row">
+        <div class="rstat">
+          <div class="rstat-val" style="color:var(--accent);">{{ (reel_stats.total or 0) | int }}</div>
+          <div class="rstat-lbl">Total Reels</div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-val" style="color:var(--accent2);">
+            {% set v = (reel_stats.total_views or 0) | int %}
+            {% if v >= 1000000 %}{{ '%.1fM' | format(v/1000000) }}
+            {% elif v >= 1000 %}{{ '%.1fK' | format(v/1000) }}
+            {% else %}{{ v }}{% endif %}
+          </div>
+          <div class="rstat-lbl">Total Views</div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-val" style="color:var(--danger);">
+            {% set l = (reel_stats.total_likes or 0) | int %}
+            {% if l >= 1000000 %}{{ '%.1fM' | format(l/1000000) }}
+            {% elif l >= 1000 %}{{ '%.1fK' | format(l/1000) }}
+            {% else %}{{ l }}{% endif %}
+          </div>
+          <div class="rstat-lbl">Total Likes</div>
+        </div>
+        <div class="rstat">
+          <div class="rstat-val" style="color:var(--accent3);">{{ (reel_stats.avg_views or 0) | int }}</div>
+          <div class="rstat-lbl">Avg Views / Reel</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Posts Trend + Msg Volume ──────────────────────────────────── #}
+  <div class="two-col">
+
+    {# Posts per day — 30d bar chart #}
+    <div class="a-card">
+      <div class="a-card-head">
+        <div class="a-card-title">🖼️ Posts — Last 30 Days</div>
+        <span class="a-card-sub">
+          {{ posts_vals | sum }} total
+        </span>
+      </div>
+      <div class="a-card-body">
+        {% if posts_trend %}
+        <div class="chart-area">
+          {% for row in posts_trend %}
+          {% set pct = ((row.cnt / posts_max) * 100) | round(1) %}
+          <div class="bar-wrap">
+            <div class="bar-col">
+              <div class="bar"
+                style="height:{{ pct }}%;background:linear-gradient(to top,var(--accent),#a78bfa);"
+                title="{{ row.d }}: {{ row.cnt }} posts">
+              </div>
+            </div>
+            {% if loop.index == 1 or loop.index == (posts_trend|length) or loop.index % 7 == 0 %}
+            <div class="bar-label">{{ row.d.strftime('%d') if row.d else '' }}</div>
+            {% else %}
+            <div class="bar-label">&nbsp;</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="height:120px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;">No data</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Messages per day — 7d #}
+    <div class="a-card">
+      <div class="a-card-head">
+        <div class="a-card-title">💬 Messages — Last 7 Days</div>
+        <span class="a-card-sub">{{ msg_vals | sum }} total</span>
+      </div>
+      <div class="a-card-body">
+        {% if msg_trend %}
+        <div class="sparkline-area" style="height:120px;">
+          {% for row in msg_trend %}
+          {% set pct = ((row.cnt / msg_max) * 100) | round(1) %}
+          <div class="spark-bar"
+            style="height:{{ pct }}%;background:linear-gradient(to top,var(--accent3),#34d399);"
+            title="{{ row.d }}: {{ row.cnt }} messages">
+          </div>
+          {% endfor %}
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;">
+          {% for row in msg_trend %}
+          <div style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;text-align:center;flex:1;">
+            {{ row.d.strftime('%a') if row.d else '' }}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="height:120px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;">No data</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Story Views 7d + Hashtag trends ──────────────────────────── #}
+  <div class="two-col">
+
+    {# Story views sparkline #}
+    <div class="a-card">
+      <div class="a-card-head">
+        <div class="a-card-title">📖 Story Views — Last 7 Days</div>
+        <span class="a-card-sub">{{ story_vals | sum }} views</span>
+      </div>
+      <div class="a-card-body">
+        {% if story_views_week %}
+        <div class="sparkline-area" style="height:100px;">
+          {% for row in story_views_week %}
+          {% set pct = ((row.cnt / story_max) * 100) | round(1) %}
+          <div class="spark-bar"
+            style="height:{{ pct }}%;background:linear-gradient(to top,var(--accent4),#fbbf24);"
+            title="{{ row.d }}: {{ row.cnt }} views">
+          </div>
+          {% endfor %}
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;">
+          {% for row in story_views_week %}
+          <div style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;text-align:center;flex:1;">
+            {{ row.d.strftime('%a') if row.d else '' }}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="height:100px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px;">No data</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Hashtag trends #}
+    <div class="a-card">
+      <div class="a-card-head">
+        <div class="a-card-title">🔥 Trending Hashtags</div>
+        <span class="a-card-sub">By usage count</span>
+      </div>
+      <div class="a-card-body" style="padding:16px 20px;">
+        {% if trending_tags %}
+        {% for tag in trending_tags %}
+        {% set pct = ((tag.use_count / tag_max) * 100) | round(1) %}
+        <div class="tag-row">
+          <div class="tag-name">#{{ tag.tag }}</div>
+          <div class="tag-bar-wrap">
+            <div class="tag-bar" style="width:{{ pct }}%;"></div>
+          </div>
+          <div class="tag-count">{{ tag.use_count }}</div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="text-align:center;color:var(--text3);font-size:13px;padding:20px 0;">No hashtag data</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Top Users + Top Posts ─────────────────────────────────────── #}
+  <div class="two-col">
+
+    {# Top users by followers #}
+    <div class="a-card">
+      <div class="a-card-head">
+        <div class="a-card-title">👑 Top Users by Followers</div>
+        <span class="a-card-sub">Top 10</span>
+      </div>
+      <div class="a-card-body" style="padding:12px 20px;">
+        {% if top_users %}
+        {% for u in top_users %}
+        {% set pct = ((u.followers / top_foll) * 100) | round(1) if top_foll > 0 else 0 %}
+        <div class="top-user-row">
+          <div class="rank {% if loop.index == 1 %}gold{% elif loop.index == 2 %}silver{% elif loop.index == 3 %}bronze{% endif %}">
+            {{ loop.index }}
+          </div>
+          {% if u.avatar %}
+          <img src="{{ u.avatar }}" alt="{{ u.username }}"
+            style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid var(--border);flex-shrink:0;"
+            onerror="this.style.display='none'">
+          {% else %}
+          <div class="avatar-placeholder" style="width:32px;height:32px;font-size:12px;flex-shrink:0;">
+            {{ u.username[0].upper() if u.username else '?' }}
+          </div>
+          {% endif %}
+          <div class="top-user-info">
+            <div class="top-user-name">@{{ u.username }}</div>
+            <div class="top-user-meta">{{ u.posts }} posts</div>
+          </div>
+          <div class="follower-bar-wrap">
+            <div class="follower-bar" style="width:{{ pct }}%;"></div>
+          </div>
+          <div class="follower-count">{{ u.followers }}</div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="text-align:center;color:var(--text3);font-size:13px;padding:20px 0;">No user data</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Most liked posts #}
+    <div class="a-card">
+      <div class="a-card-head">
+        <div class="a-card-title">❤️ Most Liked Posts</div>
+        <span class="a-card-sub">Top 8</span>
+      </div>
+      <div class="a-card-body">
+        {% if top_posts %}
+        <div class="top-posts-grid">
+          {% for p in top_posts %}
+          <div class="top-post-card">
+            {% if p.image %}
+            <img class="top-post-thumb" src="{{ p.image }}" alt="" onerror="this.style.display='none'">
+            {% else %}
+            <div class="top-post-placeholder">📝</div>
+            {% endif %}
+            <div class="top-post-overlay"></div>
+            <div class="top-post-rank">#{{ loop.index }}</div>
+            <div class="top-post-stats">
+              <span>❤️ {{ p.likes }}</span>
+              <span>💬 {{ p.comments }}</span>
+            </div>
+            <div class="top-post-author">@{{ p.username }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align:center;color:var(--text3);font-size:13px;padding:20px 0;">No post data</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Animate bars in on load
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.bar, .spark-bar, .tag-bar, .follower-bar').forEach((el, i) => {
+    const target = el.style.height || el.style.width;
+    const prop = el.classList.contains('tag-bar') || el.classList.contains('follower-bar') ? 'width' : 'height';
+    el.style[prop] = '0';
+    setTimeout(() => {
+      el.style.transition = `${prop} 0.5s cubic-bezier(0.34,1.1,0.64,1)`;
+      el.style[prop] = target;
+    }, 60 + i * 18);
+  });
+});
+</script>
+{% endblock %}
